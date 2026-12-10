@@ -37,3 +37,9 @@ No Asaas Sandbox, configure POST para `/api/webhooks/asaas`, com o token acima (
 - [Recuperar a cobrança canônica por ID](https://docs.asaas.com/reference/recuperar-uma-unica-cobranca)
 - [Cobranças](https://docs.asaas.com/docs/webhook-para-cobrancas) e [assinaturas](https://docs.asaas.com/docs/eventos-para-assinaturas)
 - [Autenticação do webhook](https://docs.asaas.com/docs/receba-eventos-do-asaas-no-seu-endpoint-de-webhook)
+
+## Registro visual do piloto
+
+Para repetir o fluxo com uma conta sem plano, crie uma conta sintética na homologação e confirme a ausência de assinatura antes de trocar o piloto. Atualize apenas a variável de Preview da branch dev e faça um novo deploy de Preview; não apague nem altere a assinatura do piloto anterior para repetir o teste.
+
+O roteiro de capturas é: formulário de login sem credenciais preenchidas; painel da conta sintética no plano gratuito; confirmação do Pro mensal; checkout no domínio Sandbox; confirmação fictícia do Asaas; painel com o Pro ativo. Não capture campos preenchidos de cartão, e-mail ou senha. No banco de homologação, confirme uma assinatura e uma cobrança para a conta deste teste.
