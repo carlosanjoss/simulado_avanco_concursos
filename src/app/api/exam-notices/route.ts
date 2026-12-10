@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { calendarDateSchema } from '@/lib/validations/calendar-date'
 import { prisma } from '@/lib/prisma'
 import { getAuthenticatedUser } from '@/lib/server-auth'
 import { getUserPlanAccess } from '@/lib/plan-access'
@@ -11,7 +12,7 @@ export const dynamic = 'force-dynamic'
 
 const createSchema = z.object({
   title: z.string().trim().min(3).max(160),
-  examDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+  examDate: calendarDateSchema.nullable().optional(),
   sourceFileName: z.string().trim().max(255).nullable().optional(),
   text: z.string().trim().min(30).max(500_000),
 }).strict()
@@ -25,8 +26,26 @@ async function authorize(request: NextRequest) {
   return { user }
 }
 
+const syllabusTopic = z.object({ id: z.string(), subject: z.string(), title: z.string() })
+const syllabusSchema = z.object({
+  sections: z.array(z.object({ id: z.string(), title: z.string(), topics: z.array(syllabusTopic) })),
+  warnings: z.array(z.string()),
+})
+const storedQuestion = z.object({
+  id: z.number().int(), tipo: z.enum(['multipla_escolha', 'certo_errado', 'discursiva']),
+  tema: z.string(), enunciado: z.string(), opcoes: z.array(z.string()),
+  resposta_correta: z.string(), justificativa: z.string(),
+  dificuldade: z.enum(['Fácil', 'Médio', 'Avançado']),
+})
+const savedAnswers = z.record(z.string())
+
+function readJson(value: string): unknown {
+  try { return JSON.parse(value) } catch { return null }
+}
+
 function readSyllabus(value: string): ParsedSyllabus {
-  try { return JSON.parse(value) as ParsedSyllabus } catch { return { sections: [], warnings: ['Não foi possível ler a estrutura salva.'] } }
+  const parsed = syllabusSchema.safeParse(readJson(value))
+  return parsed.success ? parsed.data : { sections: [], warnings: ['Não foi possível ler a estrutura salva.'] }
 }
 
 export async function GET(request: NextRequest) {
@@ -34,12 +53,20 @@ export async function GET(request: NextRequest) {
   const [notices, simulados, attempts] = await Promise.all([
     prisma.examNotice.findMany({ where: { userId: auth.user.id }, orderBy: [{ active: 'desc' }, { updatedAt: 'desc' }] }),
     prisma.simulado.findMany({ where: { userId: auth.user.id, deletedAt: null }, select: { id: true, questoesJson: true, pdfNome: true, materials: { select: { fileName: true } } } }),
-    prisma.tentativa.findMany({ where: { userId: auth.user.id, concluidoEm: { not: null } }, select: { simuladoId: true, respostas: true } }),
+    prisma.tentativa.findMany({ where: { userId: auth.user.id, concluidoEm: { not: null } }, select: { simuladoId: true, respostas: true }, orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }] }),
   ])
-  const attemptsByQuiz = new Map(attempts.map((attempt) => [attempt.simuladoId, JSON.parse(attempt.respostas || '{}') as Record<string, string>]))
+  const attemptsByQuiz = new Map<string, Record<string, string>>()
+  for (const attempt of attempts) {
+    if (attemptsByQuiz.has(attempt.simuladoId)) continue
+    const parsed = savedAnswers.safeParse(readJson(attempt.respostas || '{}'))
+    if (parsed.success) attemptsByQuiz.set(attempt.simuladoId, parsed.data)
+  }
   const questionRows = simulados.flatMap((simulado) => {
-    let questions: Question[] = []
-    try { questions = JSON.parse(simulado.questoesJson) as Question[] } catch { /* malformed legacy quiz */ }
+    const stored = readJson(simulado.questoesJson)
+    const questions: Question[] = Array.isArray(stored) ? stored.flatMap((item) => {
+      const parsed = storedQuestion.safeParse(item)
+      return parsed.success ? [parsed.data] : []
+    }) : []
     const answers = attemptsByQuiz.get(simulado.id) || {}
     const materials = Array.from(new Set([simulado.pdfNome, ...simulado.materials.map((item) => item.fileName)].filter(Boolean)))
     return questions.map((question) => ({ question, answer: answers[String(question.id)], materials }))

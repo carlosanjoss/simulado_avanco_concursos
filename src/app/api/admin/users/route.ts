@@ -11,8 +11,12 @@ export async function GET(request: NextRequest) {
 
   const params = new URL(request.url).searchParams
   const query = (params.get('q') || '').trim().slice(0, 100)
-  const page = Math.max(1, Number(params.get('page')) || 1)
+  const rawPage = params.get('page')
+  const page = rawPage === null ? 1 : Number(rawPage)
   const pageSize = 20
+  if (rawPage !== null && (!/^[0-9]+$/.test(rawPage) || !Number.isSafeInteger(page) || page < 1 || (page - 1) * pageSize > 2_147_483_647)) {
+    return NextResponse.json({ error: 'Página inválida' }, { status: 400 })
+  }
   const where = query
     ? { OR: [
         { email: { contains: query, mode: 'insensitive' as const } },

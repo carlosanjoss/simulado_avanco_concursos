@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { withAttemptTransaction } from '@/lib/attempt-transaction'
 import { evaluateAnswer } from '@/lib/quiz-evaluation'
 import type { Question } from '@/types/quiz'
 import { answerSubmissionSchema } from '@/lib/validations/attempt'
@@ -26,47 +27,63 @@ export async function POST(request: NextRequest) {
 
   const simulado = await prisma.simulado.findFirst({
     where: { id: body.simuladoId, userId: user.id, deletedAt: null },
-    select: { questoesJson: true },
+    select: { questoesJson: true, feedbackMode: true, examMode: true },
   })
   if (!simulado) return NextResponse.json({ error: 'Simulado não encontrado' }, { status: 404 })
 
-  const questions = JSON.parse(simulado.questoesJson) as Question[]
-  const question = questions
-    .find((item) => item.id === body.questionId)
+  if (simulado.feedbackMode === 'DEFERRED') return NextResponse.json({ error: 'A correção estará disponível ao finalizar a prova.' }, { status: 409 })
+  let questions: Question[]
+  try {
+    questions = JSON.parse(simulado.questoesJson)
+    if (!Array.isArray(questions) || questions.some((item) => !item || !Array.isArray(item.opcoes))) throw new Error()
+  } catch { return NextResponse.json({ error: 'Não foi possível ler as questões do simulado.' }, { status: 409 }) }
+  const questionIndex = questions.findIndex((item) => item.id === body.questionId)
+  const question = questions[questionIndex]
   if (!question) return NextResponse.json({ error: 'Questão não encontrada' }, { status: 404 })
 
-  const activeKey = `${user.id}:${body.simuladoId}`
-  const existing = await prisma.tentativa.findUnique({ where: { activeKey } })
-  const answers = existing ? JSON.parse(existing.respostas) as Record<string, string> : {}
-  const firstUnanswered = Array.from({ length: questions.length }, (_, index) => index + 1)
-    .find((id) => answers[id] === undefined) ?? questions.length + 1
-  if (body.questionId > firstUnanswered) {
-    return NextResponse.json({ error: 'Responda as questões anteriores primeiro.' }, { status: 409 })
-  }
-  if (answers[body.questionId] !== undefined && answers[body.questionId] !== body.answer) {
-    return NextResponse.json({ error: 'Esta resposta já foi confirmada.' }, { status: 409 })
-  }
-  answers[body.questionId] = body.answer
-  await prisma.tentativa.upsert({
-    where: { activeKey },
-    create: {
-      activeKey,
-      simuladoId: body.simuladoId,
-      userId: user.id,
-      respostas: JSON.stringify(answers),
-      selectedAnswers: JSON.stringify(answers),
-      pontuacao: 0,
-      totalQuestoes: questions.length,
-      percentual: 0,
-      currentIndex: Math.min(body.questionId - 1, questions.length - 1),
-    },
-    update: {
-      respostas: JSON.stringify(answers),
-      selectedAnswers: JSON.stringify(answers),
-      currentIndex: Math.min(body.questionId - 1, questions.length - 1),
-    },
-  })
-  await prisma.simulado.update({ where: { id: body.simuladoId }, data: { status: 'EM_ANDAMENTO' } })
+  const answer = question.tipo === 'discursiva' ? body.answer : question.opcoes.find((option) => option.trim() === body.answer)
+  if (!answer) return NextResponse.json({ error: 'Resposta inválida para esta questão.' }, { status: 400 })
 
-  return NextResponse.json({ evaluation: evaluateAnswer(question, body.answer) })
+  const activeKey = `${user.id}:${body.simuladoId}`
+  try {
+    return await withAttemptTransaction(async (tx) => {
+      const existing = await tx.tentativa.findUnique({ where: { activeKey } })
+      let answers: Record<string, string>
+      try {
+        answers = existing ? JSON.parse(existing.respostas) : {}
+        if (!answers || typeof answers !== 'object' || Array.isArray(answers)) throw new Error()
+      } catch { return NextResponse.json({ error: 'Não foi possível recuperar as respostas já salvas.' }, { status: 409 }) }
+      const firstUnanswered = questions.findIndex((item) => answers[item.id] === undefined)
+      if (!simulado.examMode && firstUnanswered !== -1 && questionIndex > firstUnanswered) {
+        return NextResponse.json({ error: 'Responda as questões anteriores primeiro.' }, { status: 409 })
+      }
+      if (answers[body.questionId] !== undefined && answers[body.questionId] !== answer) {
+        return NextResponse.json({ error: 'Esta resposta já foi confirmada.' }, { status: 409 })
+      }
+      answers[body.questionId] = answer
+      const attempt = await tx.tentativa.upsert({
+        where: { activeKey },
+        create: {
+          activeKey,
+          simuladoId: body.simuladoId,
+          userId: user.id,
+          respostas: JSON.stringify(answers),
+          selectedAnswers: JSON.stringify(answers),
+          pontuacao: 0,
+          totalQuestoes: questions.length,
+          percentual: 0,
+          currentIndex: questionIndex,
+        },
+        update: {
+          respostas: JSON.stringify(answers),
+          selectedAnswers: JSON.stringify(answers),
+          currentIndex: questionIndex,
+        },
+      })
+      await tx.simulado.update({ where: { id: body.simuladoId }, data: { status: 'EM_ANDAMENTO' } })
+      return NextResponse.json({ evaluation: evaluateAnswer(question, answer), tentativaId: attempt.id })
+    })
+  } catch {
+    return NextResponse.json({ error: 'Não foi possível salvar a resposta. Tente novamente.' }, { status: 503 })
+  }
 }

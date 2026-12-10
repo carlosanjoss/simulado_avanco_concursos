@@ -4,6 +4,9 @@ const answerMapSchema = z.record(
   z.string().trim().min(1).max(10_000),
 ).refine((answers) => Object.keys(answers).length <= 50, 'Máximo de 50 respostas.');
 
+const draftAnswerMapSchema = z.record(z.string().max(10_000))
+  .refine((answers) => Object.keys(answers).length <= 50, 'Máximo de 50 respostas.');
+
 export const answerSubmissionSchema = z.object({
   simuladoId: z.string().min(1).max(120),
   questionId: z.number().int().min(1).max(50),
@@ -13,7 +16,8 @@ export const answerSubmissionSchema = z.object({
 export const attemptSubmissionSchema = z.object({
   simuladoId: z.string().min(1).max(120),
   respostas: answerMapSchema.default({}),
-  selectedAnswers: answerMapSchema.default({}),
+  selectedAnswers: draftAnswerMapSchema.default({}),
+  attemptId: z.string().min(1).max(120).optional(),
   currentIndex: z.number().int().min(0).max(49).optional(),
   elapsedSeconds: z.number().int().min(0).max(31_536_000).optional(),
   totalQuestoes: z.number().int().min(5).max(50).optional(),

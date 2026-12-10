@@ -41,6 +41,10 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
   const [restoringFailed, setRestoringFailed] = useState(false);
   const writeQueue = useRef(Promise.resolve());
   const finishing = useRef(false);
+  const attemptId = useRef<string | undefined>(undefined);
+  const confirming = useRef(false);
+  const autoFinishAttempted = useRef(false);
+  const [finalizationFailed, setFinalizationFailed] = useState(false);
   const positionVersion = useRef(0);
   const positionKey = 'avanco:quiz-position:' + simulado.id;
   const lastRequestedIndex = useRef(0);
@@ -109,6 +113,7 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
         }));
         setCurrentIndex(pendingIndex ?? storedIndex);
         if (progress) {
+          if (typeof progress.tentativaId === 'string') attemptId.current = progress.tentativaId;
           const restoredElapsed = progress.elapsedSeconds || 0;
           setElapsedSeconds(restoredElapsed);
           startedAt.current = Date.now() - restoredElapsed * 1000;
@@ -141,12 +146,14 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
     const elapsed = Math.max(0, Math.floor(((pausedAt.current ?? Date.now()) - startedAt.current) / 1000));
     const write = writeQueue.current.then(async () => {
       try {
-        const body = JSON.stringify({ ...payload, simuladoId: simulado.id, elapsedSeconds: elapsed, totalQuestoes: questions.length, isFinal: false });
+        const body = JSON.stringify({ ...payload, simuladoId: simulado.id, attemptId: attemptId.current, elapsedSeconds: elapsed, totalQuestoes: questions.length, isFinal: false });
         const response = await fetch('/api/tentativa', {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
           keepalive: new TextEncoder().encode(body).length < 60_000,
         });
         if (!response.ok) throw new Error();
+        const responseBody = await response.json().catch(() => null);
+        if (typeof responseBody?.tentativaId === 'string') attemptId.current = responseBody.tentativaId;
         setSavedSnapshot(pendingSnapshot);
         if (forceRetake) {
           const url = new URL(window.location.href);
@@ -183,8 +190,9 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
   }, [currentIndex, finished, hasPendingSave, loading, restoringFailed, saveProgress, saving]);
 
   const confirmAnswer = async () => {
-    const answer = selectedAnswers[question.id];
-    if (!answer || saving || finishing.current) return;
+    const answer = selectedAnswers[question.id]?.trim();
+    if (!answer || saving || confirming.current || finishing.current) return;
+    confirming.current = true;
     if (simulado.feedbackMode === 'DEFERRED') {
       setSaving(true);
       try {
@@ -197,6 +205,7 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
           setCurrentIndex(nextIndex);
         }
       } finally {
+        confirming.current = false;
         setSaving(false);
       }
       return;
@@ -210,17 +219,20 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Falha ao corrigir resposta');
+      if (typeof data.tentativaId === 'string') attemptId.current = data.tentativaId;
       setConfirmedAnswers((current) => ({ ...current, [question.id]: answer }));
       setEvaluations((current) => ({ ...current, [question.id]: data.evaluation }));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Não foi possível corrigir a resposta.');
     } finally {
+      confirming.current = false;
       setSaving(false);
     }
   };
 
   const finishQuiz = useCallback(async () => {
-    if (finishing.current || loading || restoringFailed) return;
+    if (finishing.current || confirming.current || loading || restoringFailed || !questions.length) return;
+    setFinalizationFailed(false);
     finishing.current = true;
     setSaving(true);
     try {
@@ -229,6 +241,7 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           simuladoId: simulado.id,
+          attemptId: attemptId.current,
           respostas: confirmedAnswers,
           selectedAnswers,
           elapsedSeconds,
@@ -242,14 +255,13 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
       setDurationSeconds(data.durationSeconds || elapsedSeconds);
       setResultScore(data.pontuacao ?? null);
       setResultPercentage(data.percentual ?? null);
-      const progressResponse = await fetch(`/api/tentativa?simuladoId=${simulado.id}`).catch(() => null);
-      const progressData = await progressResponse?.json().catch(() => ({}));
-      if (progressData?.progress?.evaluations) setEvaluations(progressData.progress.evaluations);
+      if (data.evaluations) setEvaluations(data.evaluations);
       try { window.sessionStorage.removeItem(positionKey); } catch { /* Result is already persisted. */ }
       setFinished(true);
       toast.success('Simulado concluído!');
     } catch (error) {
       finishing.current = false;
+      setFinalizationFailed(true);
       toast.error(error instanceof Error ? error.message : 'Não foi possível salvar o resultado.');
     } finally {
       setSaving(false);
@@ -270,10 +282,11 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
   };
 
   useEffect(() => {
-    if (!finished && !saving && simulado.timeLimitMinutes && elapsedSeconds >= simulado.timeLimitMinutes * 60) {
+    if (!finished && !loading && !restoringFailed && !saving && !confirming.current && !autoFinishAttempted.current && questions.length && simulado.timeLimitMinutes && elapsedSeconds >= simulado.timeLimitMinutes * 60) {
+      autoFinishAttempted.current = true;
       void finishQuiz();
     }
-  }, [elapsedSeconds, finishQuiz, finished, saving, simulado.timeLimitMinutes]);
+  }, [elapsedSeconds, finishQuiz, finished, loading, questions.length, restoringFailed, saving, simulado.timeLimitMinutes]);
 
   const reportQuestion = async () => {
     if (reportMessage.trim().length < 3) return toast.error('Descreva o problema com a questão.');
@@ -358,6 +371,7 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
           </div>
         </section>
 
+        {finalizationFailed && <div role="alert" className="brand-card mt-4"><p>Não foi possível finalizar. Seu simulado continua aberto.</p><button type="button" className="brand-cta mt-2" onClick={finishQuiz} disabled={saving}>Tentar finalizar novamente</button></div>}
         <div className="mt-6 grid items-start gap-6 lg:grid-cols-[224px_minmax(0,1fr)]">
           <aside className="work-quiz-map hidden rounded-xl border border-[var(--av-line)] bg-[var(--av-surface)] p-4 lg:sticky lg:top-6 lg:block">
             <div className="flex items-center justify-between"><div><h2 className="font-black">Mapa da prova</h2><p className="mt-1 text-xs text-[var(--av-muted)]">{Object.keys(confirmedAnswers).length} {Object.keys(confirmedAnswers).length === 1 ? 'respondida' : 'respondidas'}</p></div><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--av-soft)] font-black text-[var(--av-blue)]">{questions.length}</span></div>
@@ -379,7 +393,7 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
             <p className="font-semibold">Prova pausada</p><p className="mt-1 text-sm text-[var(--av-muted)]">O cronômetro está parado.</p>
           </div> : question.tipo === 'discursiva' ? <div className="mt-6">
             <label htmlFor="written-answer" className="mb-2 block text-sm font-semibold">Sua resposta</label>
-            <textarea id="written-answer" aria-describedby="question-stem" value={selectedAnswers[question.id] || ''} onChange={(event) => { const answer = event.target.value; setSelectedAnswers((current) => ({ ...current, [question.id]: answer })); if (simulado.feedbackMode === 'DEFERRED' && confirmed) setConfirmedAnswers((current) => ({ ...current, [question.id]: answer })); }} disabled={saving || (confirmed && simulado.feedbackMode !== 'DEFERRED')} rows={7} className="w-full rounded-xl border border-[var(--av-control)] p-4 outline-none focus-visible:ring-2 focus-visible:ring-blue-700 disabled:bg-[var(--av-paper)]" />
+            <textarea id="written-answer" aria-describedby="question-stem" value={selectedAnswers[question.id] || ''} onChange={(event) => { const answer = event.target.value; setSelectedAnswers((current) => ({ ...current, [question.id]: answer })); if (simulado.feedbackMode === 'DEFERRED' && confirmed) setConfirmedAnswers((current) => { const next = { ...current }; if (answer.trim()) next[question.id] = answer.trim(); else delete next[question.id]; return next; }); }} maxLength={10_000} disabled={saving || (confirmed && simulado.feedbackMode !== 'DEFERRED')} rows={7} className="w-full rounded-xl border border-[var(--av-control)] p-4 outline-none focus-visible:ring-2 focus-visible:ring-blue-700 disabled:bg-[var(--av-paper)]" />
           </div> : <fieldset className="mt-6 min-w-0 space-y-2" aria-describedby="question-stem">
             <legend className="mb-2 text-sm font-semibold">Selecione uma alternativa</legend>
             {question.opcoes.map((option) => {

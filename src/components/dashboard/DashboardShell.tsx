@@ -40,7 +40,7 @@ const administration = { label: 'Administração', items: [
 export default function DashboardShell({ children, focusMode = false }: { children: ReactNode; focusMode?: boolean }) {
   const pathname = usePathname()
   const router = useRouter()
-  const { user, isLoading, refresh } = useAuth()
+  const { user, isLoading, sessionUnavailable, refresh } = useAuth()
   const dialog = useRef<HTMLDialogElement>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
   const main = useRef<HTMLElement>(null)
@@ -66,7 +66,8 @@ export default function DashboardShell({ children, focusMode = false }: { childr
   }
 
   if (isLoading) return <div className="brand-study min-h-dvh px-4 py-12"><BrandState tone="loading" title="Carregando painel" detail="Estamos preparando sua área de estudo." /></div>
-  if (!user) return null
+  if (!user && sessionUnavailable) return <main className="brand-study min-h-dvh px-4 py-12"><BrandState tone="error" title="A sessão não pôde ser verificada" detail="Verifique a conexão e tente novamente. Você não precisa sair da conta."><button type="button" onClick={() => void refresh()} className="brand-cta mt-3">Tentar novamente</button></BrandState></main>
+  if (!user) return <main className="brand-study min-h-dvh px-4 py-12"><BrandState level="h1" title="Entre para continuar" detail="Sua sessão não está ativa."><Link className="brand-cta mt-3" href={'/sign-in?redirect=' + encodeURIComponent(pathname)}>Entrar</Link></BrandState></main>
 
   const visible = user.isAdmin ? [...sections, administration] : sections
   const currentSection = visible.find(group => group.items.some(item => item.href === pathname))

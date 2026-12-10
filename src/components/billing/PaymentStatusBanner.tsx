@@ -1,11 +1,23 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AlertCircle, CheckCircle2, LoaderCircle, RefreshCw } from 'lucide-react'
 
 type PaymentState = 'pending' | 'success' | 'failure'
+
+async function readPaymentStatus(controller: AbortController) {
+  const timeout = window.setTimeout(() => controller.abort(), 18_000)
+  try {
+    const response = await fetch('/api/billing/status?sync=1', { cache: 'no-store', signal: controller.signal })
+    if (!response.ok) throw new Error('STATUS_UNAVAILABLE')
+    const payload = await response.json() as { active?: boolean }
+    return payload.active === true
+  } finally {
+    window.clearTimeout(timeout)
+  }
+}
 
 export function PaymentStatusBanner({ initialState, active }: { initialState?: string; active: boolean }) {
   const router = useRouter()
@@ -15,59 +27,78 @@ export function PaymentStatusBanner({ initialState, active }: { initialState?: s
   const [checking, setChecking] = useState(false)
   const [checkMessage, setCheckMessage] = useState('')
 
+  const manual = useRef<AbortController | null>(null)
+
   async function refreshStatus() {
+    if (manual.current) return
+    const controller = new AbortController()
+    manual.current = controller
     setChecking(true)
     setCheckMessage('')
     try {
-      const response = await fetch('/api/billing/status?sync=1', { cache: 'no-store' })
-      if (!response.ok) throw new Error('STATUS_UNAVAILABLE')
-      const payload = await response.json() as { active?: boolean }
-      if (payload.active) {
+      const confirmed = await readPaymentStatus(controller)
+      if (manual.current !== controller) return
+      if (confirmed) {
         router.replace('/dashboard/assinatura?payment=success')
         router.refresh()
-        return true
+      } else {
+        setCheckMessage('O pagamento ainda não foi confirmado.')
       }
-      setCheckMessage('O pagamento ainda não foi confirmado.')
-      return false
     } catch {
-      setCheckMessage('Não foi possível consultar o status agora. Tente novamente em instantes.')
-      return false
+      if (manual.current === controller) setCheckMessage('Não foi possível consultar o status agora. Tente novamente em instantes.')
     } finally {
-      setChecking(false)
+      if (manual.current === controller) {
+        manual.current = null
+        setChecking(false)
+      }
     }
   }
 
+  useEffect(() => () => {
+    const pending = manual.current
+    manual.current = null
+    pending?.abort()
+  }, [state, active])
+
   useEffect(() => {
     if (state !== 'pending' || active) return
-    let checks = 0
     let stopped = false
     let timer: number | undefined
+    let pending: AbortController | null = null
+    const stop = () => {
+      stopped = true
+      if (timer !== undefined) window.clearTimeout(timer)
+      pending?.abort()
+    }
+    const deadline = window.setTimeout(() => {
+      stop()
+      setTimedOut(true)
+    }, 120_000)
     const check = async (): Promise<void> => {
-      checks += 1
+      pending = new AbortController()
       try {
-        const response = await fetch('/api/billing/status?sync=1', { cache: 'no-store' })
-        if (!response.ok) throw new Error('STATUS_UNAVAILABLE')
-        const payload = await response.json() as { active?: boolean }
-        if (payload.active && !stopped) {
-          stopped = true
+        if (await readPaymentStatus(pending) && !stopped) {
+          window.clearTimeout(deadline)
+          stop()
           router.replace('/dashboard/assinatura?payment=success')
           router.refresh()
           return
         }
       } catch {
-        // O próximo ciclo repete a consulta sem interromper a tela.
+        // Temporary failures retry until the overall wait budget is exhausted.
       }
-      if (stopped) return
-      if (checks >= 40) {
-        setTimedOut(true)
-        return
-      }
-      timer = window.setTimeout(() => void check(), 3_000)
+      if (!stopped) timer = window.setTimeout(() => void check(), 3_000)
     }
-    void check()
+    const initial = window.setTimeout(() => {
+      setTimedOut(false)
+      setChecking(false)
+      setCheckMessage('')
+      void check()
+    }, 0)
     return () => {
-      stopped = true
-      if (timer) window.clearTimeout(timer)
+      window.clearTimeout(initial)
+      window.clearTimeout(deadline)
+      stop()
     }
   }, [active, router, state])
 

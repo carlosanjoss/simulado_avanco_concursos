@@ -26,11 +26,13 @@ export async function DELETE(request: NextRequest) {
     if (activeAdmins <= 1) return NextResponse.json({ error: 'Transfira a administração antes de excluir o último administrador.' }, { status: 409 })
   }
 
-  const supabase = await getSupabaseAdmin()
-  const { error } = await supabase.from('simulado_documents').delete().eq('user_id', account.id)
-  if (error) {
-    console.error('Falha ao excluir vetores da conta:', error.message)
-    return NextResponse.json({ error: 'Não foi possível remover todos os dados temporários. Tente novamente.' }, { status: 503 })
+  try {
+    const supabase = await getSupabaseAdmin()
+    const { error } = await supabase.from('simulado_documents').delete().eq('user_id', account.id)
+    if (error) throw error
+  } catch {
+    console.error('Falha ao excluir dados vetoriais da conta')
+    return NextResponse.json({ error: 'Não foi possível remover todos os dados do material. Tente novamente.' }, { status: 503 })
   }
   await prisma.user.delete({ where: { id: account.id } })
   const response = NextResponse.json({ success: true })

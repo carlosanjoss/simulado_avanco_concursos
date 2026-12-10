@@ -1,19 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { verifyPassword, createToken, setAuthCookie } from '@/lib/auth'
 import { checkAuthRateLimit, getRequestIp } from '@/lib/auth-rate-limit'
 
 export const dynamic = 'force-dynamic'
+const credentials = z.object({ email: z.string().trim().email().max(254), password: z.string().min(1).max(200) })
 
 export async function POST(request: NextRequest) {
   try {
-    const { email, password } = await request.json()
-
-    if (!email || !password) {
-      return NextResponse.json({ error: 'E-mail e senha são obrigatórios' }, { status: 400 })
-    }
-
-    const normalizedEmail = String(email).trim().toLowerCase()
+    const parsed = credentials.safeParse(await request.json().catch(() => null))
+    if (!parsed.success) return NextResponse.json({ error: 'Informe um e-mail e uma senha válidos' }, { status: 400 })
+    const { email, password } = parsed.data
+    const normalizedEmail = email.toLowerCase()
     const allowed = await checkAuthRateLimit(`${getRequestIp(request)}:${normalizedEmail}`)
     if (!allowed) {
       return NextResponse.json({ error: 'Muitas tentativas. Aguarde 15 minutos.' }, { status: 429 })

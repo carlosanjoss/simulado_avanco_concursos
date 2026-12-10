@@ -17,22 +17,17 @@ export async function GET() {
     monitoring: false,
   };
 
-  const errors: Record<string, string> = {};
-
   // Test database connection
   try {
     await prisma.$queryRaw`SELECT 1`;
     checks.database = true;
-  } catch (error) {
-    errors.database = error instanceof Error ? error.message : 'Unknown error';
+  } catch {
+    checks.database = false;
   }
 
   checks.email = isEmailConfigured();
-  if (!checks.email) errors.email = 'Transactional email not configured';
   checks.billing = isNuvemshopConfigured();
-  if (!checks.billing) errors.billing = 'Nuvemshop integration not configured';
   checks.monitoring = Boolean(process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN);
-  if (!checks.monitoring) errors.monitoring = 'Sentry not configured';
 
   // Test Supabase connection
   try {
@@ -41,11 +36,9 @@ export async function GET() {
     const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
     if (supabaseUrl && supabaseKey && !supabaseUrl.includes('placeholder')) {
       checks.supabase = true;
-    } else {
-      errors.supabase = 'Not configured';
     }
-  } catch (error) {
-    errors.supabase = error instanceof Error ? error.message : 'Unknown error';
+  } catch {
+    checks.supabase = false;
   }
 
   // Test custom auth (JWT secret configured)
@@ -53,11 +46,9 @@ export async function GET() {
     const jwtSecret = process.env.JWT_SECRET;
     if (jwtSecret && jwtSecret.length >= 32) {
       checks.auth = true;
-    } else {
-      errors.auth = 'JWT_SECRET not configured (min 32 chars)';
     }
-  } catch (error) {
-    errors.auth = error instanceof Error ? error.message : 'Unknown error';
+  } catch {
+    checks.auth = false;
   }
 
   // Test OpenRouter
@@ -66,11 +57,9 @@ export async function GET() {
     const openrouter = providers.find(p => p.id === 'openrouter');
     if (openrouter?.configured) {
       checks.openrouter = true;
-    } else {
-      errors.openrouter = 'API key not configured';
     }
-  } catch (error) {
-    errors.openrouter = error instanceof Error ? error.message : 'Unknown error';
+  } catch {
+    checks.openrouter = false;
   }
 
   const allHealthy = Object.values(checks).every(v => v);
@@ -80,6 +69,5 @@ export async function GET() {
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
     checks,
-    ...(process.env.NODE_ENV === 'development' && Object.keys(errors).length > 0 ? { errors } : {}),
-  }, { status: allHealthy ? 200 : 503 });
+  }, { status: allHealthy ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });
 }

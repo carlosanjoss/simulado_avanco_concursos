@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Bell, BookOpenCheck, CalendarDays, Check, Clock3, Flame, History, Play, Save, Settings2, Target } from 'lucide-react'
@@ -19,32 +19,52 @@ export default function StudyPlanClient({ tasks, weekKey, initialCompleted, sett
   const [settings, setSettings] = useState(initialSettings)
   const [showSettings, setShowSettings] = useState(false)
   const [saving, setSaving] = useState(false)
+  const settingWrite = useRef(false)
+  const writes = useRef(new Set<string>())
+  const [busy, setBusy] = useState<Set<string>>(() => new Set())
   const percentage = tasks.length ? Math.round(completed.filter((id) => tasks.some((task) => task.id === id)).length / tasks.length * 100) : 0
 
   useEffect(() => {
+    if (!tasks.length) return
     fetch('/api/study-plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'sync', weekKey, tasks: tasks.map((task) => ({ id: task.id, scheduledDate: task.scheduledDate, theme: task.theme, mode: task.mode, duration: task.duration })) }) }).catch(() => undefined)
   }, [tasks, weekKey])
 
   const examCountdown = useMemo(() => settings.examDate ? Math.max(0, Math.ceil((new Date(`${settings.examDate}T12:00:00`).getTime() - Date.now()) / 86_400_000)) : null, [settings.examDate])
 
   async function toggle(task: AdaptiveStudyTask) {
+    if (writes.current.has(task.id)) return
+    writes.current.add(task.id)
+    setBusy(new Set(writes.current))
     const wasCompleted = completed.includes(task.id)
-    setCompleted((current) => wasCompleted ? current.filter((id) => id !== task.id) : [...current, task.id])
-    const response = await fetch('/api/study-plan', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'progress', weekKey, taskKey: task.id, completed: !wasCompleted }) })
-    if (!response.ok) {
+    setCompleted((current) => wasCompleted ? current.filter((id) => id !== task.id) : [...new Set([...current, task.id])])
+    try {
+      const response = await fetch('/api/study-plan', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'progress', weekKey, taskKey: task.id, completed: !wasCompleted }) })
+      if (!response.ok) throw new Error('Progress not saved')
+    } catch {
       setCompleted((current) => wasCompleted ? [...new Set([...current, task.id])] : current.filter((id) => id !== task.id))
       toast.error('Não foi possível sincronizar o progresso.')
+    } finally {
+      writes.current.delete(task.id)
+      setBusy(new Set(writes.current))
     }
   }
 
   async function saveSettings() {
+    if (settingWrite.current) return
+    settingWrite.current = true
     setSaving(true)
-    const response = await fetch('/api/study-plan', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'settings', ...settings, examName: settings.examName.trim() || null, examDate: settings.examDate || null }) })
-    setSaving(false)
-    if (!response.ok) return toast.error('Não foi possível salvar as preferências.')
-    toast.success('Plano recalculado com suas preferências.')
-    setShowSettings(false)
-    router.refresh()
+    try {
+      const response = await fetch('/api/study-plan', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'settings', ...settings, examName: settings.examName.trim() || null, examDate: settings.examDate || null }) })
+      if (!response.ok) throw new Error('Preferences not saved')
+      toast.success('Plano recalculado com suas preferências.')
+      setShowSettings(false)
+      router.refresh()
+    } catch {
+      toast.error('Não foi possível salvar as preferências.')
+    } finally {
+      settingWrite.current = false
+      setSaving(false)
+    }
   }
 
   return <div className="brand-study work-page work-plans mx-auto max-w-7xl p-4 pb-10 sm:p-6 lg:p-7">
@@ -56,7 +76,7 @@ export default function StudyPlanClient({ tasks, weekKey, initialCompleted, sett
 
     <section className="mt-7 grid gap-4 md:grid-cols-4"><Metric icon={Target} label="Meta semanal" value={`${completed.length}/${tasks.length}`} /><Metric icon={Flame} label="Sequência" value={`${streak} dia(s)`} /><Metric icon={BookOpenCheck} label="Revisões vencidas" value={String(dueReviews)} /><Metric icon={CalendarDays} label={settings.examName || 'Prova-alvo'} value={examCountdown === null ? 'Não definida' : `${examCountdown} dias`} /></section>
 
-    <div className="mt-7 grid gap-6 lg:grid-cols-[1fr_320px]"><section className="overflow-hidden rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)]"><div className="border-b border-[var(--av-line)] p-6"><div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-xl font-black">Próximas sessões</h2><p className="text-sm brand-muted">Tarefas antigas não concluídas recebem prioridade automaticamente.</p></div><strong className="text-[var(--av-blue)]">{percentage}%</strong></div><div className="mt-4 h-2 overflow-hidden rounded-full bg-[var(--av-soft)]"><div className="h-full bg-[var(--av-action)]" style={{ width: `${percentage}%` }} /></div></div><div className="divide-y divide-[var(--av-line)]">{tasks.map((task) => { const done = completed.includes(task.id); return <article key={task.id} className={done ? 'bg-emerald-50/50 p-5' : 'p-5'}><div className="flex gap-4"><button onClick={() => toggle(task)} aria-label={done ? 'Marcar como pendente' : 'Concluir tarefa'} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${done ? 'bg-emerald-600 text-white' : 'bg-[var(--av-soft)] text-[var(--av-blue)]'}`}>{done ? <Check className="h-5 w-5" /> : <Play className="h-5 w-5" />}</button><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2 text-xs font-bold"><span className="text-[var(--av-blue)]">{task.dayLabel}</span><span className="rounded-full bg-[var(--av-soft)] px-2 py-1">{task.mode}</span><span className="inline-flex items-center gap-1 brand-muted"><Clock3 className="h-3.5 w-3.5" />{task.duration} min</span></div><h3 className={`mt-2 font-black ${done ? 'brand-muted line-through' : ''}`}>{task.title}</h3><p className="mt-1 text-sm brand-muted">{task.detail}</p><div className="mt-3 flex flex-wrap gap-3"><Link href={task.mode === 'Revisão espaçada' && dueReviews ? '/dashboard/caderno-erros' : task.focusUrl} className="text-sm font-black text-[var(--av-blue)]">{task.mode === 'Revisão espaçada' && dueReviews ? 'Revisar agora' : 'Criar simulado deste tema'}</Link></div></div></div></article>})}</div></section>
+    <div className="mt-7 grid gap-6 lg:grid-cols-[1fr_320px]"><section className="overflow-hidden rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)]"><div className="border-b border-[var(--av-line)] p-6"><div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="text-xl font-black">Próximas sessões</h2><p className="text-sm brand-muted">Tarefas antigas não concluídas recebem prioridade automaticamente.</p></div><strong className="text-[var(--av-blue)]">{percentage}%</strong></div><div className="mt-4 h-2 overflow-hidden rounded-full bg-[var(--av-soft)]"><div className="h-full bg-[var(--av-action)]" style={{ width: `${percentage}%` }} /></div></div><div className="divide-y divide-[var(--av-line)]">{tasks.map((task) => { const done = completed.includes(task.id); return <article key={task.id} className={done ? 'bg-emerald-50/50 p-5' : 'p-5'}><div className="flex gap-4"><button disabled={busy.has(task.id)} onClick={() => toggle(task)} aria-label={done ? 'Marcar como pendente' : 'Concluir tarefa'} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${done ? 'bg-emerald-600 text-white' : 'bg-[var(--av-soft)] text-[var(--av-blue)]'}`}>{done ? <Check className="h-5 w-5" /> : <Play className="h-5 w-5" />}</button><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2 text-xs font-bold"><span className="text-[var(--av-blue)]">{task.dayLabel}</span><span className="rounded-full bg-[var(--av-soft)] px-2 py-1">{task.mode}</span><span className="inline-flex items-center gap-1 brand-muted"><Clock3 className="h-3.5 w-3.5" />{task.duration} min</span></div><h3 className={`mt-2 font-black ${done ? 'brand-muted line-through' : ''}`}>{task.title}</h3><p className="mt-1 text-sm brand-muted">{task.detail}</p><div className="mt-3 flex flex-wrap gap-3"><Link href={task.mode === 'Revisão espaçada' && dueReviews ? '/dashboard/caderno-erros' : task.focusUrl} className="text-sm font-black text-[var(--av-blue)]">{task.mode === 'Revisão espaçada' && dueReviews ? 'Revisar agora' : 'Criar simulado deste tema'}</Link></div></div></div></article>})}</div></section>
       <aside className="space-y-5"><section className="rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] p-6"><div className="flex items-center gap-2"><History className="h-5 w-5 text-[var(--av-blue)]" /><h2 className="font-black">Histórico semanal</h2></div><div className="mt-4 space-y-3">{history.length ? history.map((item) => <div key={item.weekKey}><div className="flex justify-between text-sm"><span>Semana {item.weekKey.slice(5)}</span><strong>{item.completed}/{item.total}</strong></div><div className="mt-1 h-1.5 rounded-full bg-[var(--av-soft)]"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${item.total ? item.completed / item.total * 100 : 0}%` }} /></div></div>) : <p className="text-sm brand-muted">O histórico aparecerá após suas primeiras atividades.</p>}</div></section><section className="rounded-2xl bg-[#061b46] p-6 text-white"><Bell className="h-6 w-6 text-[#ffc400]" /><h2 className="mt-3 font-black">Replanejamento automático</h2><p className="mt-2 text-sm text-blue-100">Tarefas pendentes, erros recentes e revisões vencidas entram no próximo cálculo sem você reorganizar tudo manualmente.</p></section></aside>
     </div>
   </div>

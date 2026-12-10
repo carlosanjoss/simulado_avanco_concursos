@@ -6,13 +6,14 @@ const mocks = vi.hoisted(() => ({
   generate: vi.fn(),
   save: vi.fn(),
   release: vi.fn(),
+  reserve: vi.fn(),
   access: vi.fn(),
 }));
 
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
 vi.mock('@/lib/ai-providers', () => ({ QUESTIONS_PER_BATCH: 5, getQuizGenerationMetrics: vi.fn(), generateQuizBatchWithFallback: mocks.generate }));
 vi.mock('@/lib/rate-limit', () => ({ checkIpRateLimit: async () => ({ allowed: true }), getClientIp: () => '127.0.0.1' }));
-vi.mock('@/lib/usage-limit', () => ({ reserveMonthlyGeneration: async () => true, releaseMonthlyGeneration: mocks.release }));
+vi.mock('@/lib/usage-limit', () => ({ reserveMonthlyGeneration: mocks.reserve, releaseMonthlyGeneration: mocks.release }));
 vi.mock('@/lib/server-auth', () => ({ getAuthenticatedUser: async () => ({ id: 'synthetic-user', email: 'synthetic@example.invalid' }) }));
 vi.mock('@/lib/plan-access', () => ({ getUserPlanAccess: mocks.access }));
 vi.mock('@/lib/prisma', () => ({ prisma: { simulado: { create: mocks.save }, auditLog: { create: vi.fn() } } }));
@@ -51,6 +52,7 @@ describe('generator recovery endpoint', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.access.mockResolvedValue({ maxQuestionsPerQuiz: 50, maxMaterialsPerQuiz: 5, examBoardModes: true });
+    mocks.reserve.mockResolvedValue('2026-12');
     mocks.save.mockResolvedValue({ id: 'simulado-teste' });
   });
 
@@ -94,6 +96,30 @@ describe('generator recovery endpoint', () => {
     expect((await response.json()).code).toBe('INVALID_AI_RESPONSE');
     expect(mocks.save).not.toHaveBeenCalled();
     expect(mocks.release).toHaveBeenCalledTimes(1);
-    expect(mocks.release).toHaveBeenCalledWith('synthetic-user', 'synthetic@example.invalid');
+    expect(mocks.release).toHaveBeenCalledWith('synthetic-user', '2026-12', 'synthetic@example.invalid');
   });
+  it('does not generate, save, or refund when the monthly reservation is denied', async () => {
+    mocks.reserve.mockResolvedValueOnce(null);
+    const response = await POST(request(10, 'FIVE_OPTIONS'));
+    expect(response.status).toBe(429);
+    expect(await response.json()).toMatchObject({ code: 'MONTHLY_LIMIT_REACHED' });
+    expect(mocks.generate).not.toHaveBeenCalled();
+    expect(mocks.save).not.toHaveBeenCalled();
+    expect(mocks.release).not.toHaveBeenCalled();
+  });
+
+});
+
+it('returns a readable 400 for an incomplete multipart request without calling the provider', async () => {
+  const incomplete = new NextRequest('http://localhost/api/gerador', {
+    method: 'POST',
+    headers: { 'Content-Type': 'multipart/form-data; boundary=fixture' },
+    body: '--fixture\r\n',
+  });
+  mocks.access.mockResolvedValue({ maxQuestionsPerQuiz: 50, maxMaterialsPerQuiz: 5, examBoardModes: true });
+  mocks.generate.mockClear();
+  const response = await POST(incomplete);
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({ code: 'INVALID_FILE' });
+  expect(mocks.generate).not.toHaveBeenCalled();
 });

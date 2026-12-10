@@ -3,8 +3,16 @@ import { prisma } from '@/lib/prisma'
 import { getAdminUser } from '@/lib/server-auth'
 import { buildInviteUrl, isEmailConfigured, sendInviteEmail } from '@/lib/email'
 import crypto from 'node:crypto'
+import { z } from 'zod'
 
 export const dynamic = 'force-dynamic'
+
+const inviteSchema = z.object({
+  email: z.string().trim().email().max(254),
+  name: z.string().trim().max(100).optional(),
+  resend: z.boolean().optional(),
+  preview: z.boolean().optional(),
+}).strict()
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,19 +21,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Acesso negado: apenas administradores' }, { status: 403 })
     }
 
-    const body = await request.json()
-    const { email, name, resend, preview } = body
-
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return NextResponse.json({ error: 'E-mail inválido' }, { status: 400 })
-    }
-
-    const normalizedEmail = String(email).trim().toLowerCase()
-    const recipientName = typeof name === 'string' && name.trim() ? name.trim() : undefined
+    const parsed = inviteSchema.safeParse(await request.json().catch(() => null))
+    if (!parsed.success) return NextResponse.json({ error: 'Dados do convite inválidos' }, { status: 400 })
+    const { email, name, resend, preview } = parsed.data
+    const normalizedEmail = email.toLowerCase()
+    const recipientName = name || undefined
 
     // Verificar se usuário já existe
     const existingUser = await prisma.user.findUnique({
       where: { email: normalizedEmail },
+      select: { id: true, password: true },
     })
 
     if (existingUser && existingUser.password) {
@@ -66,7 +71,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Criar ou atualizar convite
-    const invite = await prisma.pendingInvite.upsert({
+    await prisma.pendingInvite.upsert({
       where: { email: normalizedEmail },
       create: {
         email: normalizedEmail,

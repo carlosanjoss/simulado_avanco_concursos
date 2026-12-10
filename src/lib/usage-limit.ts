@@ -31,10 +31,10 @@ function isDevUser(userId: string, email?: string): boolean {
   return false;
 }
 
-export async function reserveMonthlyGeneration(userId: string, userEmail?: string): Promise<boolean> {
-  if (isDevUser(userId, userEmail)) return true;
-  const limit = await getUserMonthlyLimit(userId);
+export async function reserveMonthlyGeneration(userId: string, userEmail?: string): Promise<string | null> {
   const monthKey = getCurrentMonthKey();
+  if (isDevUser(userId, userEmail)) return monthKey;
+  const limit = await getUserMonthlyLimit(userId);
   const rows = await prisma.$queryRaw<Array<{ count: number }>>(Prisma.sql`
     INSERT INTO "MonthlyUsage" ("id", "userId", "monthKey", "count", "createdAt", "updatedAt")
     VALUES (${crypto.randomUUID()}, ${userId}, ${monthKey}, 1, NOW(), NOW())
@@ -43,12 +43,11 @@ export async function reserveMonthlyGeneration(userId: string, userEmail?: strin
     WHERE "MonthlyUsage"."count" < ${limit}
     RETURNING "count"
   `);
-  return rows.length === 1;
+  return rows.length === 1 ? monthKey : null;
 }
 
-export async function releaseMonthlyGeneration(userId: string, userEmail?: string): Promise<void> {
+export async function releaseMonthlyGeneration(userId: string, monthKey: string, userEmail?: string): Promise<void> {
   if (isDevUser(userId, userEmail)) return;
-  const monthKey = getCurrentMonthKey();
   await prisma.monthlyUsage.updateMany({
     where: { userId, monthKey, count: { gt: 0 } },
     data: { count: { decrement: 1 } },

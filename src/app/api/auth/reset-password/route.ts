@@ -9,6 +9,9 @@ const schema = z.object({ token: z.string().min(20).max(500), password: z.string
 export async function POST(request: NextRequest) {
   const parsed = schema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 })
+  if (Buffer.byteLength(parsed.data.password, 'utf8') > 72) {
+    return NextResponse.json({ error: 'A senha deve ter no máximo 72 bytes. Acentos e emojis podem ocupar mais de um byte.' }, { status: 400 })
+  }
   const tokenHash = hashAccountToken(parsed.data.token)
   const token = await prisma.authToken.findUnique({ where: { tokenHash } })
   if (!token || token.purpose !== 'RESET_PASSWORD' || token.usedAt || token.expiresAt <= new Date()) {

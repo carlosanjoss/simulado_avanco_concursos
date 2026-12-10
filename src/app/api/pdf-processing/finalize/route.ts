@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getAuthenticatedUser } from '@/lib/server-auth';
-import { finalizeVectorDocument, getVectorDocument, listVectorMaterials } from '@/lib/document-vector-store';
+import { finalizeVectorDocument, getVectorDocument, getVectorDocumentChunkCount, listVectorMaterials } from '@/lib/document-vector-store';
 import { isSupabaseVectorConfigured } from '@/lib/supabase-admin';
 import { getUserPlanAccess } from '@/lib/plan-access';
 
@@ -23,17 +23,23 @@ export async function POST(request: NextRequest) {
 
   const parsed = finalizeSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Documento inválido' }, { status: 400 });
-  const access = await getUserPlanAccess(user);
-  if (parsed.data.ocrPages > 0 && !access.ocr) {
-    return NextResponse.json({ error: 'O processamento OCR está disponível no plano Pro.' }, { status: 403 });
-  }
-  const maxOcrPages = Math.max(1, Math.min(400, Number(process.env.MAX_OCR_PAGES_PER_DOCUMENT) || 40));
-  if (parsed.data.ocrPages > maxOcrPages) return NextResponse.json({ error: `O limite é de ${maxOcrPages} páginas OCR por material.` }, { status: 413 });
-
   try {
     const document = await getVectorDocument(parsed.data.documentId, userId);
     if (!document) return NextResponse.json({ error: 'Documento não encontrado' }, { status: 404 });
-    if (access.materialLimit !== null && document.status !== 'ready' && (await listVectorMaterials(userId)).length >= access.materialLimit) {
+    if (document.expires_at && Date.parse(document.expires_at) <= Date.now()) {
+      return NextResponse.json({ error: 'A sessão de processamento expirou.' }, { status: 410 });
+    }
+    const access = await getUserPlanAccess(user);
+    if ((document.status === 'ready' ? document.ocr_pages : parsed.data.ocrPages) > 0 && !access.ocr) {
+      return NextResponse.json({ error: 'O processamento OCR está disponível no plano Pro.' }, { status: 403 });
+    }
+    if (document.status === 'ready') {
+      const chunkCount = await getVectorDocumentChunkCount(document.id);
+      return NextResponse.json({ success: true, documentId: document.id, chunkCount });
+    }
+    const maxOcrPages = document.ocr_page_limit || 40;
+    if (parsed.data.ocrPages > maxOcrPages) return NextResponse.json({ error: `O limite é de ${maxOcrPages} páginas OCR por material.` }, { status: 413 });
+    if (access.materialLimit !== null && (await listVectorMaterials(userId)).length >= access.materialLimit) {
       return NextResponse.json({ error: `O plano Grátis permite até ${access.materialLimit} materiais ativos.` }, { status: 403 });
     }
     const result = await finalizeVectorDocument(document, parsed.data.ocrPages, parsed.data.ocrLanguage, parsed.data.ocrConfidence);

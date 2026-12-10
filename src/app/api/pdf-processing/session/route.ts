@@ -16,6 +16,10 @@ import { getUserPlanAccess } from '@/lib/plan-access';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+class MaterialCapacityError extends Error {
+  constructor(readonly limit: number) { super('MATERIAL_CAPACITY_REACHED'); }
+}
+
 const sessionSchema = z.object({
   fileName: z.string().trim().min(1).max(255),
   fileHash: z.string().regex(/^[a-f0-9]{64}$/i),
@@ -48,14 +52,15 @@ export async function POST(request: NextRequest) {
 
   try {
     const access = await getUserPlanAccess(user);
-    if (access.materialLimit !== null) {
-      const materials = await listVectorMaterials(userId);
-      if (materials.length >= access.materialLimit) {
-        return NextResponse.json({ error: `O plano Grátis permite manter até ${access.materialLimit} materiais ativos. Arquive ou exclua um material, ou faça upgrade para o Pro.` }, { status: 403 });
-      }
-    }
     const maxOcrPages = Math.max(1, Math.min(400, Number(process.env.MAX_OCR_PAGES_PER_DOCUMENT) || 40));
-    const document = await createVectorDocument({ userId, ...parsed.data, ocrPageLimit: maxOcrPages });
+    const document = await createVectorDocument({
+      userId, ...parsed.data, ocrPageLimit: maxOcrPages,
+      async assertMaterialCapacity() {
+        if (access.materialLimit !== null && (await listVectorMaterials(userId)).length >= access.materialLimit) {
+          throw new MaterialCapacityError(access.materialLimit);
+        }
+      },
+    });
     const reused = document.status === 'ready';
     const ocrSummary = reused || document.processed_batches > 0 ? await getOcrDocumentSummary(document.id) : { pages: 0, confidence: null, pageNumbers: [] };
     return NextResponse.json({
@@ -72,6 +77,9 @@ export async function POST(request: NextRequest) {
       ocrConfidence: document.ocr_confidence ?? ocrSummary.confidence,
     });
   } catch (error) {
+    if (error instanceof MaterialCapacityError) {
+      return NextResponse.json({ error: `O plano Grátis permite manter até ${error.limit} materiais ativos. Arquive ou exclua um material, ou faça upgrade para o Pro.` }, { status: 403 });
+    }
     console.error('PDF batch session failed:', error instanceof Error ? error.message : 'Erro desconhecido');
     return NextResponse.json({ error: 'Não foi possível iniciar o processamento do PDF.' }, { status: 500 });
   }

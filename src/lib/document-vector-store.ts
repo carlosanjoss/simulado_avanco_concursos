@@ -136,6 +136,7 @@ export async function createVectorDocument(input: {
   totalPages: number;
   totalBatches: number;
   ocrPageLimit?: number;
+  assertMaterialCapacity?: () => Promise<void>;
 }): Promise<VectorDocument> {
   const supabase = await getSupabaseAdmin();
   const { data: existing, error: existingError } = await supabase
@@ -150,9 +151,11 @@ export async function createVectorDocument(input: {
     .maybeSingle();
   assertSupabaseResult(existingError, 'VECTOR_DOCUMENT_LOOKUP_FAILED');
   if (existing && existing.total_pages === input.totalPages && existing.total_batches === input.totalBatches) {
+    if (existing.status !== 'ready') await input.assertMaterialCapacity?.();
     return existing as VectorDocument;
   }
 
+  await input.assertMaterialCapacity?.();
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
   const { data, error } = await supabase
     .from('simulado_documents')

@@ -117,7 +117,7 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
   const ipLimit = await checkIpRateLimit(getClientIp(request))
   if (!ipLimit.allowed) return errorResponse('AI_UNAVAILABLE', 'Muitas solicitações. Tente novamente mais tarde.', 429)
 
-  let usageReserved = false
+  let reservedUsageMonth: string | null = null
   let userEmail = user.email
   const generationMetrics = { requests: 0, retries: 0, truncations: 0, promptTokens: 0, completionTokens: 0, totalTokens: 0, duplicateRepairs: 0, groundingFailures: 0, qualityFailures: 0 }
 
@@ -132,7 +132,8 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
   }
 
   try {
-    const formData = await request.formData()
+    const formData = await request.formData().catch(() => null)
+    if (!formData) return errorResponse('INVALID_FILE', 'Não foi possível ler o formulário. Selecione o material e tente novamente.', 400)
     const fileEntry = formData.get('file') ?? formData.get('pdf')
     const documentIdEntry = formData.get('documentId')
     const documentIdsEntry = formData.get('documentIds')
@@ -235,8 +236,8 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
       pdfHash = createHash('sha256').update(uploadedBuffer).update(focusTopics || '').update(String(questionCount)).update(difficultyTarget).digest('hex')
     }
 
-    usageReserved = await reserveMonthlyGeneration(user.id, userEmail)
-    if (!usageReserved) return errorResponse('MONTHLY_LIMIT_REACHED', 'Você atingiu o limite mensal do seu plano.', 429)
+    reservedUsageMonth = await reserveMonthlyGeneration(user.id, userEmail)
+    if (!reservedUsageMonth) return errorResponse('MONTHLY_LIMIT_REACHED', 'Você atingiu o limite mensal do seu plano.', 429)
 
     if (vectorDocuments.length) {
       await reportProgress?.({
@@ -413,7 +414,10 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
     })
     return NextResponse.json({ success: true, quizId: saved.id })
   } catch (error) {
-    if (usageReserved) await releaseMonthlyGeneration(user.id, userEmail)
+    if (reservedUsageMonth) {
+      try { await releaseMonthlyGeneration(user.id, reservedUsageMonth, userEmail) }
+      catch (releaseError) { Sentry.captureException(releaseError) }
+    }
     const message = error instanceof Error ? error.message : 'INTERNAL_ERROR'
     console.error('[GERADOR ERROR]', { message, stack: error instanceof Error ? error.stack : undefined, userId: user.id })
     Sentry.captureException(error)
@@ -469,9 +473,10 @@ export async function POST(request: NextRequest) {
           else emit({ type: 'error', status: response.status, ...payload })
         })
         .catch((error) => {
+          Sentry.captureException(error)
           emit({
             type: 'error', code: 'INTERNAL_ERROR',
-            message: error instanceof Error ? error.message : 'Erro inesperado na geração.',
+            message: 'Erro inesperado na geração.',
           })
         })
         .finally(() => {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, BookOpenCheck, CalendarDays, ChevronDown, FileSearch, Layers3, Loader2, Plus, Search, Trash2, UploadCloud } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -10,21 +10,29 @@ interface Notice { id: string; title: string; examDate: string | null; sourceFil
 async function extractPdfText(file: File, onProgress: (message: string) => void) {
   const pdfjs = await import('pdfjs-dist')
   pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
-  const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise
-  const pages: string[] = []
-  for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-    onProgress(`Lendo página ${pageNumber} de ${pdf.numPages}...`)
-    const page = await pdf.getPage(pageNumber)
-    const content = await page.getTextContent()
-    pages.push(content.items.map((item) => ('str' in item ? item.str : '')).join(' '))
+  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) })
+  try {
+    const pdf = await task.promise
+    const pages: string[] = []
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+      onProgress(`Lendo página ${pageNumber} de ${pdf.numPages}...`)
+      const page = await pdf.getPage(pageNumber)
+      const content = await page.getTextContent()
+      pages.push(content.items.map((item) => ('str' in item ? item.str : '')).join(' '))
+      page.cleanup()
+    }
+    return pages.join('\n')
+  } finally {
+    await task.destroy().catch(() => undefined)
   }
-  return pages.join('\n')
 }
 
 export default function ExamNoticesClient() {
   const [notices, setNotices] = useState<Notice[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const write = useRef(false)
+  const [loadError, setLoadError] = useState('')
   const [progress, setProgress] = useState('')
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState('')
@@ -35,12 +43,13 @@ export default function ExamNoticesClient() {
 
   const load = async () => {
     setLoading(true)
+    setLoadError('')
     try {
       const response = await fetch('/api/exam-notices')
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Falha ao carregar editais')
       setNotices(data.notices || [])
-    } catch (error) { toast.error(error instanceof Error ? error.message : 'Falha ao carregar editais') }
+    } catch { setLoadError('Não foi possível carregar os editais.') }
     finally { setLoading(false) }
   }
   useEffect(() => { load() }, [])
@@ -55,7 +64,9 @@ export default function ExamNoticesClient() {
   }, [active, activeTopicCount, topicQuery])
 
   const save = async () => {
+    if (write.current) return
     if (!title.trim()) return toast.error('Informe o nome do concurso ou edital.')
+    write.current = true
     setSaving(true)
     try {
       let extracted = text.trim()
@@ -69,14 +80,26 @@ export default function ExamNoticesClient() {
       setTitle(''); setExamDate(''); setFile(null); setText(''); setShowForm(false)
       await load()
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Falha ao analisar o edital') }
-    finally { setSaving(false); setProgress('') }
+    finally { write.current = false; setSaving(false); setProgress('') }
   }
 
   const update = async (id: string, action: 'activate' | 'remove') => {
-    const response = await fetch('/api/exam-notices', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, active: action === 'activate' || undefined, remove: action === 'remove' || undefined }) })
-    const data = await response.json()
-    if (!response.ok) return toast.error(data.error || 'Não foi possível atualizar o edital.')
-    await load()
+    if (write.current) return
+    write.current = true
+    setSaving(true)
+    try {
+      const response = await fetch('/api/exam-notices', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, active: action === 'activate' || undefined, remove: action === 'remove' || undefined }) })
+      if (!response.ok) {
+        const data = await response.json().catch(() => null)
+        throw new Error(data?.error || 'Não foi possível atualizar o edital.')
+      }
+      await load()
+    } catch (error) {
+      toast.error(error instanceof Error && error.name !== 'TypeError' ? error.message : 'Não foi possível atualizar o edital. Verifique sua conexão.')
+    } finally {
+      write.current = false
+      setSaving(false)
+    }
   }
 
   return <div className="brand-study work-page work-notices mx-auto max-w-7xl p-4 pb-12 sm:p-6 lg:p-8">
@@ -100,7 +123,7 @@ export default function ExamNoticesClient() {
       <button onClick={save} disabled={saving || (!file && text.trim().length < 30)} className="brand-cta mt-4 gap-2">{saving && <Loader2 className="h-4 w-4 animate-spin" />}{progress || 'Analisar edital'}</button>
     </section>}
 
-    {loading ? <div className="flex min-h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-[var(--av-blue)]" /></div> : !active ? <section className="mt-6 rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] p-12 text-center"><FileSearch className="mx-auto h-12 w-12 text-[var(--av-blue)]" /><h2 className="mt-4 text-xl font-black">Adicione seu primeiro edital</h2><p className="mt-2 brand-muted">O processamento inicial é local e não consome tokens de geração.</p></section> : <>
+    {loading ? <div className="flex min-h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-[var(--av-blue)]" /></div> : loadError ? <section className="brand-state mt-6" data-tone="error"><p role="alert">{loadError}</p><button type="button" className="brand-cta brand-secondary" onClick={() => void load()}>Tentar novamente</button></section> : !active ? <section className="mt-6 rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] p-12 text-center"><FileSearch className="mx-auto h-12 w-12 text-[var(--av-blue)]" /><h2 className="mt-4 text-xl font-black">Adicione seu primeiro edital</h2><p className="mt-2 brand-muted">O processamento inicial é local e não consome tokens de geração.</p></section> : <>
       <section className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[[BookOpenCheck,activeTopicCount,'Tópicos indexados'],[Layers3,active.sections.length,'Seções encontradas'],[CalendarDays,active.examDate ? new Date(`${active.examDate}T12:00:00`).toLocaleDateString('pt-BR') : 'Não definida','Data da prova'],[FileSearch,active.sourceFileName ? 'PDF' : 'Texto','Origem do edital']].map(([Icon,value,label]) => { const I = Icon as typeof BookOpenCheck; return <article key={String(label)} className="rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] p-5"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--av-soft)] text-[var(--av-blue)] dark:bg-blue-950/50 dark:text-blue-300"><I className="h-5 w-5" /></span><p className="mt-4 text-2xl font-black">{String(value)}</p><p className="text-sm brand-muted">{String(label)}</p></article> })}</section>
 
       <section className="mt-5 overflow-hidden rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)]">
@@ -118,7 +141,7 @@ export default function ExamNoticesClient() {
         <div className="space-y-3 p-4 sm:p-5">{active.sections.map((section, sectionIndex) => <ExamTopicsSection key={`${section.id}-${sectionIndex}`} section={section} sectionIndex={sectionIndex} query={topicQuery} />)}</div>
       </section>
 
-      {notices.length > 1 && <section className="mt-5 rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] p-5 sm:p-6"><h2 className="font-black">Outros editais</h2><p className="mt-1 text-sm brand-muted">Alterne o edital usado no planejamento.</p><div className="mt-4 divide-y divide-[var(--av-line)]">{notices.filter((notice) => notice.id !== active.id).map((notice) => <div key={notice.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center"><div className="min-w-0 flex-1"><p className="truncate font-bold">{notice.title}</p><p className="text-xs brand-muted">{notice.progress}% coberto</p></div><div className="flex gap-2"><button onClick={() => update(notice.id, 'activate')} className="rounded-lg border border-[var(--av-line)] px-3 py-2 text-sm font-bold">Ativar</button><button onClick={() => update(notice.id, 'remove')} aria-label={`Excluir ${notice.title}`} className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"><Trash2 className="h-4 w-4" /></button></div></div>)}</div></section>}
+      {notices.length > 1 && <section className="mt-5 rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] p-5 sm:p-6"><h2 className="font-black">Outros editais</h2><p className="mt-1 text-sm brand-muted">Alterne o edital usado no planejamento.</p><div className="mt-4 divide-y divide-[var(--av-line)]">{notices.filter((notice) => notice.id !== active.id).map((notice) => <div key={notice.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center"><div className="min-w-0 flex-1"><p className="truncate font-bold">{notice.title}</p><p className="text-xs brand-muted">{notice.progress}% coberto</p></div><div className="flex gap-2"><button disabled={saving} onClick={() => update(notice.id, 'activate')} className="rounded-lg border border-[var(--av-line)] px-3 py-2 text-sm font-bold">Ativar</button><button disabled={saving} onClick={() => update(notice.id, 'remove')} aria-label={`Excluir ${notice.title}`} className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"><Trash2 className="h-4 w-4" /></button></div></div>)}</div></section>}
     </>}
   </div>
 }

@@ -167,3 +167,7 @@
  .work-toolbar .work-breadcrumb { display:none; }
 }
 @media(max-width:340px){.work-toolbar-start,.work-toolbar-actions{gap:.35rem}.work-mobile-create{gap:.25rem;padding-inline:.45rem}.work-toolbar .work-mobile-logo .brand-logo{padding-inline:5px}}
+
+/* Keep keyboard focus visible on the fixed dark navigation and cover surfaces. */
+.cover-hero :focus-visible,.legal-index :focus-visible,.work-rail :focus-visible,.work-drawer :focus-visible { outline-color:#b1ccff; }
+.cover-hero .brand-actions .brand-cta:not(.brand-secondary):hover { background:#ffd779; }

@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
+import { createContext, useContext, useCallback, useEffect, useRef, useState, ReactNode } from 'react'
 
 interface User {
   id: string
@@ -13,6 +13,7 @@ interface User {
 interface AuthContextType {
   user: User | null
   isLoading: boolean
+  sessionUnavailable: boolean
   refresh: () => Promise<void>
 }
 
@@ -22,24 +23,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
-  const refresh = async () => {
+  const [sessionUnavailable, setSessionUnavailable] = useState(false)
+  const pending = useRef<AbortController | null>(null)
+  const refresh = useCallback(async () => {
+    pending.current?.abort()
+    const controller = new AbortController()
+    pending.current = controller
+    const timeout = window.setTimeout(() => controller.abort(), 10_000)
     try {
-      const res = await fetch('/api/auth/me')
-      const data = await res.json()
+      const response = await fetch('/api/auth/me', { cache: 'no-store', signal: controller.signal })
+      if (!response.ok) throw new Error('Session unavailable')
+      const data = await response.json()
+      if (pending.current !== controller || controller.signal.aborted) return
+      if (data?.user !== null && typeof data?.user?.id !== 'string') throw new Error('Invalid session response')
       setUser(data.user)
+      setSessionUnavailable(false)
     } catch {
-      setUser(null)
+      if (pending.current === controller) setSessionUnavailable(true)
     } finally {
-      setIsLoading(false)
+      window.clearTimeout(timeout)
+      if (pending.current === controller) {
+        pending.current = null
+        setIsLoading(false)
+      }
     }
-  }
-
-  useEffect(() => {
-    refresh()
   }, [])
 
+  useEffect(() => {
+    const reconnect = () => { void refresh() }
+    reconnect()
+    window.addEventListener('online', reconnect)
+    return () => {
+      window.removeEventListener('online', reconnect)
+      const request = pending.current
+      pending.current = null
+      request?.abort()
+    }
+  }, [refresh])
+
   return (
-    <AuthContext.Provider value={{ user, isLoading, refresh }}>
+    <AuthContext.Provider value={{ user, isLoading, sessionUnavailable, refresh }}>
       {children}
     </AuthContext.Provider>
   )

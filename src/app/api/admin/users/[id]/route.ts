@@ -14,6 +14,8 @@ const actionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('revoke-sessions') }),
 ])
 
+const deletionSchema = z.object({ confirmEmail: z.string().trim().email().max(254) }).strict()
+
 async function isLastActiveAdmin(userId: string): Promise<boolean> {
   const count = await prisma.user.count({ where: { isAdmin: true, accountStatus: 'ACTIVE' } })
   const target = await prisma.user.findUnique({ where: { id: userId }, select: { isAdmin: true, accountStatus: true } })
@@ -74,10 +76,11 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   const { id } = await params
   if (id === admin.id) return NextResponse.json({ error: 'Você não pode excluir sua própria conta' }, { status: 409 })
 
-  const body = await request.json().catch(() => null) as { confirmEmail?: string } | null
+  const parsed = deletionSchema.safeParse(await request.json().catch(() => null))
+  if (!parsed.success) return NextResponse.json({ error: 'Digite o e-mail exato do usuário para confirmar' }, { status: 400 })
   const target = await prisma.user.findUnique({ where: { id }, select: { id: true, email: true, isAdmin: true } })
   if (!target) return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 404 })
-  if (body?.confirmEmail?.trim().toLowerCase() !== target.email.toLowerCase()) {
+  if (parsed.data.confirmEmail.toLowerCase() !== target.email.toLowerCase()) {
     return NextResponse.json({ error: 'Digite o e-mail exato do usuário para confirmar' }, { status: 400 })
   }
   if (await isLastActiveAdmin(target.id)) {

@@ -20,28 +20,30 @@ interface PdfTextItem {
   hasEOL?: boolean;
 }
 
-async function requestJson<T>(url: string, init: RequestInit, attempts = REQUEST_ATTEMPTS): Promise<T> {
-  let lastError: Error | null = null;
+export async function requestPdfProcessingJson<T>(url: string, init: RequestInit, attempts = REQUEST_ATTEMPTS): Promise<T> {
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    let failure: Error;
     try {
       const response = await fetch(url, init);
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        const retryable = response.status === 429 || response.status >= 500;
-        const error = new Error(data.error || `Erro HTTP ${response.status}`);
-        if (!retryable || attempt === attempts) throw error;
-        lastError = error;
-      } else {
+      if (response.ok) {
+        const data = await response.json();
+        if (!data || typeof data !== 'object') throw new Error('Resposta inválida do processamento do PDF.');
         return data as T;
       }
+      const data = await response.json().catch(() => null);
+      failure = new Error(typeof data?.error === 'string' ? data.error : `Erro HTTP ${response.status}`);
+      if (response.status !== 429 && response.status < 500) throw new PermanentPdfRequestError(failure.message);
     } catch (error) {
-      lastError = error instanceof Error ? error : new Error('Falha de conexão');
-      if (attempt === attempts) throw lastError;
+      if (error instanceof PermanentPdfRequestError || init.signal?.aborted) throw error;
+      failure = error instanceof Error ? error : new Error('Falha de conexão');
     }
+    if (attempt === attempts) throw failure;
     await new Promise((resolve) => setTimeout(resolve, 700 * 2 ** (attempt - 1)));
   }
-  throw lastError || new Error('Falha ao processar requisição');
+  throw new Error('Falha ao processar requisição');
 }
+
+class PermanentPdfRequestError extends Error {}
 
 async function sha256(buffer: ArrayBuffer): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', buffer);
@@ -70,39 +72,37 @@ export async function processPdfInBrowser(
   const arrayBuffer = await file.arrayBuffer();
   const fileHash = await sha256(arrayBuffer);
   const loadingTask = pdfjs.getDocument({ data: new Uint8Array(arrayBuffer) });
-  const pdf = await loadingTask.promise;
-  const totalPages = pdf.numPages;
-  if (totalPages > MAX_PDF_PAGES) {
-    await loadingTask.destroy();
-    throw new Error(`O PDF possui ${totalPages} páginas. O limite é ${MAX_PDF_PAGES}.`);
-  }
-  const totalBatches = Math.ceil(totalPages / PAGE_BATCH_SIZE);
-
-  const session = await requestJson<{ documentId: string; reused?: boolean; ocrPages?: number; chunkCount?: number; processedBatches?: number; maxOcrPages?: number; ocrConfidence?: number | null }>('/api/pdf-processing/session', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      fileName: file.name,
-      fileHash,
-      fileSize: file.size,
-      totalPages,
-      totalBatches,
-    }),
-  });
-
-  if (session.reused) {
-    await loadingTask.destroy();
-    onProgress({ phase: 'finalizing', currentPage: totalPages, totalPages, currentBatch: totalBatches, totalBatches, message: 'Material encontrado na biblioteca. Reutilizando o processamento existente...' });
-    return { documentId: session.documentId, totalPages, chunkCount: session.chunkCount || 0, ocrPages: session.ocrPages || 0, ocrConfidence: session.ocrConfidence ?? null };
-  }
-
-  let documentId = session.documentId;
-  const language = options.ocrLanguage || 'por';
   let ocrWorker: { recognize(image: HTMLCanvasElement): Promise<{ data: { text: string; confidence?: number } }>; terminate(): Promise<unknown> } | null = null;
-  let ocrPages = session.ocrPages || 0;
-  const ocrConfidences: number[] = session.ocrConfidence === null || session.ocrConfidence === undefined ? [] : Array(ocrPages).fill(session.ocrConfidence);
-  const maxOcrPages = session.maxOcrPages || 40;
   try {
+    const pdf = await loadingTask.promise;
+    const totalPages = pdf.numPages;
+    if (totalPages > MAX_PDF_PAGES) {
+      throw new Error(`O PDF possui ${totalPages} páginas. O limite é ${MAX_PDF_PAGES}.`);
+    }
+    const totalBatches = Math.ceil(totalPages / PAGE_BATCH_SIZE);
+
+    const session = await requestPdfProcessingJson<{ documentId: string; reused?: boolean; ocrPages?: number; chunkCount?: number; processedBatches?: number; maxOcrPages?: number; ocrConfidence?: number | null }>('/api/pdf-processing/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fileName: file.name,
+        fileHash,
+        fileSize: file.size,
+        totalPages,
+        totalBatches,
+      }),
+    });
+
+    if (session.reused) {
+      onProgress({ phase: 'finalizing', currentPage: totalPages, totalPages, currentBatch: totalBatches, totalBatches, message: 'Material encontrado na biblioteca. Reutilizando o processamento existente...' });
+      return { documentId: session.documentId, totalPages, chunkCount: session.chunkCount || 0, ocrPages: session.ocrPages || 0, ocrConfidence: session.ocrConfidence ?? null };
+    }
+
+    const documentId = session.documentId;
+    const language = options.ocrLanguage || 'por';
+    let ocrPages = session.ocrPages || 0;
+    const ocrConfidences: number[] = session.ocrConfidence === null || session.ocrConfidence === undefined ? [] : Array(ocrPages).fill(session.ocrConfidence);
+    const maxOcrPages = session.maxOcrPages || 40;
     for (let batchIndex = session.processedBatches || 0; batchIndex < totalBatches; batchIndex += 1) {
       const pageStart = batchIndex * PAGE_BATCH_SIZE + 1;
       const pageEnd = Math.min(totalPages, pageStart + PAGE_BATCH_SIZE - 1);
@@ -172,7 +172,7 @@ export async function processPdfInBrowser(
         currentBatch: batchIndex + 1, totalBatches,
         message: `Vetorizando lote ${batchIndex + 1} de ${totalBatches}...`,
       });
-      await requestJson('/api/pdf-processing/batch', {
+      await requestPdfProcessingJson('/api/pdf-processing/batch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ documentId, batchIndex, pages }),
@@ -184,18 +184,15 @@ export async function processPdfInBrowser(
       currentBatch: totalBatches, totalBatches,
       message: 'Conferindo os lotes e preparando a busca semântica...',
     });
-    const completed = await requestJson<{ chunkCount: number }>('/api/pdf-processing/finalize', {
+    const completed = await requestPdfProcessingJson<{ chunkCount: number }>('/api/pdf-processing/finalize', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ documentId, ocrPages, ocrLanguage: language, ocrConfidence: averageOcrConfidence(ocrConfidences) ?? session.ocrConfidence ?? null }),
     });
-    if (ocrWorker) await ocrWorker.terminate();
-    await loadingTask.destroy();
     return { documentId, totalPages, chunkCount: completed.chunkCount, ocrPages, ocrConfidence: averageOcrConfidence(ocrConfidences) ?? session.ocrConfidence ?? null };
-  } catch (error) {
+  } finally {
     if (ocrWorker) await ocrWorker.terminate().catch(() => undefined);
     await loadingTask.destroy().catch(() => undefined);
-    throw error;
   }
 }
 

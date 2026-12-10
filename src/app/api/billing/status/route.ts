@@ -22,18 +22,25 @@ export async function GET(request: NextRequest) {
         const disposition = getNuvemshopOrderDisposition(order)
         if (disposition === 'REVOKED' || disposition === 'CANCELED') {
           const now = new Date()
-          subscription = await prisma.subscription.update({
-            where: { id: subscription.id },
+          const result = await prisma.subscription.updateMany({
+            where: {
+              id: subscription.id,
+              providerOrderId: subscription.providerOrderId,
+              updatedAt: subscription.updatedAt,
+            },
             data: {
               status: 'CANCELED',
               canceledAt: now,
               currentPeriodEnd: disposition === 'REVOKED' ? now : subscription.currentPeriodEnd,
             },
           })
+          subscription = await prisma.subscription.findUnique({ where: { userId: user.id } })
+          synchronized = result.count > 0
+        } else {
+          synchronized = true
         }
-        synchronized = true
-      } catch (error) {
-        syncWarning = error instanceof Error ? error.message : 'NUVEMSHOP_SYNC_FAILED'
+      } catch {
+        syncWarning = 'NUVEMSHOP_SYNC_FAILED'
       }
     }
   }
@@ -52,5 +59,5 @@ export async function GET(request: NextRequest) {
     management: 'NUVEMSHOP_SUPPORT',
     synchronized,
     syncWarning,
-  })
+  }, { headers: { 'Cache-Control': 'no-store' } })
 }

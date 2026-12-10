@@ -1,17 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
+import { calendarDateSchema } from '@/lib/validations/calendar-date'
 import { prisma } from '@/lib/prisma'
 import { getAuthenticatedUser } from '@/lib/server-auth'
 import { getUserPlanAccess } from '@/lib/plan-access'
 
 const taskSchema = z.object({
-  id: z.string().min(1).max(300), scheduledDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  id: z.string().min(1).max(300), scheduledDate: calendarDateSchema,
   theme: z.string().min(1).max(160), mode: z.string().min(1).max(80), duration: z.number().int().min(10).max(240),
 })
-const syncSchema = z.object({ action: z.literal('sync'), weekKey: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), tasks: z.array(taskSchema).min(1).max(14) }).strict()
-const progressSchema = z.object({ action: z.literal('progress').default('progress'), weekKey: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), taskKey: z.string().min(1).max(300), completed: z.boolean() }).strict()
+const syncSchema = z.object({ action: z.literal('sync'), weekKey: calendarDateSchema, tasks: z.array(taskSchema).min(1).max(14).refine((items) => new Set(items.map(({ id }) => id)).size === items.length) }).strict()
+const progressSchema = z.object({ action: z.literal('progress').default('progress'), weekKey: calendarDateSchema, taskKey: z.string().min(1).max(300), completed: z.boolean() }).strict()
 const settingsSchema = z.object({
-  action: z.literal('settings'), examName: z.string().trim().max(160).nullable(), examDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+  action: z.literal('settings'), examName: z.string().trim().max(160).nullable(), examDate: calendarDateSchema.nullable(),
   availableDays: z.array(z.number().int().min(0).max(6)).min(1).max(7), minutesPerDay: z.number().int().min(15).max(240),
   weeklyGoal: z.number().int().min(1).max(14), notificationsEnabled: z.boolean(),
 }).strict()
@@ -62,7 +63,7 @@ export async function PUT(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   const auth = await authorized(request); if ('error' in auth) return auth.error
   const weekKey = new URL(request.url).searchParams.get('weekKey')
-  if (!weekKey || !/^\d{4}-\d{2}-\d{2}$/.test(weekKey)) return NextResponse.json({ error: 'Semana inválida' }, { status: 400 })
+  if (!calendarDateSchema.safeParse(weekKey).success || !weekKey) return NextResponse.json({ error: 'Semana inválida' }, { status: 400 })
   await prisma.studyPlanProgress.deleteMany({ where: { userId: auth.user.id, weekKey } })
   return NextResponse.json({ success: true })
 }
