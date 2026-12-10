@@ -16,27 +16,27 @@
 .work-shell[data-area=admin] { --work-section:var(--work-lavender); }
 .work-rail { display:none; }
 .work-rail,.work-drawer { background:var(--work-navy); color:var(--work-on-navy); }
-.work-rail-head { padding:1.25rem 1.05rem .65rem; display:grid; gap:1rem; }
+.work-rail-head { min-width:0; padding:1.25rem 1.05rem .65rem; display:grid; gap:1rem; }
 .work-logo { display:inline-flex; width:max-content; max-width:100%; border-radius:.6rem; }
 .work-logo .brand-logo { background:white; padding:5px 10px; border-radius:.6rem; }
 .work-create { display:flex; align-items:center; gap:.6rem; min-height:2.85rem; background:var(--work-gold); color:var(--work-navy-deep); border-radius:.7rem; padding:.65rem .85rem; font-weight:800; font-size:1rem; }
 .work-create:hover { background:#ffd779; }
 .work-create svg,.work-nav svg,.work-user svg,.work-exit svg,.work-drawer-exit svg { width:1.05rem; height:1.05rem; flex-shrink:0; }
-.work-nav { padding:.35rem .85rem .8rem; }
+.work-nav { min-width:0; padding:.35rem .85rem .8rem; }
 .work-nav-group { padding-block:.6rem; border-bottom:1px solid #34445f; }
 .work-nav-group:last-child { border-bottom:0; }
 .work-nav-group p { margin:0 0 .3rem .55rem; color:var(--work-navy-muted); font-size:.75rem; letter-spacing:.12em; font-weight:800; text-transform:uppercase; }
 .work-nav a { display:flex; align-items:center; gap:.65rem; color:var(--work-navy-muted); border-radius:.55rem; padding:.55rem .65rem; min-height:2.45rem; line-height:1.25; font-size:.98rem; font-weight:650; }
 .work-nav a:hover,.work-nav a:focus-visible { background:#243652; color:white; }
 .work-nav a[aria-current=page] { background:#2d4163; box-shadow:inset 3px 0 var(--work-section); color:#fff; font-weight:800; }
-.work-rail-foot { display:flex; align-items:center; justify-content:space-between; gap:.4rem; border-top:1px solid #34445f; padding:.75rem .85rem; background:var(--work-navy-deep); }
-.work-user { display:flex; align-items:center; gap:.5rem; min-width:0; }
+.work-rail-foot { min-width:0; display:flex; align-items:center; justify-content:space-between; gap:.4rem; border-top:1px solid #34445f; padding:.75rem .85rem; background:var(--work-navy-deep); }
+.work-user { flex:1; display:flex; align-items:center; gap:.5rem; min-width:0; }
 .work-user > span:first-child { display:grid; place-items:center; inline-size:2.2rem; block-size:2.2rem; border-radius:50%; background:#2d4163; color:var(--work-gold); font-weight:800; flex-shrink:0; }
-.work-user > span:last-child { min-width:0; }
+.work-user > span:last-child { flex:1; min-width:0; }
 .work-user strong,.work-user small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .work-user strong { font-size:.95rem; }
 .work-user small { color:var(--work-navy-muted); }
-.work-exit { display:grid; place-items:center; min-width:2.45rem; min-height:2.45rem; border-radius:.6rem; color:var(--work-navy-muted); }
+.work-exit { flex-shrink:0; display:grid; place-items:center; min-width:2.45rem; min-height:2.45rem; border-radius:.6rem; color:var(--work-navy-muted); }
 .work-exit:hover { color:white; background:#2d4163; }
 .work-content { min-height:0; min-width:0; display:grid; grid-template-rows:auto minmax(0,1fr); }
 .work-toolbar { display:flex; justify-content:space-between; align-items:center; gap:.65rem; border-bottom:1px solid var(--av-line); background:var(--av-surface); padding:.67rem clamp(.8rem,2.5vw,2.15rem); min-height:4.25rem; }
@@ -77,7 +77,7 @@
 @media(min-width:680px){.work-focus-label{display:inline-flex}}
 @media(min-width:1100px){
   .work-shell { grid-template-columns:14.2rem minmax(0,1fr); }
-  .work-rail { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; }
+  .work-rail { display:grid; min-width:0; grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto; min-height:0; }
   .work-rail .work-nav { overflow-y:auto; scrollbar-width:thin; scrollbar-color:#405475 transparent; }
   .work-mobile-toggle,.work-mobile-create { display:none; }
   .work-breadcrumb { flex-direction:row; align-items:center; gap:.65rem; }

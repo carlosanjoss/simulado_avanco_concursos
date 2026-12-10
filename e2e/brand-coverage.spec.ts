@@ -87,3 +87,27 @@ test('a área de acesso usa o novo painel sem mudar o formulário', async ({ pag
   await expect(page.getByRole('heading', { name: 'Criar sua conta' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Criar conta' })).toBeDisabled()
 })
+
+test('nomes longos não alargam a barra lateral nem invadem o relatório', async ({ page }) => {
+  test.skip(!fixturePath, 'A fixture de interface só existe no ambiente local de teste.')
+  await page.route('**/api/auth/me', route => route.fulfill({ json: {
+    user: { id: 'fixture', email: 'fixture@example.test', name: 'Estudante com um nome muito longo para testar o menu do painel', isAdmin: false },
+  } }))
+  for (const width of [1100, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 780 })
+    await page.goto(fixturePath + '?panel=relatorios')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    const rail = page.getByRole('complementary', { name: 'Barra lateral' })
+    await expect(rail).toBeVisible()
+    expect(await rail.evaluate(element => {
+      const limit = element.getBoundingClientRect().right
+      return [...element.querySelectorAll('a, button, .work-rail-foot')].every(control => control.getBoundingClientRect().right <= limit + 0.5)
+    })).toBe(true)
+    await expect(page.getByRole('button', { name: 'Sair da conta' })).toBeVisible()
+  }
+  await page.setViewportSize({ width: 390, height: 780 })
+  await page.getByRole('button', { name: 'Abrir menu' }).click()
+  await expect(page.getByRole('navigation', { name: 'Menu móvel' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('navigation', { name: 'Menu móvel' })).toBeHidden()
+})
