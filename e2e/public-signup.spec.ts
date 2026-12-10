@@ -49,7 +49,7 @@ test('rótulo e botão do plano grátis têm contraste de texto AA no modo escur
     page.getByText('Para começar', { exact: true }),
     page.getByRole('link', { name: 'Criar conta grátis' }),
   ]) {
-    const ratio = await element.evaluate(node => {
+    await expect.poll(() => element.evaluate(node => {
       const parseRgb = (value: string) => (value.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
       const luminance = (colors: number[]) => colors.map(component => {
         const value = component / 255
@@ -58,7 +58,6 @@ test('rótulo e botão do plano grátis têm contraste de texto AA no modo escur
       const foreground = luminance(parseRgb(getComputedStyle(node).color))
       const background = luminance(parseRgb(getComputedStyle(node.closest('article')!).backgroundColor))
       return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05)
-    })
-    expect(ratio).toBeGreaterThanOrEqual(4.5)
+    })).toBeGreaterThanOrEqual(4.5)
   }
 })
