@@ -3,7 +3,9 @@ import { Resend } from 'resend'
 import nodemailer from 'nodemailer'
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://avancositequestions.vercel.app'
+const isPreview = process.env.VERCEL_ENV === 'preview'
+const previewHost = isPreview ? process.env.VERCEL_URL : undefined
+const APP_URL = previewHost ? `https://${previewHost}` : process.env.NEXT_PUBLIC_APP_URL || 'https://avancositequestions.vercel.app'
 
 // SMTP (funciona com Gmail usando senha de app, sem precisar de domínio próprio)
 const SMTP_HOST = process.env.SMTP_HOST || (process.env.SMTP_USER ? 'smtp.gmail.com' : undefined)
@@ -20,6 +22,8 @@ export type EmailTransport = 'smtp' | 'resend' | 'none'
 
 /** Prefere SMTP quando configurado (não exige domínio próprio). */
 export function getEmailTransport(): EmailTransport {
+  // Never send account links pointing to production from a preview.
+  if (isPreview && !previewHost) return 'none'
   if (SMTP_HOST && SMTP_USER && SMTP_PASS) return 'smtp'
   if (RESEND_API_KEY) return 'resend'
   return 'none'

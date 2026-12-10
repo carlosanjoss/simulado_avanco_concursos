@@ -69,9 +69,33 @@ describe('question generation controls', () => {
     const normalized = normalizeQuestionSourceCitation(generated)
 
     expect(normalized.justificativa).not.toContain('Página 99')
-    expect(normalized.justificativa).toContain('Fonte verificada: Página 8.')
+    expect(normalized.justificativa).toContain('Página 8.')
     expect(normalized.justificativa.length).toBeLessThanOrEqual(1000)
     expect(getQuestionGroundingIssues(normalized)).toEqual([])
+  })
+
+  it('only displays relevant excerpts and preserves a valid specific page', () => {
+    const generated = question(1, 'Como aplicar dois percentuais em sequência?')
+    generated.opcoes[0] = 'A) O segundo percentual incide sobre o valor atualizado.'
+    generated.justificativa = 'A segunda taxa é aplicada ao valor atualizado (Página 1).'
+    generated.sources = [
+      { chunkId: 'fraction', pageNumber: 4, excerpt: 'Frações equivalentes têm numerador e denominador proporcionais.', similarity: 0.99 },
+      { chunkId: 'percent', pageNumber: 1, excerpt: 'Em percentuais sucessivos, o segundo percentual incide sobre o valor atualizado.', similarity: 0.7 },
+    ]
+    const normalized = normalizeQuestionSourceCitation(generated)
+    expect(normalized.sources?.map(({ chunkId }) => chunkId)).toEqual(['percent'])
+    expect(normalized.justificativa).toBe('A segunda taxa é aplicada ao valor atualizado. Página 1.')
+    expect(getQuestionGroundingIssues(normalized)).toEqual([])
+  })
+
+  it('does not turn unrelated retrieved pages into citations', () => {
+    const generated = question(1, 'Como ocorre uma fotossíntese?')
+    generated.opcoes[0] = 'A) Cloroplastos capturam luz solar.'
+    generated.justificativa = 'A fotossíntese depende da clorofila (Página 4).'
+    generated.sources = [{ chunkId: 'fraction', pageNumber: 4, excerpt: 'Frações equivalentes têm numerador e denominador proporcionais.', similarity: 0.99 }]
+    const normalized = normalizeQuestionSourceCitation(generated)
+    expect(normalized.justificativa).toBe('A fotossíntese depende da clorofila.')
+    expect(getQuestionGroundingIssues(normalized)).toEqual(['justificativa sem trecho de apoio'])
   })
 
   it('never exceeds the configured worker concurrency', async () => {

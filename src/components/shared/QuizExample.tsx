@@ -31,6 +31,11 @@ export function QuizExample() {
         {submitted && <div className="rounded-xl border border-blue-300 bg-blue-50 p-4 text-slate-900 dark:text-slate-100">
           <p className="font-bold">{selected === 'C' ? 'Você acertou!' : 'A resposta correta é C) R$ 440.'}</p>
           <p className="mt-1">O desconto reduz o preço para R$ 400. Depois, 10% de R$ 400 são R$ 40. Somando, o preço final é R$ 440.</p>
+          <details className="mt-3 border-t border-blue-200 pt-3">
+            <summary className="cursor-pointer font-bold">Trecho do material demonstrativo</summary>
+            <p className="mt-2 text-sm font-semibold">Porcentagem · Página 1</p>
+            <blockquote className="mt-1 border-l-2 border-blue-300 pl-3 text-sm">Ao aplicar dois percentuais em sequência, o segundo é calculado sobre o valor que resultou do primeiro.</blockquote>
+          </details>
         </div>}
       </div>
       {submitted && <button type="button" onClick={() => { setSelected(''); setSubmitted(false) }} className="mt-4 font-bold text-blue-800 underline dark:text-[#93c5fd]">Tentar novamente</button>}

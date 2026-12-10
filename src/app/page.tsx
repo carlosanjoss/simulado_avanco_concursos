@@ -29,7 +29,7 @@ const proFeatures = [
 ]
 
 const faq = [
-  ['Meu PDF fica armazenado?', 'O arquivo PDF original não é armazenado. O texto processado e os vetores ficam na sua biblioteca para reutilização até você arquivar ou excluir o material.'],
+  ['Meu PDF fica armazenado?', 'O arquivo PDF original não é armazenado. O texto e os vetores dos materiais processados ficam na biblioteca até a exclusão. Arquivar apenas remove o material da lista ativa.'],
   ['Como funciona o acesso?', 'Crie sua conta gratuitamente pelo site e confirme seu e-mail para começar.'],
   ['Quantas questões são geradas?', 'No plano Grátis, você escolhe 10 ou 20 questões. No Pro, também pode gerar 30, 40 ou 50 questões por simulado.'],
   ['Posso escolher os assuntos?', 'Sim. O campo de tópicos de foco permite priorizar conteúdos presentes no PDF.'],
@@ -93,16 +93,12 @@ export default function LandingPage() {
                 {user ? (
                   <Link href="/dashboard/novo" className="bg-blue-700 hover:bg-blue-800 text-white px-7 py-4 rounded-xl font-bold flex items-center gap-3 shadow-xl shadow-blue-200">Criar novo simulado <ArrowRight className="w-5 h-5" /></Link>
                 ) : (
-                  <Link href="/sign-up" className="bg-blue-700 hover:bg-blue-800 text-white px-7 py-4 rounded-xl font-bold flex items-center gap-3 shadow-xl shadow-blue-200">Criar conta grátis <ArrowRight className="w-5 h-5" /></Link>
+                  <Link href="/sign-up" className="bg-blue-700 hover:bg-blue-800 text-white px-7 py-4 rounded-xl font-bold flex items-center gap-3 shadow-xl shadow-blue-200">Gerar meu primeiro simulado <ArrowRight className="w-5 h-5" /></Link>
                 )}
-                {user ? (
-                  <Link href="/dashboard/novo" className="px-7 py-4 rounded-xl border border-blue-700 bg-white text-blue-700 font-bold hover:bg-blue-50">Novo simulado</Link>
-                ) : (
-                  <Link href="/exemplo" className="px-7 py-4 rounded-xl border border-slate-300 font-bold hover:bg-slate-50 dark:hover:bg-slate-800">Ver simulado de exemplo</Link>
-                )}
+                {!user && <Link href="/exemplo" className="px-7 py-4 rounded-xl border border-slate-300 font-bold hover:bg-slate-50 dark:hover:bg-slate-800">Ver simulado de exemplo</Link>}
               </div>
               <p className="mt-4 text-sm font-semibold text-slate-500">Comece grátis com 2 gerações por mês e até 20 questões por simulado.</p>
-              <div className="mt-10 flex items-center gap-3 text-sm text-slate-600"><CheckCircle2 className="h-6 w-6 text-emerald-500" /><p><strong className="text-[#06183d]">Questões rastreáveis</strong><br />com página e trecho do material usado</p></div>
+              <div className="mt-10 flex items-center gap-3 text-sm text-slate-600"><CheckCircle2 className="h-6 w-6 text-emerald-500" /><p><strong className="text-[#06183d]">Questões rastreáveis</strong><br />com páginas e trechos para consultar a fonte</p></div>
             </div>
             <div className="relative z-10 min-h-[420px] lg:min-h-[540px] flex items-center justify-center">
               <Image src="/images/hero-study.png" alt="Livros, plano de estudos e notebook com o Avanço Simulados" width={1450} height={1080} className="w-full max-w-[760px] h-auto object-contain drop-shadow-2xl" priority />
@@ -141,7 +137,7 @@ export default function LandingPage() {
 
         <section className="py-24 bg-white"><div className="max-w-7xl mx-auto px-5 grid lg:grid-cols-2 gap-16 items-center"><Image src="/images/quiz-study.png" alt="Simulado interativo em notebook" width={1400} height={1050} className="w-full h-auto" /><div><span className="text-blue-700 font-bold uppercase tracking-widest text-xs">Preparação completa</span><h2 className="text-4xl md:text-5xl font-black mt-4">Estude com o que realmente importa</h2><p className="text-slate-600 text-lg mt-5">Questões contextualizadas, justificativas detalhadas e acompanhamento de desempenho em uma experiência criada para concursos, faculdade e certificações.</p><div className="mt-8 space-y-4">{['Simulados baseados no seu PDF','Dificuldade configurável','Até 20 questões no Grátis e 50 no Pro','Histórico básico ou relatórios avançados no Pro'].map(text => <div key={text} className="flex gap-3 items-center font-semibold"><CheckCircle2 className="w-6 h-6 text-emerald-500" />{text}</div>)}</div></div></div></section>
 
-        <section id="seguranca" className="avanco-navy-deep avanco-grid text-white py-20"><div className="max-w-7xl mx-auto px-5 grid lg:grid-cols-2 items-center gap-12"><div><span className="text-[#ffc400] font-bold uppercase tracking-widest text-xs">Privacidade em primeiro lugar</span><h2 className="text-4xl md:text-5xl font-black mt-4">Seus materiais em segurança</h2><p className="text-blue-100 text-lg mt-5 max-w-xl">O arquivo PDF original não é armazenado. O texto processado e os vetores ficam na sua biblioteca, isolados por usuário, para que você possa reutilizar o material até decidir arquivá-lo ou excluí-lo.</p><div className="grid sm:grid-cols-2 gap-4 mt-8">{['PDF original não armazenado','Exclusão pelo usuário','Acesso protegido','Simulados privados por usuário'].map(text => <div key={text} className="flex gap-3"><span className="w-6 h-6 rounded bg-[#ffc400] text-[#06183d] flex items-center justify-center"><Check className="w-4 h-4" /></span>{text}</div>)}</div></div><Image src="/images/security-study.png" alt="Proteção e segurança dos materiais" width={1280} height={1280} className="w-full max-w-[520px] mx-auto h-auto" /></div></section>
+        <section id="seguranca" className="avanco-navy-deep avanco-grid text-white py-20"><div className="max-w-7xl mx-auto px-5 grid lg:grid-cols-2 items-center gap-12"><div><span className="text-[#ffc400] font-bold uppercase tracking-widest text-xs">Privacidade em primeiro lugar</span><h2 className="text-4xl md:text-5xl font-black mt-4">Seus materiais em segurança</h2><p className="text-blue-100 text-lg mt-5 max-w-xl">O arquivo PDF original não é armazenado. O texto processado e os vetores ficam na sua biblioteca, isolados por usuário, para reutilização. Arquivar oculta o material da lista ativa; excluir remove o texto e os vetores da biblioteca.</p><div className="grid sm:grid-cols-2 gap-4 mt-8">{['PDF original não armazenado','Exclusão pelo usuário','Acesso protegido','Simulados privados por usuário'].map(text => <div key={text} className="flex gap-3"><span className="w-6 h-6 rounded bg-[#ffc400] text-[#06183d] flex items-center justify-center"><Check className="w-4 h-4" /></span>{text}</div>)}</div></div><Image src="/images/security-study.png" alt="Proteção e segurança dos materiais" width={1280} height={1280} className="w-full max-w-[520px] mx-auto h-auto" /></div></section>
 
         <section id="faq" className="py-24 bg-white"><div className="max-w-3xl mx-auto px-5"><div className="text-center"><span className="text-blue-700 font-bold uppercase tracking-widest text-xs">Dúvidas frequentes</span><h2 className="text-4xl font-black mt-3">Tudo o que você precisa saber</h2></div><div className="mt-10 divide-y divide-slate-200 border-y border-slate-200">{faq.map(([question,answer]) => <details key={question} className="group py-5"><summary className="list-none cursor-pointer flex items-center justify-between font-bold text-lg">{question}<ChevronDown className="w-5 h-5 group-open:rotate-180 transition-transform" /></summary><p className="text-slate-600 mt-3 pr-8 leading-relaxed">{answer}</p></details>)}</div></div></section>
 

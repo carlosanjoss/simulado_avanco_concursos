@@ -18,12 +18,12 @@ describe('quiz generation prompts', () => {
       totalQuestions: 20,
       batch: { startId: 6, count: 2, previousQuestions: ['Qual é o principal fundamento constitucional descrito no documento?'] },
       questionObjectives: [
-        { id: 6, objective: 'competência administrativa', pageFrom: 10, pageTo: 11 },
+        { id: 6, objective: 'competência administrativa', pageFrom: 10, pageTo: 11, sourcePages: [10, 12] },
         { id: 7, objective: 'prazo contratual', pageFrom: 12, pageTo: 12 },
       ],
     })
-    expect(prompts.systemPrompt).toContain('ID 6: competência administrativa; fonte: páginas 10-11')
-    expect(prompts.systemPrompt).toContain('ID 7: prazo contratual; fonte: página 12')
+    expect(prompts.systemPrompt).toContain('ID 6: competência administrativa; janela de foco: páginas 10-11; páginas disponíveis para citar: 10, 12')
+    expect(prompts.systemPrompt).toContain('ID 7: prazo contratual; janela de foco: página 12')
     expect(prompts.systemPrompt).toContain('principal fundamento constitucional descrito')
   })
 

@@ -17,7 +17,7 @@ export function evaluateAnswer(question: Question, answer: string | undefined): 
   return {
     correct,
     correctAnswer,
-    justification: question.justificativa,
+    justification: question.justificativa.replace(/\s*Fonte verificada:\s*P[aá]ginas?\s+\d+(?:,\s*\d+)*\.\s*$/i, '').replace(/\s*\(\s*\)/g, '').trim(),
     sources: question.sources,
   };
 }

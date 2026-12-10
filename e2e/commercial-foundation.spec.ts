@@ -4,16 +4,17 @@ test('landing apresenta proposta verificável e acesso aos preços', async ({ pa
   await page.goto('/')
   await expect(page.getByRole('heading', { name: /transforme seus pdfs/i })).toBeVisible()
   await expect(page.getByText('+2.000 estudantes')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Gerar meu primeiro simulado' })).toHaveAttribute('href', '/sign-up')
   await page.getByRole('link', { name: 'Preços' }).first().click()
   await expect(page).toHaveURL(/\/precos$/)
-  await expect(page.getByRole('heading', { name: /escolha como você quer avançar/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /estude no seu ritmo/i })).toBeVisible()
 })
 
 test('página de preços compara grátis e Pro', async ({ page }) => {
   await page.goto('/precos')
   await expect(page.getByRole('heading', { name: 'Grátis' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Pro' })).toBeVisible()
-  await expect(page.getByText(/mesmo e-mail cadastrado/i)).toBeVisible()
+  await expect(page.getByText(/mesmo e-mail da conta/i)).toBeVisible()
 })
 
 test('documentos legais são públicos', async ({ page }) => {
@@ -22,6 +23,8 @@ test('documentos legais são públicos', async ({ page }) => {
   await page.goto('/privacidade')
   await expect(page.getByRole('heading', { name: 'Política de Privacidade' })).toBeVisible()
   await expect(page.getByText(/exportar dados/i)).toBeVisible()
+  await expect(page.getByText(/arquivar tira o material/i)).toBeVisible()
+  await expect(page.locator('a[href^="mailto:"]')).toBeVisible()
 })
 
 test('recuperação de senha não revela se a conta existe', async ({ page }) => {

@@ -35,6 +35,9 @@ test('simulado demonstrativo pode ser respondido sem cadastro', async ({ page })
   await page.getByRole('radio', { name: 'A) R$ 400' }).check()
   await submit.click()
   await expect(page.getByRole('status')).toContainText('A resposta correta é C) R$ 440.')
+  await page.getByText('Trecho do material demonstrativo').click()
+  await expect(page.getByText('Porcentagem · Página 1')).toBeVisible()
+  await expect(page.locator('blockquote')).toContainText('o segundo é calculado sobre o valor que resultou do primeiro')
   await page.getByRole('button', { name: 'Tentar novamente' }).click()
   await page.getByRole('radio', { name: 'C) R$ 440' }).check()
   await submit.click()
@@ -60,4 +63,43 @@ test('rótulo e botão do plano grátis têm contraste de texto AA no modo escur
       return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05)
     })).toBeGreaterThanOrEqual(4.5)
   }
+})
+
+test('em uma tela estreita, ler os documentos não marca o consentimento', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 })
+  await page.goto('/sign-up')
+  const checkbox = page.getByRole('checkbox')
+  await expect(checkbox).not.toBeChecked()
+  for (const name of ['Termos de Uso', 'Política de Privacidade']) {
+    const popupPromise = page.waitForEvent('popup')
+    await page.getByRole('link', { name }).click()
+    const popup = await popupPromise
+    await expect(popup.getByRole('heading', { name, exact: true })).toBeVisible()
+    await popup.close()
+    await expect(checkbox).not.toBeChecked()
+  }
+  await expect(page.getByRole('button', { name: 'Criar conta', exact: true })).toBeDisabled()
+  await checkbox.check()
+  await expect(page.getByRole('button', { name: 'Criar conta', exact: true })).toBeEnabled()
+})
+
+test('cadastro permite tentar reenviar antes de fazer login e mostra indisponibilidade', async ({ page }) => {
+  await page.route('**/api/auth/signup', (route) => route.fulfill({ json: { verificationRequired: true, emailSent: false } }))
+  await page.route('**/api/auth/resend-verification', (route) => {
+    expect(route.request().postDataJSON()).toEqual({ email: 'aluno@example.com' })
+    return route.fulfill({ status: 503, json: { error: 'Reenvio indisponível no momento.' } })
+  })
+  await page.goto('/sign-up')
+  await page.getByLabel('Nome', { exact: true }).fill('Aluna Teste')
+  await page.getByLabel('E-mail', { exact: true }).fill('aluno@example.com')
+  await page.getByLabel('Senha', { exact: true }).fill('senha-teste-123')
+  await page.getByLabel('Confirmar senha', { exact: true }).fill('senha-teste-123')
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button', { name: 'Criar conta', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Conta criada, mas o e-mail não foi enviado' })).toBeVisible()
+  await page.getByRole('button', { name: 'Reenviar confirmação de e-mail' }).click()
+  await expect(page.getByRole('status')).toContainText('O reenvio está indisponível')
+  await page.getByRole('link', { name: 'Ir para o login' }).click()
+  await expect(page.getByRole('link', { name: 'Criar conta grátis' })).toBeVisible()
+  await expect(page.getByText(/acesso por convite/i)).toHaveCount(0)
 })

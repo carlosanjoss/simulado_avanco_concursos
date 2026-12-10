@@ -306,7 +306,10 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
           avoidQuestions: rejected,
           questionObjectives: questionIds.map(id => {
             const item = questionContexts.get(id)
-            return { id, objective: item?.objective, pageFrom: item?.pageWindow.from, pageTo: item?.pageWindow.to }
+            return {
+              id, objective: item?.objective, pageFrom: item?.pageWindow.from, pageTo: item?.pageWindow.to,
+              sourcePages: Array.from(new Set(item?.sources.map((source) => source.pageNumber))),
+            }
           }),
           examBoard: questionBoard,
           answerFormat: questionFormat,
@@ -353,7 +356,7 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
       onProgress: ({ phase, completed, failed, attempt }) => reportProgress?.({
         phase, completed, total: questionCount, failed, attempt,
         message: phase === 'deduplicating'
-          ? `Tentando novamente apenas as ${failed} questões pendentes...`
+          ? failed === 1 ? 'Tentando novamente a questão pendente...' : `Tentando novamente as ${failed} questões pendentes...`
           : `${completed} de ${questionCount} questões concluídas`,
       }),
     })

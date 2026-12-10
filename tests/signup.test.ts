@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   checkLimit: vi.fn(),
   createAccountToken: vi.fn(),
   sendVerificationEmail: vi.fn(),
+  isEmailConfigured: vi.fn(),
   hashPassword: vi.fn(),
   createToken: vi.fn(),
 }))
@@ -33,7 +34,7 @@ vi.mock('@/lib/auth', () => ({
   setAuthCookie: () => 'auth=test; HttpOnly',
 }))
 vi.mock('@/lib/account-tokens', () => ({ createAccountToken: mocks.createAccountToken }))
-vi.mock('@/lib/email', () => ({ sendVerificationEmail: mocks.sendVerificationEmail }))
+vi.mock('@/lib/email', () => ({ sendVerificationEmail: mocks.sendVerificationEmail, isEmailConfigured: mocks.isEmailConfigured }))
 
 import { POST } from '@/app/api/auth/signup/route'
 
@@ -54,6 +55,7 @@ beforeEach(() => {
   mocks.createUser.mockResolvedValue(user)
   mocks.checkLimit.mockResolvedValue(true)
   mocks.createAccountToken.mockResolvedValue('verification-token')
+  mocks.isEmailConfigured.mockReturnValue(true)
   mocks.sendVerificationEmail.mockResolvedValue({ sent: true })
   mocks.hashPassword.mockResolvedValue('password-hash')
 })
@@ -81,6 +83,15 @@ describe('cadastro público', () => {
     const response = await POST(request())
     expect(await response.json()).toEqual({ verificationRequired: true, emailSent: false })
     expect(response.headers.has('Set-Cookie')).toBe(false)
+  })
+
+  it('mantém a conta pendente sem gerar token quando o transporte não está configurado', async () => {
+    mocks.isEmailConfigured.mockReturnValue(false)
+    const response = await POST(request())
+    expect(await response.json()).toEqual({ verificationRequired: true, emailSent: false })
+    expect(response.headers.has('Set-Cookie')).toBe(false)
+    expect(mocks.createAccountToken).not.toHaveBeenCalled()
+    expect(mocks.sendVerificationEmail).not.toHaveBeenCalled()
   })
 
   it('limita tentativas pelo IP, antes do hash e sem envio de e-mail', async () => {

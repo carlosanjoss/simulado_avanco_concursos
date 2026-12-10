@@ -200,7 +200,7 @@ export default function DashboardClient({ simulados, stats }: DashboardClientPro
                 <div>
                   <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-200">Uso mensal</p>
                   <p className="mt-2 text-2xl font-black">{stats.unlimited ? 'Ilimitado' : `${stats.used} de ${stats.limit}`}</p>
-                  <p className="mt-1 text-xs text-blue-100">{stats.unlimited ? 'Conta sem limite de gerações' : `${stats.remaining} geração${stats.remaining === 1 ? '' : 'ões'} disponível${stats.remaining === 1 ? '' : 'is'}`}</p>
+                  <p className="mt-1 text-xs text-blue-100">{stats.unlimited ? 'Conta sem limite de gerações' : `${stats.remaining} ${stats.remaining === 1 ? 'geração disponível' : 'gerações disponíveis'}`}</p>
                 </div>
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15"><TrendingUp className="h-5 w-5" /></span>
               </div>

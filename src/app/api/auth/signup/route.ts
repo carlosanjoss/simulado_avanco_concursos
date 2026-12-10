@@ -3,9 +3,10 @@ import { prisma } from '@/lib/prisma'
 import { hashPassword, createToken, setAuthCookie } from '@/lib/auth'
 import { checkAuthRateLimit, getRequestIp } from '@/lib/auth-rate-limit'
 import { createHash } from 'node:crypto'
+import { LEGAL_VERSION } from '@/lib/legal-version'
 import { Prisma } from '@prisma/client'
 import { createAccountToken } from '@/lib/account-tokens'
-import { sendVerificationEmail } from '@/lib/email'
+import { isEmailConfigured, sendVerificationEmail } from '@/lib/email'
 
 export const dynamic = 'force-dynamic'
 
@@ -63,13 +64,13 @@ export async function POST(request: NextRequest) {
         if (!invite) throw new SignupError('Já existe uma conta pré-cadastrada para este e-mail. Use o link do convite para ativá-la.')
         createdUser = await tx.user.update({
           where: { id: existingUser.id },
-          data: { name: cleanName, password: passwordHash, accountStatus: 'ACTIVE', emailVerifiedAt: new Date(), termsAcceptedAt: new Date(), legalVersion: '2026-10-08', tokenVersion: { increment: 1 } },
+          data: { name: cleanName, password: passwordHash, accountStatus: 'ACTIVE', emailVerifiedAt: new Date(), termsAcceptedAt: new Date(), legalVersion: LEGAL_VERSION, tokenVersion: { increment: 1 } },
         })
       } else {
         const userCount = await tx.user.count()
         const isAdmin = userCount === 0 && canBootstrap
         createdUser = await tx.user.create({
-          data: { email: normalizedEmail, name: cleanName, password: passwordHash, isAdmin, emailVerifiedAt: invite || isAdmin ? new Date() : null, termsAcceptedAt: new Date(), legalVersion: '2026-10-08' },
+          data: { email: normalizedEmail, name: cleanName, password: passwordHash, isAdmin, emailVerifiedAt: invite || isAdmin ? new Date() : null, termsAcceptedAt: new Date(), legalVersion: LEGAL_VERSION },
         })
       }
 
@@ -83,9 +84,15 @@ export async function POST(request: NextRequest) {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
 
     if (!user.emailVerifiedAt) {
-      const verificationToken = await createAccountToken(user.id, 'VERIFY_EMAIL', 24 * 60 * 60 * 1000)
-      const delivery = await sendVerificationEmail({ to: user.email, token: verificationToken })
-      return NextResponse.json({ verificationRequired: true, emailSent: delivery.sent })
+      if (!isEmailConfigured()) return NextResponse.json({ verificationRequired: true, emailSent: false })
+      try {
+        const verificationToken = await createAccountToken(user.id, 'VERIFY_EMAIL', 24 * 60 * 60 * 1000)
+        const delivery = await sendVerificationEmail({ to: user.email, token: verificationToken })
+        return NextResponse.json({ verificationRequired: true, emailSent: delivery.sent })
+      } catch {
+        console.error('Signup verification email could not be processed')
+        return NextResponse.json({ verificationRequired: true, emailSent: false })
+      }
     }
 
     const authToken = await createToken({

@@ -101,3 +101,10 @@ Antes da liberação comercial, execute `npm run commercial:check` para conferir
 Antes da venda, configure preços, URLs e IDs dos produtos, valide os documentos legais com assessoria jurídica e habilite e-mail transacional, Sentry e backups externos.
 
 Nunca versione `.env.local`, chaves, tokens, dados coletados ou caches de modelos.
+
+
+### Confirmação de e-mail na homologação
+
+O cadastro é aberto, mas entrar em uma conta nova exige confirmação de e-mail. Em Vercel, configure um remetente transacional autorizado apenas no ambiente **Preview** da branch de integração: use Resend (`RESEND_API_KEY` e `EMAIL_FROM`) ou SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` e `EMAIL_FROM`). Use credenciais separadas da produção. Em Preview, os links de confirmação e redefinição usam o domínio do próprio deploy quando as variáveis de sistema da Vercel estão disponíveis.
+
+Sem remetente, o cadastro fica pendente e o formulário explica que não conseguiu enviar a confirmação. O reenvio não revela se o endereço tem conta. `/api/health` informa se há transporte configurado, mas não confirma entrega. Valide a entrega em uma caixa de teste antes de liberar um ambiente a usuários.

@@ -123,7 +123,7 @@ function toSource(match: MatchedChunk, document: VectorDocument): QuestionSource
     documentId: document.id,
     documentName: document.file_name,
     pageNumber: match.page_number,
-    excerpt: match.text_content.slice(0, 600),
+    excerpt: match.text_content,
     similarity: Math.round(match.similarity * 10_000) / 10_000,
   };
 }

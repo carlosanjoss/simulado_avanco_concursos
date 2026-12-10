@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { ResendVerificationButton } from '@/components/auth/ResendVerificationButton'
 import { BrandLogo } from '@/components/shared/BrandLogo'
 import { useRouter } from 'next/navigation'
 import { ThemeToggle } from '@/components/ThemeToggle'
@@ -83,7 +84,18 @@ export default function SignUpPage() {
           <p className="text-slate-600 mt-2">Complete seu cadastro para começar a criar simulados.</p>
         </div>
 
-        {verificationPending ? <div className={`bg-white border rounded-2xl p-8 shadow-sm text-center ${verificationEmailSent ? 'border-emerald-200' : 'border-amber-200'}`}><h2 className={`text-xl font-black ${verificationEmailSent ? 'text-emerald-800' : 'text-amber-900'}`}>{verificationEmailSent ? 'Confira seu e-mail' : 'Conta criada, mas o e-mail não foi enviado'}</h2><p className="mt-3 text-sm text-slate-600">{verificationEmailSent ? <>Enviamos um link de confirmação para <strong>{email}</strong>. Depois de confirmar, você poderá entrar.</> : <>Sua conta foi criada. Na tela de login, use “Reenviar confirmação” para tentar novamente ou fale com o suporte.</>}</p><Link href="/sign-in" className="mt-6 inline-flex rounded-xl bg-blue-700 px-5 py-3 font-bold text-white">Ir para o login</Link></div> : <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm space-y-5">
+        {verificationPending ? (
+          <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+            <h2 className="text-xl font-black">{verificationEmailSent ? 'Confira seu e-mail' : 'Conta criada, mas o e-mail não foi enviado'}</h2>
+            <p className="text-sm text-slate-600">
+              {verificationEmailSent
+                ? <>Enviamos um link de confirmação para <strong>{email}</strong>. Confira também a caixa de spam.</>
+                : <>Não conseguimos enviar o link para <strong>{email}</strong>. Sua conta continua aguardando confirmação.</>}
+            </p>
+            <ResendVerificationButton email={email} />
+            <Link href="/sign-in" className="inline-flex rounded-xl bg-blue-700 px-5 py-3 font-bold text-white">Ir para o login</Link>
+          </section>
+        ) : <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm space-y-5">
           {error && <div role="alert" className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">{error}</div>}
           <div>
             <label htmlFor="name" className="block text-sm font-semibold text-slate-700 mb-1.5">Nome</label>
@@ -105,7 +117,16 @@ export default function SignUpPage() {
             <input id="confirm" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" required maxLength={72} autoComplete="new-password" />
           </div>
 
-          <label className="flex items-start gap-3 text-sm text-slate-600"><input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} required className="mt-1" /><span>Li e aceito os <Link href="/termos" target="_blank" className="font-bold text-blue-700">Termos de Uso</Link> e a <Link href="/privacidade" target="_blank" className="font-bold text-blue-700">Política de Privacidade</Link>.</span></label>
+          <div className="space-y-3 text-sm text-slate-600">
+            <p className="flex flex-wrap gap-x-4 gap-y-2">
+              <Link href="/termos" target="_blank" rel="noopener noreferrer" className="font-bold text-blue-700 underline">Termos de Uso</Link>
+              <Link href="/privacidade" target="_blank" rel="noopener noreferrer" className="font-bold text-blue-700 underline">Política de Privacidade</Link>
+            </p>
+            <div className="flex items-start gap-3">
+              <input id="legal-consent" type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} required className="mt-1" />
+              <label htmlFor="legal-consent">Li e aceito os Termos de Uso e a Política de Privacidade.</label>
+            </div>
+          </div>
 
           <button type="submit" disabled={loading || !termsAccepted} className="w-full bg-blue-700 hover:bg-blue-800 text-white px-4 py-3.5 rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
             {loading ? 'Criando conta...' : 'Criar conta'}

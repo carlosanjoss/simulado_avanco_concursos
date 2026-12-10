@@ -15,7 +15,7 @@ export default function ExamplePage() {
           <ThemeToggle />
         </header>
         <h1 className="text-3xl font-black sm:text-4xl">Simulado de exemplo</h1>
-        <p className="mb-6 mt-2 leading-relaxed text-slate-600">Experimente uma questão com correção e justificativa. Esta demonstração é fixa: não exige conta, não usa IA e não salva sua resposta.</p>
+        <p className="mb-6 mt-2 leading-relaxed text-slate-600">Experimente uma questão com correção, justificativa e um trecho de um material fictício. Esta demonstração é fixa: não exige conta, não usa IA e não salva sua resposta.</p>
         <QuizExample />
         <p className="mt-6 text-slate-600">Quer usar seu próprio PDF? <Link href="/sign-up" className="font-bold text-blue-800 underline dark:text-[#93c5fd]">Criar conta grátis</Link></p>
       </div>

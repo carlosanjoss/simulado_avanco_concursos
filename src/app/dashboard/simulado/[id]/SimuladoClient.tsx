@@ -37,6 +37,13 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
   const [reviewing, setReviewing] = useState(false);
   const [reviewPage, setReviewPage] = useState(1);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [savedSnapshot, setSavedSnapshot] = useState<string>();
+  const [restoringFailed, setRestoringFailed] = useState(false);
+  const writeQueue = useRef(Promise.resolve());
+  const finishing = useRef(false);
+  const positionVersion = useRef(0);
+  const positionKey = 'avanco:quiz-position:' + simulado.id;
+  const lastRequestedIndex = useRef(0);
   const [durationSeconds, setDurationSeconds] = useState(0);
   const [resultScore, setResultScore] = useState<number | null>(null);
   const [resultPercentage, setResultPercentage] = useState<number | null>(null);
@@ -48,6 +55,18 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
   const [paused, setPaused] = useState(false);
   const startedAt = useRef(Date.now());
   const pausedAt = useRef<number | null>(null);
+
+  const snapshot = useMemo(() => JSON.stringify({
+    currentIndex, respostas: confirmedAnswers, selectedAnswers, markedQuestions,
+  }), [currentIndex, confirmedAnswers, selectedAnswers, markedQuestions]);
+  const hasPendingSave = savedSnapshot !== snapshot;
+
+  const moveToQuestion = (index: number) => {
+    if (saving || index < 0 || index >= questions.length || index === currentIndex || finishing.current) return;
+    positionVersion.current += 1;
+    try { window.sessionStorage.setItem(positionKey, String(index)); } catch { /* Server save still runs. */ }
+    setCurrentIndex(index);
+  };
 
   const question = questions[currentIndex];
   const confirmed = confirmedAnswers[question?.id] !== undefined;
@@ -70,15 +89,32 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
         return data;
       })
       .then((data) => {
-        if (data.progress) {
-          const restoredElapsed = data.progress.elapsedSeconds || 0;
+        const progress = data.progress;
+        const storedIndex = Math.min(Math.max(0, progress?.currentIndex ?? 0), Math.max(0, questions.length - 1));
+        let pendingIndex: number | undefined;
+        try {
+          const saved = window.sessionStorage.getItem(positionKey);
+          if (saved !== null && !progress?.completed) {
+            const parsed = Number(saved);
+            if (Number.isSafeInteger(parsed) && parsed >= 0 && parsed < questions.length) pendingIndex = parsed;
+          } else if (progress?.completed) {
+            window.sessionStorage.removeItem(positionKey);
+          }
+        } catch { /* Use the server position when storage is unavailable. */ }
+        lastRequestedIndex.current = storedIndex;
+        setSavedSnapshot(JSON.stringify({
+          currentIndex: storedIndex, respostas: progress?.respostas || {},
+          selectedAnswers: progress?.selectedAnswers || {}, markedQuestions: progress?.markedQuestions || [],
+        }));
+        setCurrentIndex(pendingIndex ?? storedIndex);
+        if (progress) {
+          const restoredElapsed = progress.elapsedSeconds || 0;
           setElapsedSeconds(restoredElapsed);
           startedAt.current = Date.now() - restoredElapsed * 1000;
-          setCurrentIndex(Math.min(data.progress.currentIndex || 0, questions.length - 1));
-          setSelectedAnswers(data.progress.selectedAnswers || {});
-          setConfirmedAnswers(data.progress.respostas || {});
-          setEvaluations(data.progress.evaluations || {});
-          setMarkedQuestions(data.progress.markedQuestions || []);
+          setSelectedAnswers(progress.selectedAnswers || {});
+          setConfirmedAnswers(progress.respostas || {});
+          setEvaluations(progress.evaluations || {});
+          setMarkedQuestions(progress.markedQuestions || []);
           if (data.progress.completed) {
             setDurationSeconds(data.progress.result?.durationSeconds || 0);
             setResultScore(data.progress.result?.score ?? null);
@@ -87,9 +123,9 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
           }
         }
       })
-      .catch(() => toast.error('Não foi possível recuperar seu progresso.'))
+      .catch(() => setRestoringFailed(true))
       .finally(() => setLoading(false));
-  }, [forceRetake, questions.length, simulado.id]);
+  }, [forceRetake, positionKey, questions.length, simulado.id]);
 
   useEffect(() => {
     if (loading || finished || paused) return;
@@ -97,39 +133,76 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
     return () => clearInterval(timer);
   }, [finished, loading, paused]);
 
-  const saveProgress = useCallback(async () => {
-    if (loading || finished) return;
-    setSaving(true);
-    try {
-      const response = await fetch('/api/tentativa', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ simuladoId: simulado.id, respostas: confirmedAnswers, selectedAnswers, currentIndex, elapsedSeconds: Math.floor((Date.now() - startedAt.current) / 1000), totalQuestoes: questions.length, markedQuestions, isFinal: false }),
-      });
-      if (!response.ok) throw new Error('Falha ao salvar progresso');
-      setSaveFailed(false);
-    } catch {
-      setSaveFailed(true);
-    } finally {
-      setSaving(false);
-    }
-  }, [confirmedAnswers, currentIndex, finished, loading, markedQuestions, questions.length, selectedAnswers, simulado.id]);
+  const saveProgress = useCallback((pendingSnapshot = snapshot) => {
+    if (loading || finished || restoringFailed || finishing.current) return Promise.resolve(false);
+    const payload = JSON.parse(pendingSnapshot);
+    const version = positionVersion.current;
+    const elapsed = Math.max(0, Math.floor(((pausedAt.current ?? Date.now()) - startedAt.current) / 1000));
+    const write = writeQueue.current.then(async () => {
+      try {
+        const body = JSON.stringify({ ...payload, simuladoId: simulado.id, elapsedSeconds: elapsed, totalQuestoes: questions.length, isFinal: false });
+        const response = await fetch('/api/tentativa', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
+          keepalive: new TextEncoder().encode(body).length < 60_000,
+        });
+        if (!response.ok) throw new Error();
+        setSavedSnapshot(pendingSnapshot);
+        if (forceRetake) {
+          const url = new URL(window.location.href);
+          if (url.searchParams.has('retake')) {
+            url.searchParams.delete('retake');
+            window.history.replaceState(window.history.state, '', url);
+          }
+        }
+        setSaveFailed(false);
+        if (positionVersion.current === version) {
+          try {
+            if (window.sessionStorage.getItem(positionKey) === String(payload.currentIndex)) window.sessionStorage.removeItem(positionKey);
+          } catch { /* The server already acknowledged the update. */ }
+        }
+        return true;
+      } catch {
+        setSaveFailed(true);
+        return false;
+      }
+    });
+    writeQueue.current = write.then(() => undefined);
+    return write;
+  }, [finished, forceRetake, loading, positionKey, questions.length, restoringFailed, simulado.id, snapshot]);
 
   useEffect(() => {
-    if (loading || finished) return;
-    const timer = setTimeout(saveProgress, 1200);
+    if (loading || finished || restoringFailed || saving || !hasPendingSave) return;
+    if (lastRequestedIndex.current !== currentIndex) {
+      lastRequestedIndex.current = currentIndex;
+      void saveProgress();
+      return;
+    }
+    const timer = setTimeout(() => { void saveProgress(); }, 500);
     return () => clearTimeout(timer);
-  }, [finished, loading, saveProgress]);
+  }, [currentIndex, finished, hasPendingSave, loading, restoringFailed, saveProgress, saving]);
 
   const confirmAnswer = async () => {
     const answer = selectedAnswers[question.id];
-    if (!answer) return;
+    if (!answer || saving || finishing.current) return;
     if (simulado.feedbackMode === 'DEFERRED') {
-      setConfirmedAnswers((current) => ({ ...current, [question.id]: answer }));
-      if (currentIndex < questions.length - 1) setCurrentIndex((index) => index + 1);
+      setSaving(true);
+      try {
+        const nextAnswers = { ...confirmedAnswers, [question.id]: answer };
+        const nextIndex = Math.min(currentIndex + 1, questions.length - 1);
+        const saved = await saveProgress(JSON.stringify({ currentIndex: nextIndex, respostas: nextAnswers, selectedAnswers, markedQuestions }));
+        if (saved) {
+          lastRequestedIndex.current = nextIndex;
+          setConfirmedAnswers(nextAnswers);
+          setCurrentIndex(nextIndex);
+        }
+      } finally {
+        setSaving(false);
+      }
       return;
     }
     setSaving(true);
     try {
+      await writeQueue.current;
       const response = await fetch('/api/resposta', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ simuladoId: simulado.id, questionId: question.id, answer }),
@@ -146,8 +219,11 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
   };
 
   const finishQuiz = useCallback(async () => {
+    if (finishing.current || loading || restoringFailed) return;
+    finishing.current = true;
     setSaving(true);
     try {
+      await writeQueue.current;
       const response = await fetch('/api/tentativa', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -165,20 +241,22 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
       setDurationSeconds(data.durationSeconds || elapsedSeconds);
       setResultScore(data.pontuacao ?? null);
       setResultPercentage(data.percentual ?? null);
-      const progressResponse = await fetch(`/api/tentativa?simuladoId=${simulado.id}`);
-      const progressData = await progressResponse.json().catch(() => ({}));
-      if (progressData.progress?.evaluations) setEvaluations(progressData.progress.evaluations);
+      const progressResponse = await fetch(`/api/tentativa?simuladoId=${simulado.id}`).catch(() => null);
+      const progressData = await progressResponse?.json().catch(() => ({}));
+      if (progressData?.progress?.evaluations) setEvaluations(progressData.progress.evaluations);
+      try { window.sessionStorage.removeItem(positionKey); } catch { /* Result is already persisted. */ }
       setFinished(true);
       toast.success('Simulado concluído!');
     } catch (error) {
+      finishing.current = false;
       toast.error(error instanceof Error ? error.message : 'Não foi possível salvar o resultado.');
     } finally {
       setSaving(false);
     }
-  }, [confirmedAnswers, elapsedSeconds, markedQuestions, questions.length, selectedAnswers, simulado.id]);
+  }, [confirmedAnswers, elapsedSeconds, loading, markedQuestions, positionKey, questions.length, restoringFailed, selectedAnswers, simulado.id]);
 
   const togglePause = () => {
-    if (!simulado.pauseAllowed) return;
+    if (saving || finishing.current || !simulado.pauseAllowed) return;
     if (paused) {
       if (pausedAt.current) startedAt.current += Date.now() - pausedAt.current;
       pausedAt.current = null;
@@ -218,6 +296,7 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
   };
 
   if (loading) return <DashboardShell focusMode><div className="min-h-[70vh] flex items-center justify-center"><Loader2 className="w-9 h-9 animate-spin text-blue-700" /></div></DashboardShell>;
+  if (restoringFailed) return <DashboardShell focusMode><div role="alert" className="p-10 text-center">Não foi possível recuperar seu progresso. <button className="font-bold underline" onClick={() => window.location.reload()}>Tentar novamente</button></div></DashboardShell>;
   if (!question) return <DashboardShell focusMode><div className="p-10 text-center">Este simulado não possui questões válidas.</div></DashboardShell>;
 
   if (finished) {
@@ -262,7 +341,8 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
               <h1 className="mt-2 truncate text-xl font-black sm:text-2xl">{simulado.titulo}</h1>
             </div>
             <div className="flex items-center gap-2 sm:gap-3">
-              <span className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold ${saveFailed ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}`}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{saveFailed ? 'Falha ao salvar' : saving ? 'Salvando...' : 'Progresso salvo'}</span>
+              <span role="status" className={'inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold ' + (saveFailed ? 'bg-red-50 text-red-700' : hasPendingSave || saving ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700')}>{hasPendingSave && !saveFailed || saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{saveFailed ? 'Falha ao salvar' : hasPendingSave || saving ? 'Salvando…' : 'Progresso salvo'}</span>
+              {saveFailed && <button type="button" onClick={() => { void saveProgress(); }} className="text-xs font-bold text-blue-700 underline">Salvar novamente</button>}
               {simulado.pauseAllowed && <button type="button" onClick={togglePause} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-black">{paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}{paused ? 'Continuar' : 'Pausar'}</button>}
               <span className="inline-flex items-center gap-2 rounded-xl bg-[#071d49] px-3 py-2 text-sm font-black text-white"><Clock3 className="h-4 w-4 text-[#ffc400]" />{formatElapsedTime(simulado.timeLimitMinutes ? Math.max(0, simulado.timeLimitMinutes * 60 - elapsedSeconds) : elapsedSeconds)}</span>
             </div>
@@ -275,21 +355,21 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
 
         <div className="mt-6 grid items-start gap-6 lg:grid-cols-[224px_minmax(0,1fr)]">
           <aside className="hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-sm lg:block lg:sticky lg:top-24">
-            <div className="flex items-center justify-between"><div><h2 className="font-black">Mapa da prova</h2><p className="mt-1 text-xs text-slate-500">{Object.keys(confirmedAnswers).length} respondidas</p></div><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 font-black text-blue-700">{questions.length}</span></div>
-            <QuestionNavigator questions={questions} currentIndex={currentIndex} confirmedAnswers={confirmedAnswers} markedQuestions={markedQuestions} freeNavigation={simulado.examMode} onSelect={setCurrentIndex} vertical />
+            <div className="flex items-center justify-between"><div><h2 className="font-black">Mapa da prova</h2><p className="mt-1 text-xs text-slate-500">{Object.keys(confirmedAnswers).length} {Object.keys(confirmedAnswers).length === 1 ? 'respondida' : 'respondidas'}</p></div><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 font-black text-blue-700">{questions.length}</span></div>
+            <QuestionNavigator questions={questions} currentIndex={currentIndex} confirmedAnswers={confirmedAnswers} markedQuestions={markedQuestions} freeNavigation={simulado.examMode} onSelect={moveToQuestion} vertical />
             <div className="mt-5 grid gap-2 border-t border-slate-100 pt-4 text-xs font-semibold text-slate-500"><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-blue-700" /> Questão atual</span><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Respondida</span><span className="flex items-center gap-2"><Bookmark className="h-3 w-3 text-amber-600" /> Marcada para revisar</span></div>
           </aside>
           <main className="min-w-0">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:hidden"><div className="flex items-center justify-between"><div><p className="font-black">Questões</p><p className="text-xs text-slate-500">Selecione uma questão disponível</p></div><span className="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-black text-blue-700">{Object.keys(confirmedAnswers).length}/{questions.length}</span></div><QuestionNavigator questions={questions} currentIndex={currentIndex} confirmedAnswers={confirmedAnswers} markedQuestions={markedQuestions} freeNavigation={simulado.examMode} onSelect={setCurrentIndex} vertical /></div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:hidden"><div className="flex items-center justify-between"><div><p className="font-black">Questões</p><p className="text-xs text-slate-500">Selecione uma questão disponível</p></div><span className="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-black text-blue-700">{Object.keys(confirmedAnswers).length}/{questions.length}</span></div><QuestionNavigator questions={questions} currentIndex={currentIndex} confirmedAnswers={confirmedAnswers} markedQuestions={markedQuestions} freeNavigation={simulado.examMode} onSelect={moveToQuestion} vertical /></div>
 
         <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_12px_40px_rgba(15,45,95,0.07)] sm:p-8 lg:p-10">
-          <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap gap-2"><span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-black capitalize text-blue-700">{question.tipo.replaceAll('_', ' ')}</span><span className="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-black text-amber-700">{question.dificuldade}</span>{simulado.examBoard !== 'GENERIC' && <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-black">{simulado.examBoard}</span>}</div><button type="button" onClick={() => setMarkedQuestions((current) => current.includes(question.id) ? current.filter((id) => id !== question.id) : [...current, question.id])} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-black ${markedQuestions.includes(question.id) ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-600'}`}><Bookmark className="h-4 w-4" fill={markedQuestions.includes(question.id) ? 'currentColor' : 'none'} /> Revisar</button></div>
+          <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap gap-2"><span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-black capitalize text-blue-700">{{ multipla_escolha: 'Múltipla escolha', certo_errado: 'Certo ou errado', discursiva: 'Discursiva' }[question.tipo]}</span><span className="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-black text-amber-700">{question.dificuldade}</span>{simulado.examBoard !== 'GENERIC' && <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-black">{simulado.examBoard}</span>}</div><button type="button" onClick={() => setMarkedQuestions((current) => current.includes(question.id) ? current.filter((id) => id !== question.id) : [...current, question.id])} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-black ${markedQuestions.includes(question.id) ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-600'}`}><Bookmark className="h-4 w-4" fill={markedQuestions.includes(question.id) ? 'currentColor' : 'none'} /> Revisar</button></div>
           <h2 className="mt-5 max-w-4xl text-xl font-black leading-snug sm:text-2xl lg:text-[1.7rem]">{question.enunciado}</h2>
-          {paused ? <div className="mt-7 rounded-2xl bg-slate-100 p-10 text-center"><Pause className="mx-auto h-8 w-8 text-slate-500" /><p className="mt-3 font-black">Prova pausada</p><p className="text-sm text-slate-500">O cronômetro está parado.</p></div> : question.tipo === 'discursiva' ? <textarea value={selectedAnswers[question.id] || ''} onChange={(event) => { const answer = event.target.value; setSelectedAnswers((current) => ({ ...current, [question.id]: answer })); if (simulado.feedbackMode === 'DEFERRED' && confirmed) setConfirmedAnswers((current) => ({ ...current, [question.id]: answer })); }} disabled={confirmed && simulado.feedbackMode !== 'DEFERRED'} rows={7} placeholder="Escreva sua resposta..." className="w-full mt-6 border border-slate-300 rounded-2xl p-4 focus:ring-2 focus:ring-blue-600 outline-none disabled:bg-slate-50" /> : <div className="space-y-3 mt-7">{question.opcoes.map((option) => { const selected = selectedAnswers[question.id] === option; const correctOption = confirmed && simulado.feedbackMode !== 'DEFERRED' && option === evaluations[question.id]?.correctAnswer; const wrong = confirmed && simulado.feedbackMode !== 'DEFERRED' && selected && !correctOption; const locked = confirmed && simulado.feedbackMode !== 'DEFERRED'; return <button key={option} onClick={() => { if (locked) return; setSelectedAnswers((current) => ({ ...current, [question.id]: option })); if (simulado.feedbackMode === 'DEFERRED' && confirmed) setConfirmedAnswers((current) => ({ ...current, [question.id]: option })); }} disabled={locked} className={`w-full rounded-xl border-2 p-4 text-left font-medium transition-all flex items-center gap-4 ${correctOption ? 'border-emerald-500 bg-emerald-50' : wrong ? 'border-red-400 bg-red-50' : selected ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-slate-200 hover:border-blue-300'}`}><span className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-black text-sm ${selected ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'}`}>{option.charAt(0)}</span>{question.tipo === 'certo_errado' ? option : option.replace(/^[A-E]\)\s*/, '')}</button>})}</div>}
+          {paused ? <div className="mt-7 rounded-2xl bg-slate-100 p-10 text-center"><Pause className="mx-auto h-8 w-8 text-slate-500" /><p className="mt-3 font-black">Prova pausada</p><p className="text-sm text-slate-500">O cronômetro está parado.</p></div> : question.tipo === 'discursiva' ? <textarea value={selectedAnswers[question.id] || ''} onChange={(event) => { const answer = event.target.value; setSelectedAnswers((current) => ({ ...current, [question.id]: answer })); if (simulado.feedbackMode === 'DEFERRED' && confirmed) setConfirmedAnswers((current) => ({ ...current, [question.id]: answer })); }} disabled={saving || (confirmed && simulado.feedbackMode !== 'DEFERRED')} rows={7} placeholder="Escreva sua resposta..." className="w-full mt-6 border border-slate-300 rounded-2xl p-4 focus:ring-2 focus:ring-blue-600 outline-none disabled:bg-slate-50" /> : <div className="space-y-3 mt-7">{question.opcoes.map((option) => { const selected = selectedAnswers[question.id] === option; const correctOption = confirmed && simulado.feedbackMode !== 'DEFERRED' && option === evaluations[question.id]?.correctAnswer; const wrong = confirmed && simulado.feedbackMode !== 'DEFERRED' && selected && !correctOption; const locked = confirmed && simulado.feedbackMode !== 'DEFERRED'; return <button key={option} onClick={() => { if (locked) return; setSelectedAnswers((current) => ({ ...current, [question.id]: option })); if (simulado.feedbackMode === 'DEFERRED' && confirmed) setConfirmedAnswers((current) => ({ ...current, [question.id]: option })); }} disabled={saving || locked} className={`w-full rounded-xl border-2 p-4 text-left font-medium transition-all flex items-center gap-4 ${correctOption ? 'border-emerald-500 bg-emerald-50' : wrong ? 'border-red-400 bg-red-50' : selected ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-slate-200 hover:border-blue-300'}`}><span className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-black text-sm ${selected ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'}`}>{option.charAt(0)}</span>{question.tipo === 'certo_errado' ? option : option.replace(/^[A-E]\)\s*/, '')}</button>})}</div>}
 
           {confirmed && simulado.feedbackMode !== 'DEFERRED' && <><div className={`mt-7 rounded-2xl border p-5 ${question.tipo === 'discursiva' ? 'bg-blue-50 border-blue-200' : evaluations[question.id]?.correct ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'}`}><h3 className="font-black text-lg">{question.tipo === 'discursiva' ? 'Compare sua resposta' : evaluations[question.id]?.correct ? 'Correto!' : 'Resposta incorreta'}</h3><p className="mt-3 text-sm"><strong>Resposta esperada:</strong> {evaluations[question.id]?.correctAnswer}</p><p className="mt-3 text-sm leading-relaxed"><strong>Justificativa:</strong> {evaluations[question.id]?.justification}</p><SourceEvidence sources={evaluations[question.id]?.sources} /></div><div className="mt-4"><button type="button" onClick={() => setReportOpen((open) => !open)} className="inline-flex items-center gap-2 text-sm font-bold text-slate-700 hover:text-blue-700"><MessageSquareWarning className="w-4 h-4" /> Reportar problema nesta questão</button>{reportOpen && <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 p-4"><label htmlFor="question-report" className="text-sm font-bold">O que precisa ser corrigido?</label><textarea id="question-report" value={reportMessage} onChange={(event) => setReportMessage(event.target.value.slice(0, 1000))} rows={3} className="mt-2 w-full rounded-xl border border-slate-300 bg-white p-3 outline-none focus:ring-2 focus:ring-blue-600" placeholder="Ex.: a resposta não está no documento ou a justificativa ficou confusa." /><div className="mt-2 flex justify-end gap-2"><button type="button" onClick={() => setReportOpen(false)} className="px-4 py-2 text-sm font-bold text-slate-700">Cancelar</button><button type="button" onClick={reportQuestion} disabled={reporting || reportMessage.trim().length < 3} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-60">{reporting ? 'Enviando...' : 'Enviar feedback'}</button></div></div>}</div></>}
 
-          <div className="mt-8 flex flex-col-reverse justify-between gap-3 border-t border-slate-100 pt-6 sm:flex-row"><button onClick={() => setCurrentIndex((index) => Math.max(0, index - 1))} disabled={currentIndex === 0} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-5 py-3 font-bold transition-colors hover:bg-slate-50 disabled:opacity-40"><ArrowLeft className="h-4 w-4" /> Anterior</button>{!confirmed ? <button onClick={confirmAnswer} disabled={!selectedAnswers[question.id]} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-7 py-3 font-black text-white shadow-lg shadow-blue-700/20 transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40">Confirmar resposta <ArrowRight className="h-4 w-4" /></button> : currentIndex < questions.length - 1 ? <button onClick={() => setCurrentIndex((index) => index + 1)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-7 py-3 font-black text-white shadow-lg shadow-blue-700/20">Próxima questão <ArrowRight className="h-4 w-4" /></button> : <button onClick={finishQuiz} disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#ffc400] px-7 py-3 font-black text-[#06183d] shadow-lg shadow-amber-300/30">Finalizar simulado <Award className="h-5 w-5" /></button>}</div>
+          <div className="mt-8 flex flex-col-reverse justify-between gap-3 border-t border-slate-100 pt-6 sm:flex-row"><button onClick={() => moveToQuestion(currentIndex - 1)} disabled={saving || currentIndex === 0} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-5 py-3 font-bold transition-colors hover:bg-slate-50 disabled:opacity-40"><ArrowLeft className="h-4 w-4" /> Anterior</button>{!confirmed ? <button onClick={confirmAnswer} disabled={saving || !selectedAnswers[question.id]} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-7 py-3 font-black text-white shadow-lg shadow-blue-700/20 transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40">Confirmar resposta <ArrowRight className="h-4 w-4" /></button> : currentIndex < questions.length - 1 ? <button onClick={() => moveToQuestion(currentIndex + 1)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-7 py-3 font-black text-white shadow-lg shadow-blue-700/20">Próxima questão <ArrowRight className="h-4 w-4" /></button> : <button onClick={finishQuiz} disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#ffc400] px-7 py-3 font-black text-[#06183d] shadow-lg shadow-amber-300/30">Finalizar simulado <Award className="h-5 w-5" /></button>}</div>
         </section>
           </main>
         </div>
@@ -310,9 +390,19 @@ function formatElapsedTime(totalSeconds: number): string {
 
 function SourceEvidence({ sources }: { sources?: QuestionEvaluation['sources'] }) {
   if (!sources?.length) return null;
-  const pages = Array.from(new Set(sources.map((source) => source.pageNumber))).sort((a, b) => a - b);
-  const strongest = [...sources].sort((a, b) => b.similarity - a.similarity)[0];
-  return <details className="mt-4 rounded-xl border border-blue-200 bg-white/70 p-4"><summary className="cursor-pointer list-none font-bold text-sm text-blue-900 flex items-center gap-2"><BookOpenCheck className="w-4 h-4" /> Comprovação • {strongest.documentName ? `${strongest.documentName} · ` : ''}{pages.length === 1 ? 'página' : 'páginas'} {pages.join(', ')}</summary><div className="mt-3 text-sm text-slate-700"><p className="leading-relaxed">“{strongest.excerpt}”</p><p className="mt-2 text-xs text-slate-500">Chunk {strongest.chunkId} • similaridade {(strongest.similarity * 100).toFixed(1)}%</p></div></details>;
+  const excerpts = [...sources]
+    .filter((source) => source.excerpt.trim() && Number.isSafeInteger(source.pageNumber) && source.pageNumber > 0)
+    .sort((a, b) => a.pageNumber - b.pageNumber || b.similarity - a.similarity);
+  if (!excerpts.length) return null;
+  return <details className="mt-4 rounded-xl border border-blue-200 bg-white/70 p-4">
+    <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-bold text-blue-900"><BookOpenCheck className="h-4 w-4" /> Trechos do material</summary>
+    <div className="mt-3 space-y-3 text-sm text-slate-700">
+      {excerpts.map((source, index) => <figure key={source.chunkId + ':' + index}>
+        <figcaption className="mb-1 font-bold">{source.documentName ? source.documentName + ' · ' : ''}Página {source.pageNumber}</figcaption>
+        <blockquote className="border-l-2 border-blue-200 pl-3 leading-relaxed">“{source.excerpt}”</blockquote>
+      </figure>)}
+    </div>
+  </details>;
 }
 
 function QuestionNavigator({ questions, currentIndex, confirmedAnswers, markedQuestions, freeNavigation, onSelect, vertical = false }: { questions: PublicQuestion[]; currentIndex: number; confirmedAnswers: Record<number, string>; markedQuestions: number[]; freeNavigation: boolean; onSelect: (index: number) => void; vertical?: boolean }) {

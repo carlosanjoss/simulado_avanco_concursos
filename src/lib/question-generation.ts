@@ -1,4 +1,4 @@
-import type { Question } from '@/types/quiz';
+import type { Question, QuestionSource } from '@/types/quiz';
 import { createHash } from 'node:crypto';
 
 export const QUESTION_GENERATION_CONCURRENCY = 4;
@@ -115,56 +115,75 @@ export function findDuplicateQuestionIds(questions: Question[]): number[] {
   return Array.from(duplicates).sort((a, b) => a - b);
 }
 
+function citedPageNumbers(text: string): number[] {
+  return [...new Set([...text.matchAll(/\bp[aá]ginas?\s+(\d+(?:\s*(?:,|e|–|-)\s*\d+)*)/gi)]
+    .flatMap((match) => [...match[1].matchAll(/(\d+)(?:\s*[–-]\s*(\d+))?/g)].flatMap((entry) => {
+      const first = Number(entry[1]);
+      const last = Number(entry[2] ?? first);
+      return last >= first && last - first <= 20
+        ? Array.from({ length: last - first + 1 }, (_, index) => first + index)
+        : [first, last];
+    })))];
+}
+
+function removeCitationText(text: string): string {
+  return text
+    .replace(/(?:fonte[s]?(?:\s+verificada[s]?)?\s*:\s*)?\bp[aá]ginas?\s+\d+(?:\s*(?:,|e|–|-)\s*\d+)*/gi, '')
+    .replace(/\(\s*\)|\[\s*\]/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([.,;:!?])/g, '$1')
+    .replace(/\.{2,}/g, '.')
+    .trim();
+}
+
+function sourceOverlap(question: Question, source: QuestionSource): number {
+  const right = question.tipo === 'multipla_escolha'
+    ? question.opcoes.find((option) => option.startsWith(question.resposta_correta + ')')) || ''
+    : '';
+  const correctTerms = normalizedTokens(right.replace(/^[A-E]\)\s*/, ''));
+  const claim = tokenSet(correctTerms.join(' ') + ' ' + removeCitationText(question.justificativa));
+  const sourceTerms = normalizedTokens(source.excerpt);
+  const excerpt = new Set(sourceTerms);
+  const matched = [...claim].filter((word) => excerpt.has(word)).length;
+  const exactAnswer = correctTerms.length > 0 && sourceTerms.some((_, index) =>
+    correctTerms.every((word, offset) => sourceTerms[index + offset] === word));
+  return exactAnswer || matched >= 2 ? matched + (exactAnswer ? 2 : 0) : 0;
+}
+
 export function getQuestionGroundingIssues(question: Question): string[] {
   if (!question.sources?.length) return [];
-  const issues: string[] = [];
-  const sourcePages = new Set(question.sources.map((source) => source.pageNumber));
-  const citedPages = Array.from(question.justificativa.matchAll(/p[aá]ginas?\s+([\d,\s-]+)/gi))
-    .flatMap((match) => match[1].match(/\d+/g) || [])
-    .map(Number);
-  if (citedPages.length === 0) issues.push('justificativa sem página-fonte');
-  else if (citedPages.some((page) => !sourcePages.has(page))) issues.push('página citada não pertence às fontes recuperadas');
-
-  const correctOption = question.tipo === 'multipla_escolha'
-    ? question.opcoes.find((option) => option.startsWith(`${question.resposta_correta})`)) || ''
-    : question.resposta_correta;
-  const correctTerms = tokenSet(correctOption.replace(/^[A-E]\)\s*/, ''));
-  const claimTerms = tokenSet(`${correctOption} ${question.justificativa}`);
-  const sourceTerms = tokenSet(question.sources.map((source) => source.excerpt).join(' '));
-  let supportedTerms = 0;
-  claimTerms.forEach((term) => { if (sourceTerms.has(term)) supportedTerms += 1; });
-  let supportedCorrectTerms = 0;
-  correctTerms.forEach((term) => { if (sourceTerms.has(term)) supportedCorrectTerms += 1; });
-  const coverage = claimTerms.size ? supportedTerms / claimTerms.size : 0;
-  if (correctTerms.size > 0 && supportedCorrectTerms === 0 && claimTerms.size >= 5 && coverage < 0.12) {
-    issues.push('baixo apoio lexical nas fontes recuperadas');
+  const pages = citedPageNumbers(question.justificativa);
+  if (pages.some((page) => !question.sources?.some((source) => source.pageNumber === page))) {
+    return ['página citada não pertence às fontes recuperadas'];
   }
-  return issues;
+  if (!pages.length) return ['justificativa sem trecho de apoio'];
+  if (pages.some((page) => !question.sources?.some((source) => source.pageNumber === page && sourceOverlap(question, source) > 0))) {
+    return ['baixo apoio lexical nas páginas citadas'];
+  }
+  return [];
 }
 
 export function normalizeQuestionSourceCitation(question: Question): Question {
-  if (!question.sources?.length) return question;
-  const pages = Array.from(new Set(question.sources.map((source) => source.pageNumber)))
-    .filter((page) => Number.isInteger(page) && page > 0)
-    .sort((a, b) => a - b)
-    .slice(0, 6);
-  if (!pages.length) return question;
+  if (!question.sources?.length) return { ...question, justificativa: removeCitationText(question.justificativa) };
 
-  const withoutUnverifiedPages = question.justificativa
-    .replace(/\s*(?:fonte(?:s)?(?:\s+verificada(?:s)?)?\s*:\s*)?p[aá]ginas?\s+\d+(?:\s*(?:,|e|-)\s*\d+)*\.?/gi, ' ')
-    .replace(/\s{2,}/g, ' ')
-    .trim()
-    .replace(/[;,]\s*$/, '.');
-  const citation = `Fonte verificada: ${pages.length === 1 ? 'Página' : 'Páginas'} ${pages.join(', ')}.`;
-  const maxExplanationLength = Math.max(0, 1000 - citation.length - 2);
-  const explanation = withoutUnverifiedPages
-    .slice(0, maxExplanationLength)
-    .trim()
-    .replace(/[;,]\s*$/, '.');
-  return {
-    ...question,
-    justificativa: `${explanation}${explanation && !explanation.endsWith('.') ? '.' : ''} ${citation}`.trim(),
-  };
+  const candidates = question.sources
+    .filter((source) => Number.isSafeInteger(source.pageNumber) && source.pageNumber > 0)
+    .map((source) => ({ source, score: sourceOverlap(question, source) }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score || b.source.similarity - a.source.similarity);
+  const explicitPages = citedPageNumbers(question.justificativa);
+  const matching = explicitPages.flatMap((page) => {
+    const candidate = candidates.find(({ source }) => source.pageNumber === page);
+    return candidate ? [candidate.source] : [];
+  });
+  const selected = matching.length ? matching.slice(0, 3) : candidates.slice(0, 1).map(({ source }) => source);
+  const explanation = removeCitationText(question.justificativa);
+  if (!selected.length) return { ...question, justificativa: explanation };
+  const pages = selected.map((source) => source.pageNumber);
+  const citation = (pages.length === 1 ? 'Página ' : 'Páginas ') + pages.join(', ') + '.';
+  const trimmed = explanation.slice(0, 1000 - citation.length - 2).trim().replace(/[;,:\s]+$/, '');
+  const punctuation = trimmed && !/[.!?]$/.test(trimmed) ? '.' : '';
+  return { ...question, sources: selected, justificativa: (trimmed + punctuation + ' ' + citation).trim() };
 }
 
 export function getQuestionQualityIssues(
