@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { PublicAccessFrame } from '@/components/shared/PublicAccessFrame'
+import { AccessHeading, PublicAccessFrame } from '@/components/shared/PublicAccessFrame'
 import Link from 'next/link'
 
 export default function VerifyEmailPage() {
@@ -16,13 +16,12 @@ export default function VerifyEmailPage() {
   }, [])
   return (
     <PublicAccessFrame variant="verify">
-      <section className="brand-card w-full max-w-md !p-6 sm:!p-8" aria-labelledby="verification-title">
-
-        <p className="brand-kicker mt-6">ACESSO À CONTA</p>
-        <h1 id="verification-title" className="brand-section-title">Verificação de e-mail</h1>
-        <p role="status" aria-live="polite" className={status === 'loading' ? 'brand-muted mt-4' : 'brand-feedback mt-4'} data-correct={status !== 'error'}>{message}</p>
-        {status === 'success' && <Link href="/sign-in" className="brand-cta mt-4">Entrar</Link>}
-      </section>
+      <AccessHeading title="Verificação de e-mail" />
+      <div className="account-state">
+        <p role="status" className={status === 'loading' ? 'account-help' : status === 'error' ? 'account-feedback account-feedback--error' : 'account-feedback'}>{message}</p>
+        {status === 'success' && <Link href="/sign-in" className="account-action">Entrar</Link>}
+        {status === 'error' && <Link href="/sign-in" className="account-link">Voltar ao login para reenviar a confirmação</Link>}
+      </div>
     </PublicAccessFrame>
   )
 }

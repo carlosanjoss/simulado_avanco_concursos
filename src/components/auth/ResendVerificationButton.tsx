@@ -23,10 +23,10 @@ export function ResendVerificationButton({ email }: { email: string }) {
     }
   }
 
-  return <div className="space-y-2">
-    <button type="button" onClick={resend} disabled={loading || !email.trim()} className="text-sm font-bold text-blue-700 underline underline-offset-2 disabled:opacity-50">
+  return <div className="account-state">
+    <button type="button" onClick={resend} disabled={loading || !email.trim()} className="account-link">
       {loading ? 'Solicitando reenvio…' : 'Reenviar confirmação de e-mail'}
     </button>
-    {feedback && <p role="status" className={'text-sm ' + (feedback.failed ? 'text-red-700' : 'text-slate-700')}>{feedback.message}</p>}
+    {feedback && <p role="status" className={feedback.failed ? 'account-feedback account-feedback--error' : 'account-feedback'}>{feedback.message}</p>}
   </div>
 }

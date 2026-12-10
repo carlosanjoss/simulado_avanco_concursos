@@ -1,8 +1,9 @@
 'use client'
 
-import { FormEvent, useEffect, useState } from 'react'
-import { PublicAccessFrame } from '@/components/shared/PublicAccessFrame'
+import { FormEvent, useEffect, useRef, useState } from 'react'
+import { AccessHeading, PublicAccessFrame } from '@/components/shared/PublicAccessFrame'
 import Link from 'next/link'
+import { PasswordField } from '@/components/auth/PasswordField'
 
 export default function ResetPasswordPage() {
   const [token, setToken] = useState('')
@@ -11,10 +12,27 @@ export default function ResetPasswordPage() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  useEffect(() => setToken(new URLSearchParams(window.location.search).get('token') || ''), [])
+  const [ready, setReady] = useState(false)
+  const [mismatch, setMismatch] = useState(false)
+  const confirmationRef = useRef<HTMLInputElement>(null)
+  const successRef = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    setToken(new URLSearchParams(window.location.search).get('token') || '')
+    setReady(true)
+  }, [])
+  useEffect(() => {
+    if (message) successRef.current?.focus()
+  }, [message])
   async function submit(event: FormEvent) {
-    event.preventDefault(); setError('')
-    if (password !== confirm) return setError('As senhas não coincidem.')
+    event.preventDefault()
+    setError('')
+    setMismatch(false)
+    if (password !== confirm) {
+      setMismatch(true)
+      setError('As senhas não coincidem.')
+      confirmationRef.current?.focus()
+      return
+    }
     setLoading(true)
     try {
       const response = await fetch('/api/auth/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, password }) })
@@ -24,28 +42,29 @@ export default function ResetPasswordPage() {
   }
   return (
     <PublicAccessFrame variant="recovery">
-      <section className="brand-card w-full max-w-md !p-6 sm:!p-8" aria-labelledby="reset-title">
-
-        <p className="brand-kicker mt-6">ACESSO À CONTA</p>
-        <h1 id="reset-title" className="brand-section-title">Criar nova senha</h1>
-        <form onSubmit={submit} className="mt-6 space-y-4">
-          {error && <p role="alert" className="brand-feedback" data-correct="false">{error}</p>}
-          {message ? <>
-            <p role="status" className="brand-feedback">{message}</p>
-            <Link href="/sign-in" className="brand-cta w-full">Entrar</Link>
-          </> : <>
-            <div>
-              <label htmlFor="reset-password" className="mb-2 block text-sm font-bold">Nova senha</label>
-              <input id="reset-password" type="password" minLength={8} maxLength={200} required autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Nova senha (mínimo de 8 caracteres)" className="min-h-11 w-full rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] px-4 py-2 text-[var(--av-ink)]" />
-            </div>
-            <div>
-              <label htmlFor="reset-confirmation" className="mb-2 block text-sm font-bold">Confirmar nova senha</label>
-              <input id="reset-confirmation" type="password" minLength={8} required autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} placeholder="Confirmar nova senha" className="min-h-11 w-full rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] px-4 py-2 text-[var(--av-ink)]" />
-            </div>
-            <button disabled={loading || !token} className="brand-cta w-full">{loading ? 'Salvando...' : 'Salvar nova senha'}</button>
-          </>}
+      <AccessHeading title="Criar nova senha" />
+      {message ? (
+        <div className="account-state">
+          <p className="account-feedback" ref={successRef} tabIndex={-1}>{message}</p>
+          <Link href="/sign-in" className="account-action">Entrar</Link>
+        </div>
+      ) : !ready ? <p role="status" className="account-help">Carregando o link de recuperação…</p> : !token ? (
+        <div className="account-state">
+          <p className="account-feedback account-feedback--error">Este link de recuperação está incompleto.</p>
+          <Link href="/esqueci-senha" className="account-action">Solicitar novo link</Link>
+        </div>
+      ) : (
+        <form onSubmit={submit} className="account-form" aria-busy={loading}>
+          {error && <p id="reset-error" role="alert" className="account-feedback account-feedback--error">{error}</p>}
+          <PasswordField id="reset-password" label="Nova senha" hint="Use pelo menos 8 caracteres." minLength={8} maxLength={200} required autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} />
+          <PasswordField id="reset-confirmation" label="Confirmar nova senha" inputRef={confirmationRef} minLength={8} required autoComplete="new-password" value={confirm} onChange={(event) => {
+            setConfirm(event.target.value)
+            if (mismatch) { setMismatch(false); setError('') }
+          }} aria-invalid={mismatch || undefined} aria-describedby={mismatch ? 'reset-error' : undefined} />
+          <button type="submit" disabled={loading || !token} className="account-action">{loading ? 'Salvando…' : 'Salvar nova senha'}</button>
+          {error && !mismatch && <Link href="/esqueci-senha" className="account-link">Solicitar novo link</Link>}
         </form>
-      </section>
+      )}
     </PublicAccessFrame>
   )
 }

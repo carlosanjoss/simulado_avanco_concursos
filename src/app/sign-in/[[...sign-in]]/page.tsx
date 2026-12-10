@@ -1,7 +1,6 @@
 'use client'
 
-import { PublicAccessFrame } from '@/components/shared/PublicAccessFrame'
-import Link from 'next/link'
+import { AccessHeading, PublicAccessFrame } from '@/components/shared/PublicAccessFrame'
 import { SignInForm } from '@/components/auth/SignInForm'
 
 function safeRedirect(): string {
@@ -15,16 +14,8 @@ function safeRedirect(): string {
 export default function SignInPage() {
   return (
     <PublicAccessFrame variant="enter">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-
-          <h1 className="text-3xl font-extrabold tracking-tight">Entrar</h1>
-          <p className="text-slate-600 mt-2">Acesse sua conta para continuar</p>
-        </div>
-
-        <div className="brand-card !p-8"><SignInForm onSuccess={() => { window.location.href = safeRedirect() }} autoFocus /></div>
-
-      </div>
+      <AccessHeading title="Entrar">Use o e-mail e a senha da sua conta.</AccessHeading>
+      <SignInForm onSuccess={() => { window.location.href = safeRedirect() }} />
     </PublicAccessFrame>
   )
 }

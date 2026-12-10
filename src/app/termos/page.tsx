@@ -4,7 +4,7 @@ import { LEGAL_UPDATED_AT } from '@/lib/legal-version'
 import { supportEmail } from '@/lib/public-contact'
 
 export default function TermsPage() {
-  return <LegalPage title="Termos de Uso" updatedAt={LEGAL_UPDATED_AT}>
+  return <LegalPage document="termos" title="Termos de Uso" updatedAt={LEGAL_UPDATED_AT}>
     <LegalSection title="1. Serviço"><p>O Avanço Simulados transforma materiais enviados pelo usuário em questões de estudo com auxílio de inteligência artificial. As questões, respostas e justificativas são recursos educacionais e podem conter imprecisões; não substituem professores, fontes oficiais ou orientação profissional.</p></LegalSection>
     <LegalSection title="2. Conta e segurança"><p>O usuário deve fornecer informações verdadeiras, proteger sua senha e comunicar acessos indevidos. Contas podem ser suspensas em caso de fraude, abuso, tentativa de violação de segurança ou descumprimento destes termos.</p></LegalSection>
     <LegalSection title="3. Materiais enviados"><p>O usuário declara possuir autorização para utilizar os materiais enviados. É proibido enviar conteúdo ilícito, malicioso, que viole direitos de terceiros ou contenha dados pessoais sem base adequada.</p><p>O PDF original não é mantido como biblioteca permanente. O texto extraído e os vetores podem ser guardados temporariamente durante o processamento. Quando o material é concluído e adicionado à biblioteca, esses dados ficam disponíveis para reutilização até a exclusão. Arquivar não é excluir. Consulte a Política de Privacidade para mais detalhes.</p></LegalSection>

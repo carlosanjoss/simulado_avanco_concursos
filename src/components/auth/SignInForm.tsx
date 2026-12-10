@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { ResendVerificationButton } from '@/components/auth/ResendVerificationButton'
-import { Loader2, LogIn } from 'lucide-react'
+import { PasswordField } from '@/components/auth/PasswordField'
 
 export function SignInForm({ onSuccess, autoFocus = false }: { onSuccess: () => void | Promise<void>; autoFocus?: boolean }) {
   const [email, setEmail] = useState('')
@@ -37,12 +37,18 @@ export function SignInForm({ onSuccess, autoFocus = false }: { onSuccess: () => 
     }
   }
 
-  return <form onSubmit={handleSubmit} className="space-y-5">
-    {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-    {needsVerification && <ResendVerificationButton email={email} />}
-    <div><label htmlFor="login-email" className="mb-1.5 block text-sm font-semibold text-slate-700">E-mail</label><input id="login-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-transparent focus:ring-2 focus:ring-blue-500" required autoComplete="email" autoFocus={autoFocus} /></div>
-    <div><div className="mb-1.5 flex items-center justify-between"><label htmlFor="login-password" className="block text-sm font-semibold text-slate-700">Senha</label><Link href="/esqueci-senha" className="text-xs font-bold text-blue-700 hover:underline">Esqueci minha senha</Link></div><input id="login-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-transparent focus:ring-2 focus:ring-blue-500" required autoComplete="current-password" /></div>
-    <button type="submit" disabled={loading} className="brand-cta w-full gap-2">{loading ? <><Loader2 className="h-5 w-5 animate-spin" /> Entrando...</> : <><LogIn className="h-5 w-5" /> Entrar</>}</button>
-    <p className="text-center text-sm text-slate-600">Ainda não tem uma conta? <Link href="/sign-up" className="font-black text-blue-800 hover:underline dark:text-[#93c5fd]">Criar conta grátis</Link></p>
-  </form>
+  return (
+    <form onSubmit={handleSubmit} className="account-form" aria-busy={loading}>
+      {error && <p role="alert" className="account-feedback account-feedback--error">{error}</p>}
+      {needsVerification && <ResendVerificationButton email={email} />}
+      <div className="account-field">
+        <label htmlFor="login-email">E-mail</label>
+        <input id="login-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" autoFocus={autoFocus} />
+      </div>
+      <PasswordField id="login-password" label="Senha" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" />
+      <Link href="/esqueci-senha" className="account-link">Esqueci minha senha</Link>
+      <button type="submit" disabled={loading} className="account-action">{loading ? 'Entrando…' : 'Entrar'}</button>
+      <p className="account-bottom">Ainda não tem uma conta? <Link href="/sign-up" className="account-link">Criar conta grátis</Link></p>
+    </form>
+  )
 }

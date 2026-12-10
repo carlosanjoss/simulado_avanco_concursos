@@ -116,7 +116,7 @@
   .dark .bg-white { background-color: var(--av-surface); }
   .dark .bg-slate-50,
   .dark .bg-slate-100 { background-color: var(--av-neutral); }
-  .dark [class*="text-[#06183d]"] { color: #eef5ff; }
+  .dark [class*="text-[#06183d]"]:not([class*="bg-[#ffc400]"]):not(.brand-ui-on-gold) { color: var(--av-ink); }
   .dark .text-slate-900,
   .dark .text-slate-800,
   .dark .text-slate-700 { color: #dce7f7; }
@@ -133,15 +133,19 @@
   .dark .bg-red-50 { background-color: var(--av-danger-bg); }
   .dark .text-blue-700:not([class*="dark:text-"]),
   .dark .text-blue-800:not([class*="dark:text-"]),
+  .dark .text-blue-950:not([class*="dark:text-"]),
   .dark .text-blue-900:not([class*="dark:text-"]) { color: var(--av-blue); }
   .dark .text-emerald-700:not([class*="dark:text-"]),
   .dark .text-emerald-800:not([class*="dark:text-"]),
+  .dark .text-emerald-900:not([class*="dark:text-"]),
   .dark .text-emerald-950:not([class*="dark:text-"]) { color: var(--av-ok); }
   .dark .text-amber-700:not([class*="dark:text-"]),
+  .dark .text-amber-800:not([class*="dark:text-"]),
   .dark .text-amber-900:not([class*="dark:text-"]),
   .dark .text-amber-950:not([class*="dark:text-"]) { color: var(--av-warn); }
   .dark .text-red-600:not([class*="dark:text-"]),
   .dark .text-red-700:not([class*="dark:text-"]),
+  .dark .text-red-800:not([class*="dark:text-"]),
   .dark .text-red-950:not([class*="dark:text-"]) { color: var(--av-danger); }
   .dark input,
   .dark select,

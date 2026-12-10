@@ -14,7 +14,7 @@ test('usuário autenticado inicia checkout mensal uma única vez e chega ao esta
   await page.goto('/dashboard/assinatura')
 
   await page.getByRole('button', { name: /Assinar mensal/ }).click()
-  await expect(page.getByRole('dialog', { name: 'Confirme seu upgrade' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Revise sua assinatura' })).toBeVisible()
   await expect(page.getByText(process.env.E2E_FREE_EMAIL!)).toBeVisible()
 
   const popupPromise = page.waitForEvent('popup')

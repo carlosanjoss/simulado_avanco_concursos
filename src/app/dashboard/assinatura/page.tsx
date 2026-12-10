@@ -7,6 +7,7 @@ import { PaymentStatusBanner } from '@/components/billing/PaymentStatusBanner'
 import { getAuthenticatedUserFromCookie } from '@/lib/server-auth'
 import { prisma } from '@/lib/prisma'
 import { getMonthlyUsage } from '@/lib/usage-limit'
+import { supportEmail } from '@/lib/public-contact'
 import { getPublicPricing, isSubscriptionActive } from '@/lib/plans'
 
 export const dynamic = 'force-dynamic'
@@ -29,7 +30,6 @@ export default async function SubscriptionPage({ searchParams }: SubscriptionPag
   const pricing = getPublicPricing()
   const active = isSubscriptionActive(subscription)
   const renewalCanceled = subscription?.status === 'CANCELED' && active
-  const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL
   const usageLabel = usage.unlimited ? `${usage.used} gerações neste mês · uso ilimitado` : `${usage.used} de ${usage.limit} gerações usadas neste mês`
   const usagePercent = usage.limit && usage.limit > 0 ? Math.min(100, (usage.used / usage.limit) * 100) : 0
 
@@ -41,7 +41,7 @@ export default async function SubscriptionPage({ searchParams }: SubscriptionPag
           <h1 className="brand-section-title">Minha assinatura</h1>
           <p className="brand-muted mt-3 text-lg">Acompanhe seu plano e o consumo mensal. Compare os recursos Pro quando quiser avançar.</p>
         </div>
-        <span className="brand-label">Plano atual: {active ? 'Pro' : 'Grátis'}</span>
+        <span className="brand-muted text-sm font-bold">Plano atual: {active ? 'Pro' : 'Grátis'}</span>
       </header>
       <PaymentStatusBanner initialState={query.payment} active={active} />
 
@@ -74,7 +74,7 @@ export default async function SubscriptionPage({ searchParams }: SubscriptionPag
         </div>
         {pricing.proMonthly.url || pricing.proAnnual.url ? <div className="mt-7 grid gap-4 md:grid-cols-2">
           {pricing.proMonthly.url && <article className="brand-card !p-5 !shadow-none"><p className="text-xs font-black uppercase tracking-wider text-[var(--av-muted)]">Mensal</p><p className="mt-2 text-2xl font-black">R$ {pricing.proMonthly.label}</p><p className="mt-1 text-sm text-[var(--av-muted)]">1 mês de acesso Pro</p><CheckoutButton interval="MONTHLY" priceLabel={pricing.proMonthly.label} autoOpen={query.checkout === 'MONTHLY'} className="brand-cta brand-secondary mt-5 w-full">Escolher mensal</CheckoutButton></article>}
-          {pricing.proAnnual.url && <article className="brand-card !border-[var(--av-blue)] !p-5 !shadow-none"><span className="brand-label mb-3">Mais praticidade</span><p className="text-xs font-black uppercase tracking-wider text-[var(--av-blue)]">Anual</p><p className="mt-2 text-2xl font-black">R$ {pricing.proAnnual.label}</p><p className="mt-1 text-sm text-[var(--av-muted)]">12 meses de acesso Pro</p><CheckoutButton interval="ANNUAL" priceLabel={pricing.proAnnual.label} autoOpen={query.checkout === 'ANNUAL'} className="brand-cta mt-5 w-full">Escolher anual</CheckoutButton></article>}
+          {pricing.proAnnual.url && <article className="brand-card !border-[var(--av-blue)] !p-5 !shadow-none"><p className="text-xs font-black uppercase tracking-wider text-[var(--av-blue)]">Anual</p><p className="mt-2 text-2xl font-black">R$ {pricing.proAnnual.label}</p><p className="mt-1 text-sm text-[var(--av-muted)]">12 meses de acesso Pro</p><CheckoutButton interval="ANNUAL" priceLabel={pricing.proAnnual.label} autoOpen={query.checkout === 'ANNUAL'} className="brand-cta mt-5 w-full">Escolher anual</CheckoutButton></article>}
         </div> : <p className="mt-5 rounded-xl bg-[var(--av-warn-bg)] p-4 text-sm text-[var(--av-warn)]">Checkout ainda não configurado.</p>}
       </section>}
 

@@ -179,14 +179,14 @@ export default function DashboardClient({ simulados, stats }: DashboardClientPro
             <h1 className="mt-2 text-4xl font-extrabold tracking-tight">Hoje</h1>
             <p className="brand-muted mt-1 text-lg">Olá, {user?.name || 'estudante'}.</p>
           </div>
-          <div className="brand-card !px-3 !py-2 !shadow-none">
+          <div className="border-l border-[var(--av-line)] px-3 py-2">
             <p className="brand-muted text-sm font-bold">{stats.unlimited ? 'Gerações ilimitadas' : stats.used + ' de ' + stats.limit + ' gerações usadas no mês'}</p>
             {!stats.isPro && <Link href="/dashboard/assinatura" className="brand-link text-sm">Conhecer o Pro</Link>}
           </div>
         </header>
 
         <section className="brand-card brand-dashboard-next" aria-labelledby="next-study-title">
-          <span className="brand-label">{next.badge}</span>
+          <p className="brand-kicker">{next.badge}</p>
           <h2 id="next-study-title" className="mt-3 break-words text-2xl font-extrabold tracking-tight sm:text-3xl">{next.title}</h2>
           <p className="brand-muted mt-1 text-lg">{next.detail}</p>
           {next.position !== undefined && <div className="brand-track max-w-52" aria-hidden="true"><span style={{ width: next.position + '%' }} /></div>}
@@ -206,7 +206,7 @@ export default function DashboardClient({ simulados, stats }: DashboardClientPro
 
 
         <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
-        <section id="historico" className="scroll-margin-top-20 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <section id="historico" className="scroll-margin-top-20 overflow-hidden rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between border-b border-slate-200 px-6 py-5 dark:border-slate-800">
             <div>
               <h2 className="text-xl font-black">Atividade recente</h2>
@@ -240,7 +240,7 @@ export default function DashboardClient({ simulados, stats }: DashboardClientPro
         </section>
 
         <aside className="space-y-4">
-          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] p-5 dark:border-slate-800 dark:bg-slate-900">
             <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">Próximos passos</p>
             <h2 className="mt-2 text-lg font-black">Mantenha o ritmo</h2>
             <div className="mt-4 space-y-2">
@@ -261,10 +261,10 @@ export default function DashboardClient({ simulados, stats }: DashboardClientPro
         </aside>
         </div>
 
-        <section id="estatisticas" className="scroll-margin-top-20 grid sm:grid-cols-2 xl:grid-cols-4 gap-4 mt-7">
+        <section id="estatisticas" aria-label="Resumo de estudo" className="work-ledger scroll-mt-20 mt-7 grid gap-1 sm:grid-cols-2 xl:grid-cols-4">
           {statCards.map(({ label, value, icon: Icon, color }) => (
-            <article key={label} className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
-              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition group-hover:scale-105 ${color}`}>
+            <article key={label} className="flex items-center gap-4 rounded-md p-4">
+              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl  ${color}`}>
                 <Icon className="w-6 h-6" />
               </span>
               <div>

@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { BookOpenCheck, Check, ChevronDown, ShieldCheck } from 'lucide-react'
 import { BrandLogo } from '@/components/shared/BrandLogo'
-import { QuizExample } from '@/components/shared/QuizExample'
+import { EXAMPLE_SOURCE, QuizExample } from '@/components/shared/QuizExample'
 import { useAuth } from '@/components/providers'
 import { ThemeToggle } from '@/components/ThemeToggle'
 
@@ -45,7 +45,7 @@ export default function LandingPage() {
           </div>
         </div>
       </header>
-      <main id="conteudo">
+      <main id="conteudo" tabIndex={-1}>
         <section className="brand-wrap brand-hero cover-hero" id="inicio" aria-labelledby="hero-title">
           <div>
             <p className="brand-kicker">ESTUDO PARA CONCURSOS</p>
@@ -57,19 +57,17 @@ export default function LandingPage() {
             </div>
             <p className="brand-microcopy"><Check aria-hidden="true" className="mr-1 inline h-4 w-4 align-text-bottom" /> Demonstração sem cadastro. A resposta de exemplo não é salva.</p>
           </div>
-          <div className="brand-preview" aria-label="Exemplo de correção com trecho de apoio">
+          <div className="brand-preview" aria-label="Prévia ilustrativa de uma questão corrigida">
             <div className="brand-sheet-wrap"><div className="brand-sheet">
               <div className="brand-sheet-top"><b><BookOpenCheck className="mr-2 inline h-5 w-5 align-text-bottom" aria-hidden="true" /> Modo simulado</b><span>DEMONSTRAÇÃO</span></div>
               <div className="brand-sheet-body">
-                <div className="brand-sheet-meta"><span>MATEMÁTICA</span><span>QUESTÃO 03 / 10</span></div>
-                <div className="brand-track" aria-hidden="true"><span className="w-[30%]" /></div>
+                <div className="brand-sheet-meta"><span>MATEMÁTICA</span><span>EXEMPLO CORRIGIDO</span></div>
                 <h2>Desconto de 20%. Depois, aumento de 10% sobre o valor com desconto.</h2>
                 <p>Uma apostila custava R$ 500. Qual é o preço final?</p>
                 <div className="brand-sheet-answer"><b>C</b><strong>R$ 440</strong><small>✓ Resposta correta</small></div>
-                <figure className="brand-citation"><figcaption><b>Apostila fictícia de matemática · página 12</b></figcaption><blockquote>O segundo percentual é calculado sobre o valor que resultou do primeiro.</blockquote></figure>
+                <figure className="brand-citation"><figcaption><b>Material demonstrativo · {EXAMPLE_SOURCE.page}</b></figcaption><blockquote>{EXAMPLE_SOURCE.quote}</blockquote></figure>
               </div>
             </div></div>
-            <span className="brand-bookmark">DO MATERIAL À REVISÃO</span>
           </div>
         </section>
 
@@ -84,7 +82,7 @@ export default function LandingPage() {
           <div>
             <p className="brand-kicker">EXPERIMENTE</p>
             <h2 id="demo-title" className="brand-section-title">Uma questão.<br />Uma correção que explica.</h2>
-            <p className="brand-lead">A fonte faz parte da correção. Responda e veja como consultar um trecho do material para revisar o raciocínio.</p>
+            <p className="brand-lead">Escolha uma alternativa e confira o raciocínio e o trecho que serve de referência.</p>
           </div>
           <QuizExample />
         </section>

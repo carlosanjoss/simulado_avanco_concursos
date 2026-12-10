@@ -39,6 +39,7 @@ export default function AdminUsersClient() {
   const [pages, setPages] = useState(1)
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [invitePage, setInvitePage] = useState(1)
   const invitePageSize = 5
@@ -48,6 +49,7 @@ export default function AdminUsersClient() {
 
   const loadUsers = useCallback(async () => {
     setLoading(true)
+    setLoadError('')
     try {
       const response = await fetch(`/api/admin/users?page=${page}&q=${encodeURIComponent(query)}`, { cache: 'no-store' })
       const data = await response.json()
@@ -57,7 +59,7 @@ export default function AdminUsersClient() {
       setPages(data.pagination.pages)
       setTotal(data.pagination.total)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Erro ao carregar usuários')
+      setLoadError(error instanceof Error ? error.message : 'Erro ao carregar usuários')
     } finally {
       setLoading(false)
     }
@@ -180,6 +182,8 @@ export default function AdminUsersClient() {
             <tbody className="divide-y divide-[var(--av-line)]">
               {loading ? (
                 <tr><td colSpan={6} className="px-5 py-12 text-center brand-muted">Carregando usuários...</td></tr>
+              ) : loadError ? (
+                <tr><td colSpan={6} className="p-6"><p className="brand-ui-inline-error" role="alert">{loadError}</p><button type="button" className="brand-cta brand-secondary mt-3" onClick={() => void loadUsers()}>Tentar novamente</button></td></tr>
               ) : users.length === 0 ? (
                 <tr><td colSpan={6} className="px-5 py-12 text-center brand-muted">Nenhum usuário encontrado.</td></tr>
               ) : (

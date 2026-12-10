@@ -50,9 +50,9 @@ export default async function MateriasPage() {
 }
 
 function Summary({ icon: Icon, value, label }: { icon: typeof BookOpen; value: number; label: string }) {
-  return <article className="bg-[var(--av-surface)] border border-[var(--av-line)] rounded-2xl p-5 flex items-center gap-4"><span className="w-12 h-12 rounded-full bg-[var(--av-soft)] text-[var(--av-blue)] flex items-center justify-center"><Icon className="w-6 h-6" /></span><div><p className="text-2xl font-black">{value}</p><p className="text-sm brand-muted">{label}</p></div></article>
+  return <article className="bg-[var(--av-surface)] border border-[var(--av-line)] rounded-md p-5 flex items-center gap-4"><span className="w-12 h-12 rounded-md bg-[var(--av-soft)] text-[var(--av-blue)] flex items-center justify-center"><Icon className="w-6 h-6" /></span><div><p className="text-2xl font-black">{value}</p><p className="text-sm brand-muted">{label}</p></div></article>
 }
 
 function EmptyState() {
-  return <section className="mt-7 bg-[var(--av-surface)] border border-[var(--av-line)] rounded-2xl p-12 text-center"><BookOpen className="w-12 h-12 text-blue-600 mx-auto" /><h2 className="text-xl font-black mt-4">Suas matérias aparecerão aqui</h2><p className="brand-muted mt-2">Crie um simulado para identificar e organizar automaticamente os temas do PDF.</p></section>
+  return <section className="mt-7 bg-[var(--av-surface)] border border-[var(--av-line)] rounded-lg p-8 text-center"><BookOpen className="w-12 h-12 text-[var(--av-blue)] mx-auto" /><h2 className="text-xl font-black mt-4">Suas matérias aparecerão aqui</h2><p className="brand-muted mt-2">Crie um simulado para identificar e organizar automaticamente os temas do PDF.</p></section>
 }

@@ -13,6 +13,7 @@ export default function ProfilePage() {
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [passwordMismatch, setPasswordMismatch] = useState(false)
   const [saving, setSaving] = useState(false)
   const [deletePassword, setDeletePassword] = useState('')
   const [deleteEmail, setDeleteEmail] = useState('')
@@ -31,7 +32,8 @@ export default function ProfilePage() {
 
   async function changePassword(event: FormEvent) {
     event.preventDefault()
-    if (newPassword !== confirmPassword) return toast.error('As novas senhas não coincidem')
+    setPasswordMismatch(newPassword !== confirmPassword)
+    if (newPassword !== confirmPassword) { document.getElementById('profile-confirm-password')?.focus(); return }
     setSaving(true)
     try {
       const response = await fetch('/api/profile', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'change-password', currentPassword, newPassword }) })
@@ -86,8 +88,9 @@ export default function ProfilePage() {
             </div>
             <div>
               <label className="mb-2 block text-sm font-bold" htmlFor="profile-confirm-password">Confirmar nova senha</label>
-              <input id="profile-confirm-password" type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Confirmar nova senha" minLength={8} required autoComplete="new-password" className={fieldClass} />
+              <input id="profile-confirm-password" type="password" aria-invalid={passwordMismatch || undefined} aria-describedby={passwordMismatch ? "profile-password-error" : undefined} value={confirmPassword} onChange={(event) => { setConfirmPassword(event.target.value); setPasswordMismatch(false) }} placeholder="Confirmar nova senha" minLength={8} required autoComplete="new-password" className={fieldClass} />
             </div>
+            {passwordMismatch && <p id="profile-password-error" role="alert" className="brand-ui-inline-error text-sm">As novas senhas não coincidem.</p>}
             <button disabled={saving} className="brand-cta brand-secondary">Alterar senha</button>
           </form>
 

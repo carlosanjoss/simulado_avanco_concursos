@@ -1,7 +1,7 @@
 'use client'
 
 import { FormEvent, useEffect, useState } from 'react'
-import { PublicAccessFrame } from '@/components/shared/PublicAccessFrame'
+import { AccessHeading, PublicAccessFrame } from '@/components/shared/PublicAccessFrame'
 import Link from 'next/link'
 
 export default function ForgotPasswordPage() {
@@ -22,21 +22,16 @@ export default function ForgotPasswordPage() {
   }
   return (
     <PublicAccessFrame variant="recovery">
-      <section className="brand-card w-full max-w-md !p-6 sm:!p-8" aria-labelledby="recovery-title">
-
-        <p className="brand-kicker mt-6">ACESSO À CONTA</p>
-        <h1 id="recovery-title" className="brand-section-title">Recuperar senha</h1>
-        <p className="brand-muted mt-3">Enviaremos um link válido por uma hora.</p>
-        <form onSubmit={submit} className="mt-6 space-y-4">
-          {message && <p role="status" className="brand-feedback">{message}</p>}
-          <div>
-            <label htmlFor="recovery-email" className="mb-2 block text-sm font-bold">E-mail</label>
-            <input id="recovery-email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="min-h-11 w-full rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] px-4 py-2 text-[var(--av-ink)]" />
-          </div>
-          <button disabled={loading || !ready} className="brand-cta w-full">{loading ? 'Enviando...' : 'Enviar instruções'}</button>
-          <Link href="/sign-in" className="brand-link inline-flex min-h-11 items-center">Voltar ao login</Link>
-        </form>
-      </section>
+      <AccessHeading title="Recuperar senha">Informe o e-mail da sua conta. O link de recuperação vale por uma hora.</AccessHeading>
+      <form onSubmit={submit} className="account-form" aria-busy={loading}>
+        {message && <p role="status" className="account-feedback">{message}</p>}
+        <div className="account-field">
+          <label htmlFor="recovery-email">E-mail</label>
+          <input id="recovery-email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+        </div>
+        <button type="submit" disabled={loading || !ready} className="account-action">{loading ? 'Enviando…' : 'Enviar instruções'}</button>
+      </form>
+      <div className="account-bottom"><Link href="/sign-in" className="account-link">Voltar ao login</Link></div>
     </PublicAccessFrame>
   )
 }

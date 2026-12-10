@@ -89,7 +89,7 @@ test('o índice dos documentos abre a seção escolhida', async ({ page }) => {
 test('a área de acesso usa o novo painel sem mudar o formulário', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 880 })
   await page.goto('/sign-up')
-  await expect(page.getByText('Seu caderno começa aqui.', { exact: true })).toBeVisible()
+  await expect(page.getByText('Estude a partir do seu material.', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Criar sua conta' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Criar conta' })).toBeDisabled()
 })
@@ -116,4 +116,30 @@ test('nomes longos não alargam a barra lateral nem invadem o relatório', async
   await expect(page.getByRole('navigation', { name: 'Menu móvel' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('navigation', { name: 'Menu móvel' })).toBeHidden()
+})
+
+test('o documento legal recolhe o índice em 320 px sem perder as âncoras', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 810 })
+  await page.goto('/privacidade')
+  await expect(page.getByRole('heading', { name: 'Política de Privacidade', exact: true })).toBeVisible()
+  await page.locator('summary').filter({ hasText: 'Nesta página' }).click()
+  await page.getByRole('link', { name: '2. PDFs e conteúdo de estudo' }).click()
+  await expect(page).toHaveURL(/#secao-2$/)
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})
+
+test('a marca e o menu permanecem acessíveis a 320 px', async ({ page }) => {
+  test.skip(!fixturePath, 'O painel depende de dados locais de teste.')
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { user: {
+    id: 'fixture', email: 'fixture@example.test', name: 'Estudante com nome longo', isAdmin: false,
+  } } }))
+  await page.goto(fixturePath + '?panel=dashboard')
+  await expect(page.getByRole('link', { name: 'Início da área de estudos' })).toBeVisible()
+  const open = page.getByRole('button', { name: 'Abrir menu' })
+  await open.click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(open).toBeFocused()
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })

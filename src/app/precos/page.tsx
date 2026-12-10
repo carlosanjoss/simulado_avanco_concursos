@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Check, Crown, LockKeyhole, ShieldCheck, Zap } from 'lucide-react'
+import { Check, LockKeyhole, ShieldCheck, Zap } from 'lucide-react'
 import { BrandLogo } from '@/components/shared/BrandLogo'
 import { CheckoutButton } from '@/components/billing/CheckoutButton'
 import { getPublicPricing } from '@/lib/plans'
@@ -42,7 +42,7 @@ export default function PricingPage() {
     </header>
 
     <main>
-      <section className="brand-wrap brand-section pricing-intro !pb-6" aria-labelledby="pricing-title">
+      <section className="brand-wrap brand-section !pb-6" aria-labelledby="pricing-title">
         <div className="max-w-3xl">
           <p className="brand-kicker">PLANOS PARA CONCURSOS</p>
           <h1 id="pricing-title" className="brand-section-title">Estude no seu ritmo.<br />Avance quando precisar.</h1>
@@ -98,7 +98,7 @@ export default function PricingPage() {
 }
 
 function CheckoutActions({ monthly, annual }: { monthly: { label: string; url: string }; annual: { label: string; url: string } }) {
-  if (!monthly.url && !annual.url) return <span className="brand-muted block rounded-lg bg-[var(--av-soft)] px-5 py-3 text-center font-bold">Checkout em configuração</span>
+  if (!monthly.url && !annual.url) return <p role="status" className="brand-muted rounded-md border border-[var(--av-line)] bg-[var(--av-paper)] px-4 py-3 text-base">Checkout em configuração</p>
 
   return <div className="grid gap-3">
     {monthly.url && <CheckoutButton interval="MONTHLY" priceLabel={monthly.label} className="brand-cta w-full">Assinar mensal{monthly.label !== 'A definir' ? ` · R$ ${monthly.label}` : ''}</CheckoutButton>}
@@ -111,7 +111,7 @@ function PlanCard({ name, eyebrow, price, description, features, action, feature
     <article className="brand-card flex h-full flex-col !shadow-none">
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
         <p className="brand-kicker">{eyebrow}</p>
-        {featured && <span className="brand-label gap-1.5"><Crown className="h-3.5 w-3.5" aria-hidden="true" />Plano completo</span>}
+        {featured && <span className="brand-muted text-sm font-semibold">Plano completo</span>}
       </div>
       <h2 className="mt-2 text-3xl font-extrabold">{name}</h2>
       <p className="brand-heading mt-4 text-4xl font-extrabold tracking-tight">{price}</p>

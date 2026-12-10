@@ -8,6 +8,7 @@ import {
   BarChart3, BookOpen, CalendarCheck2, CalendarDays, CreditCard, FilePlus2, FileSearch,
   Files, Home, LibraryBig, LogOut, Menu, NotebookTabs, ReceiptText, Scale, UserRound, Users, X,
 } from 'lucide-react'
+import { BrandState } from '@/components/shared/BrandState'
 import { BrandLogo } from '@/components/shared/BrandLogo'
 import { ThemeToggle } from '@/components/ThemeToggle'
 
@@ -64,7 +65,7 @@ export default function DashboardShell({ children, focusMode = false }: { childr
     router.refresh()
   }
 
-  if (isLoading) return <div className="brand-study grid min-h-screen place-items-center" role="status" aria-label="Carregando painel"><div className="h-10 w-10 animate-spin rounded-full border-4 border-[var(--av-blue)] border-t-transparent" /></div>
+  if (isLoading) return <div className="brand-study min-h-dvh px-4 py-12"><BrandState tone="loading" title="Carregando painel" detail="Estamos preparando sua área de estudo." /></div>
   if (!user) return null
 
   const visible = user.isAdmin ? [...sections, administration] : sections
@@ -122,6 +123,7 @@ export default function DashboardShell({ children, focusMode = false }: { childr
         <header className="work-toolbar">
           <div className="work-toolbar-start">
             <button type="button" className="brand-icon-control work-mobile-toggle" aria-expanded={mobileOpen} aria-controls="work-mobile-nav" aria-label="Abrir menu" onClick={() => { dialog.current?.showModal(); setMobileOpen(true) }}><Menu className="h-5 w-5" aria-hidden="true" /></button>
+            <Link href="/dashboard" aria-label="Início da área de estudos" className="work-mobile-logo work-logo"><BrandLogo compact /></Link>
             <div className="work-breadcrumb"><span>{sectionLabel}</span><strong>{currentPage}</strong></div>
           </div>
           <div className="work-toolbar-actions">

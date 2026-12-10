@@ -140,8 +140,8 @@ export default function ReportsClient({ data }: { data: ReportData }) {
     </section>
 
     <div className="work-report-tabs mt-5 flex flex-col gap-3 rounded-2xl border border-[var(--av-line)] bg-[var(--av-surface)] p-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
-      <div className="grid grid-cols-3 gap-1" role="tablist" aria-label="Áreas de desempenho">
-        {views.map((item) => <button key={item.id} type="button" role="tab" aria-selected={view === item.id} onClick={() => setView(item.id)} className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-black transition ${view === item.id ? 'bg-[var(--av-action)] text-white' : 'brand-muted hover:bg-[var(--av-soft)]'}`}><item.icon className="h-4 w-4" /><span className="hidden sm:inline">{item.label}</span><span className="sm:hidden">{item.shortLabel}</span></button>)}
+      <div className="grid grid-cols-3 gap-1" role="group" aria-label="Áreas de desempenho">
+        {views.map((item) => <button key={item.id} type="button" aria-pressed={view === item.id} onClick={() => setView(item.id)} className={`flex min-h-11 items-center justify-center gap-1 rounded-md px-1.5 py-2.5 text-sm sm:gap-2 sm:px-3 font-black transition ${view === item.id ? 'bg-[var(--av-action)] text-white' : 'brand-muted hover:bg-[var(--av-soft)]'}`}><item.icon className="h-4 w-4" /><span className="hidden sm:inline">{item.label}</span><span className="sm:hidden">{item.shortLabel}</span></button>)}
       </div>
       <button onClick={() => window.print()} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--av-line)] px-4 py-2.5 text-sm font-black transition hover:bg-[var(--av-paper)] dark:hover:bg-slate-800"><Printer className="h-4 w-4" /> Imprimir relatório</button>
     </div>
@@ -164,7 +164,7 @@ export default function ReportsClient({ data }: { data: ReportData }) {
       </div>
     </details>
 
-    {view === 'overview' && <div role="tabpanel" className="animate-in">
+    {view === 'overview' && <div className="min-w-0">
       <section className="work-ledger mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Metric icon={Target} label="Aproveitamento" value={`${average}%`} note={comparison.delta === null ? 'Sem comparação anterior' : `${comparison.delta >= 0 ? '+' : ''}${comparison.delta} pontos no período`} tone="blue" />
         <Metric icon={Clock3} label="Tempo por questão" value={formatDuration(avgSecondsQuestion)} note="Média nas questões filtradas" tone="violet" />
@@ -190,7 +190,7 @@ export default function ReportsClient({ data }: { data: ReportData }) {
       </div>
     </div>}
 
-    {view === 'evolution' && <div role="tabpanel" className="animate-in">
+    {view === 'evolution' && <div className="min-w-0">
       <Card className="mt-5" title="Evolução por tema" description="Percentual mensal dos temas mais praticados no período.">
         <div className="mt-6 h-80">{themeEvolution.rows.length > 1 ? <ResponsiveContainer width="100%" height="100%"><LineChart data={themeEvolution.rows}><CartesianGrid stroke={chartGrid} strokeDasharray="3 3" /><XAxis dataKey="month" tick={{ fill: chartText, fontSize: 12 }} /><YAxis domain={[0, 100]} tick={{ fill: chartText, fontSize: 12 }} tickFormatter={(value) => `${value}%`} /><Tooltip contentStyle={tooltipStyle} formatter={(value) => `${value}%`} /><Legend />{themeEvolution.themes.map((item, index) => <Line key={item} type="monotone" dataKey={item} stroke={colors[index % colors.length]} strokeWidth={3} dot={{ r: 3 }} connectNulls />)}</LineChart></ResponsiveContainer> : <Empty text="Conclua simulados em pelo menos dois meses para visualizar a evolução." />}</div>
       </Card>
@@ -199,7 +199,7 @@ export default function ReportsClient({ data }: { data: ReportData }) {
       </Card>
     </div>}
 
-    {view === 'attention' && <div role="tabpanel" className="animate-in">
+    {view === 'attention' && <div className="min-w-0">
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.15fr_.85fr]">
         <Card title="Questões mais erradas" description="Priorize os conteúdos que continuam causando dúvida.">
           <div className="mt-5 space-y-3">{mostWrong.length ? mostWrong.map((item, index) => <article key={`${item.statement}:${index}`} className="rounded-2xl border border-rose-100 bg-rose-50/50 p-4 dark:border-rose-900/50"><div className="flex justify-between gap-4"><div><p className="text-xs font-black uppercase tracking-wider text-rose-700 dark:text-rose-300">{item.theme}</p><p className="mt-1 text-sm font-bold leading-relaxed">{item.statement}</p></div><span className="shrink-0 rounded-lg bg-[var(--av-surface)] px-2.5 py-1 text-sm font-black text-rose-700 dark:text-rose-300">{item.wrong} erro(s)</span></div></article>) : <Empty text="Nenhum erro encontrado nos filtros atuais." />}</div>

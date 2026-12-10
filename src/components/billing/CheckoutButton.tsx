@@ -26,7 +26,9 @@ export function CheckoutButton({
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const requestKey = useRef<string | null>(null)
-  const confirmButton = useRef<HTMLButtonElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
   const autoOpened = useRef(false)
   const intervalLabel = interval === 'ANNUAL' ? 'Plano Pro anual' : 'Plano Pro mensal'
 
@@ -37,19 +39,15 @@ export function CheckoutButton({
   }, [autoOpen])
 
   useEffect(() => {
-    if (!open) return
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    confirmButton.current?.focus()
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !loading) setOpen(false)
+    const element = dialog.current
+    if (!element) return
+    if (open && !element.open) {
+      element.showModal()
+      closeButton.current?.focus()
+    } else if (!open && element.open) {
+      element.close()
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [loading, open])
+  }, [open])
 
   async function startCheckout() {
     if (loading || authLoading) return
@@ -99,34 +97,41 @@ export function CheckoutButton({
   return <>
     <button
       type="button"
+      ref={trigger}
       onClick={() => setOpen(true)}
-      disabled={loading}
       aria-haspopup="dialog"
+      aria-expanded={open}
+      aria-controls={`checkout-dialog-${interval}`}
+      disabled={loading}
       className={className}
     >
       {loading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : null}
       {loading ? 'Preparando pagamento...' : children}
     </button>
 
-    {open && <div className="fixed inset-0 z-[100] flex items-end justify-center bg-[#031b43]/70 p-0 backdrop-blur-sm sm:items-center sm:p-5" onMouseDown={(event) => {
-      if (event.currentTarget === event.target && !loading) setOpen(false)
-    }}>
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={`checkout-title-${interval}`}
-        className="brand-surface max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl border shadow-2xl sm:max-w-xl sm:rounded-2xl"
-      >
+    <dialog
+      ref={dialog}
+      id={`checkout-dialog-${interval}`}
+      aria-labelledby={`checkout-title-${interval}`}
+      onCancel={(event) => { event.preventDefault(); if (!loading) setOpen(false) }}
+      onClose={() => { setOpen(false); requestAnimationFrame(() => trigger.current?.focus()) }}
+      onClick={(event) => {
+        if (event.target !== event.currentTarget || loading) return
+        const bounds = event.currentTarget.getBoundingClientRect()
+        if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) setOpen(false)
+      }}
+      className="brand-surface fixed inset-x-0 bottom-0 top-auto m-0 max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-lg border p-0 backdrop:bg-[#111e2e]/75 sm:inset-y-0 sm:m-auto sm:h-fit sm:max-w-xl sm:rounded-lg"
+    >
         <div className="brand-dark-strip px-6 pb-6 pt-6 sm:px-8">
           <div className="relative flex items-start justify-between gap-5">
             <div>
-              <span className="brand-label gap-2">
+              <span className="inline-flex items-center gap-2 text-sm text-blue-100">
                 <ShieldCheck className="h-4 w-4" /> Pagamento protegido
               </span>
-              <h2 id={`checkout-title-${interval}`} className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">Confirme seu upgrade</h2>
+              <h2 id={`checkout-title-${interval}`} className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">Revise sua assinatura</h2>
               <p className="mt-2 text-sm leading-relaxed text-blue-100">Revise o plano antes de seguir para o ambiente seguro da Avanço Concursos.</p>
             </div>
-            <button type="button" onClick={() => setOpen(false)} disabled={loading} aria-label="Fechar" className="rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20 disabled:opacity-50">
+            <button ref={closeButton} type="button" onClick={() => setOpen(false)} disabled={loading} aria-label="Fechar" className="min-h-11 min-w-11 rounded-md bg-white/10 p-2 text-white transition hover:bg-white/20 disabled:opacity-50">
               <X className="h-5 w-5" />
             </button>
           </div>
@@ -135,7 +140,7 @@ export function CheckoutButton({
         <div className="p-6 sm:p-8">
           <div className="brand-inset flex flex-wrap items-center justify-between gap-3 p-4">
             <div>
-              <p className="text-xs font-black uppercase tracking-[.14em] text-blue-700">Plano selecionado</p>
+              <p className="brand-muted text-sm font-bold">Plano selecionado</p>
               <p className="mt-1 text-xl font-black text-[#06183d]">{intervalLabel}</p>
               <p className="mt-1 text-sm text-slate-600">Acesso por {interval === 'ANNUAL' ? '12 meses' : '1 mês'} após a confirmação.</p>
             </div>
@@ -155,7 +160,6 @@ export function CheckoutButton({
 
           <div className="mt-7 grid gap-3 sm:grid-cols-[1fr_auto]">
             <button
-              ref={confirmButton}
               type="button"
               onClick={startCheckout}
               disabled={loading || authLoading}
@@ -168,7 +172,6 @@ export function CheckoutButton({
           </div>
           <p className="mt-4 text-center text-xs leading-relaxed text-slate-500">O pagamento abre em uma nova aba da loja Avanço Concursos. Esta página permanece aberta para confirmar a ativação.</p>
         </div>
-      </section>
-    </div>}
+    </dialog>
   </>
 }

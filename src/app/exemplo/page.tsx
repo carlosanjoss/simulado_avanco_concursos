@@ -20,9 +20,9 @@ export default function ExamplePage() {
           <p className="brand-kicker">EXPERIMENTE SEM CADASTRO</p>
           <h1 className="brand-section-title">Simulado de exemplo</h1>
           <p className="brand-lead">Experimente uma questão com explicação e um trecho de um material fictício. A demonstração não salva a sua resposta.</p>
-          <Link href="/sign-up" className="brand-cta mt-5">Criar conta grátis</Link>
+          <Link href="/" className="brand-link mt-4 inline-flex min-h-11 items-center">Voltar ao início</Link>
         </section>
-        <QuizExample />
+        <QuizExample afterFeedback={<Link href="/sign-up" className="brand-link inline-flex min-h-11 items-center">Criar conta grátis</Link>} />
       </div>
     </main>
   )

@@ -4,7 +4,7 @@ import { LEGAL_UPDATED_AT } from '@/lib/legal-version'
 import { privacyEmail } from '@/lib/public-contact'
 
 export default function PrivacyPage() {
-  return <LegalPage title="Política de Privacidade" updatedAt={LEGAL_UPDATED_AT}>
+  return <LegalPage document="privacidade" title="Política de Privacidade" updatedAt={LEGAL_UPDATED_AT}>
     <LegalSection title="1. Dados tratados"><p>Tratamos dados de cadastro, como nome e e-mail; dados de autenticação protegidos; registros de uso, simulados, respostas, desempenho, feedbacks e informações necessárias à assinatura. Não armazenamos números completos de cartão.</p></LegalSection>
     <LegalSection title="2. PDFs e conteúdo de estudo"><p>O PDF é processado para gerar o simulado. O arquivo original não é persistido como biblioteca. Durante o processamento, o texto extraído e suas representações para busca (vetores) podem ser mantidos temporariamente no Supabase. Materiais cujo processamento é concluído ficam na sua biblioteca com o texto e os vetores, sem expiração automática, até a exclusão. Arquivar tira o material da lista ativa, mas não apaga esses dados. Excluir o material da biblioteca não exclui os simulados já criados nem os trechos citados que fazem parte deles.</p></LegalSection>
     <LegalSection title="3. Finalidades"><p>Usamos os dados para autenticar contas, gerar e corrigir simulados, apresentar histórico, controlar limites, processar assinaturas, prevenir abuso, atender suporte e melhorar segurança e qualidade.</p></LegalSection>

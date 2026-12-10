@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { PublicAccessFrame } from '@/components/shared/PublicAccessFrame'
+import { useEffect, useRef, useState } from 'react'
+import { AccessHeading, PublicAccessFrame } from '@/components/shared/PublicAccessFrame'
 import Link from 'next/link'
 import { ResendVerificationButton } from '@/components/auth/ResendVerificationButton'
+import { PasswordField } from '@/components/auth/PasswordField'
 import { useRouter } from 'next/navigation'
 
 export default function SignUpPage() {
@@ -14,6 +15,10 @@ export default function SignUpPage() {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
+  const [invalidField, setInvalidField] = useState<'password' | 'confirm'>()
+  const passwordRef = useRef<HTMLInputElement>(null)
+  const confirmRef = useRef<HTMLInputElement>(null)
+  const verificationRef = useRef<HTMLHeadingElement>(null)
   const [loading, setLoading] = useState(false)
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [verificationPending, setVerificationPending] = useState(false)
@@ -25,20 +30,38 @@ export default function SignUpPage() {
     setToken(fromUrl)
   }, [])
 
+  useEffect(() => {
+    if (verificationPending) verificationRef.current?.focus()
+  }, [verificationPending])
+
+  function validationError(field: 'password' | 'confirm', text: string) {
+    setInvalidField(field)
+    setError(text)
+    const target = field === 'password' ? passwordRef : confirmRef
+    target.current?.focus()
+  }
+
+  function clearFieldError(field: 'password' | 'confirm') {
+    if (invalidField !== field) return
+    setInvalidField(undefined)
+    setError('')
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
+    setInvalidField(undefined)
 
     if (password.length < 8) {
-      setError('A senha deve ter pelo menos 8 caracteres.')
+      validationError('password', 'A senha deve ter pelo menos 8 caracteres.')
       return
     }
     if (new TextEncoder().encode(password).length > 72) {
-      setError('A senha deve ter no máximo 72 bytes. Acentos e emojis podem ocupar mais de um byte.')
+      validationError('password', 'A senha deve ter no máximo 72 bytes. Acentos e emojis podem ocupar mais de um byte.')
       return
     }
     if (password !== confirm) {
-      setError('As senhas não coincidem.')
+      validationError('confirm', 'As senhas não coincidem.')
       return
     }
 
@@ -75,66 +98,43 @@ export default function SignUpPage() {
 
   return (
     <PublicAccessFrame variant="signup">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
+      <AccessHeading title="Criar sua conta">{verificationPending ? undefined : 'O cadastro é gratuito. Você vai precisar confirmar seu e-mail.'}</AccessHeading>
 
-          <h1 className="text-3xl font-extrabold tracking-tight">Criar sua conta</h1>
-          <p className="text-slate-600 mt-2">Complete seu cadastro para começar a criar simulados.</p>
-        </div>
-
-        {verificationPending ? (
-          <section className="brand-card space-y-4 !p-8 text-center">
-            <h2 className="text-xl font-black">{verificationEmailSent ? 'Confira seu e-mail' : 'Conta criada, mas o e-mail não foi enviado'}</h2>
-            <p className="text-sm text-slate-600">
-              {verificationEmailSent
-                ? <>Enviamos um link de confirmação para <strong>{email}</strong>. Confira também a caixa de spam.</>
-                : <>Não conseguimos enviar o link para <strong>{email}</strong>. Sua conta continua aguardando confirmação.</>}
-            </p>
-            <ResendVerificationButton email={email} />
-            <Link href="/sign-in" className="brand-cta">Ir para o login</Link>
-          </section>
-        ) : <form onSubmit={handleSubmit} className="brand-card !p-8 space-y-5">
-          {error && <div role="alert" className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">{error}</div>}
-          <div>
-            <label htmlFor="name" className="block text-sm font-semibold text-slate-700 mb-1.5">Nome</label>
-            <input id="name" type="text" value={name} onChange={(e) => setName(e.target.value)} className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" required autoComplete="name" />
+      {verificationPending ? (
+        <section className="account-state" aria-labelledby="signup-next">
+          <h2 id="signup-next" ref={verificationRef} tabIndex={-1}>{verificationEmailSent ? 'Confira seu e-mail' : 'Conta criada, mas o e-mail não foi enviado'}</h2>
+          <p className="account-help">
+            {verificationEmailSent
+              ? <>Enviamos um link de confirmação para <strong>{email}</strong>. Confira também o spam.</>
+              : <>Não conseguimos enviar o link para <strong>{email}</strong>. Sua conta continua aguardando confirmação.</>}
+          </p>
+          <ResendVerificationButton email={email} />
+          <Link href="/sign-in" className="account-action">Ir para o login</Link>
+        </section>
+      ) : (
+        <form onSubmit={handleSubmit} className="account-form" aria-busy={loading}>
+          {error && <p id="signup-error" role="alert" className="account-feedback account-feedback--error">{error}</p>}
+          <div className="account-field">
+            <label htmlFor="name">Nome</label>
+            <input id="name" type="text" value={name} onChange={(event) => setName(event.target.value)} required autoComplete="name" />
           </div>
-
-          <div>
-            <label htmlFor="email" className="block text-sm font-semibold text-slate-700 mb-1.5">E-mail{token ? ' (do convite)' : ''}</label>
-            <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" required autoComplete="email" />
+          <div className="account-field">
+            <label htmlFor="email">E-mail{token ? ' (do convite)' : ''}</label>
+            <input id="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" />
           </div>
-
-          <div>
-            <label htmlFor="password" className="block text-sm font-semibold text-slate-700 mb-1.5">Senha</label>
-            <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" required minLength={8} maxLength={72} autoComplete="new-password" />
-          </div>
-
-          <div>
-            <label htmlFor="confirm" className="block text-sm font-semibold text-slate-700 mb-1.5">Confirmar senha</label>
-            <input id="confirm" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" required maxLength={72} autoComplete="new-password" />
-          </div>
-
-          <div className="space-y-3 text-sm text-slate-600">
-            <p className="flex flex-wrap gap-x-4 gap-y-2">
-              <Link href="/termos" target="_blank" rel="noopener noreferrer" className="font-bold text-blue-700 underline">Termos de Uso</Link>
-              <Link href="/privacidade" target="_blank" rel="noopener noreferrer" className="font-bold text-blue-700 underline">Política de Privacidade</Link>
-            </p>
-            <div className="flex items-start gap-3">
-              <input id="legal-consent" type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} required className="mt-1" />
-              <label htmlFor="legal-consent">Li e aceito os Termos de Uso e a Política de Privacidade.</label>
+          <PasswordField id="password" label="Senha" hint="Use pelo menos 8 caracteres." inputRef={passwordRef} value={password} onChange={(event) => { setPassword(event.target.value); clearFieldError('password') }} required minLength={8} maxLength={72} autoComplete="new-password" aria-invalid={invalidField === 'password' || undefined} aria-describedby={invalidField === 'password' ? 'signup-error' : undefined} />
+          <PasswordField id="confirm" label="Confirmar senha" inputRef={confirmRef} value={confirm} onChange={(event) => { setConfirm(event.target.value); clearFieldError('confirm') }} required maxLength={72} autoComplete="new-password" aria-invalid={invalidField === 'confirm' || undefined} aria-describedby={invalidField === 'confirm' ? 'signup-error' : undefined} />
+          <div className="account-consent">
+            <label htmlFor="legal-consent"><input id="legal-consent" type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} required /> <span>Li e aceito os Termos de Uso e a Política de Privacidade.</span></label>
+            <div className="account-terms">
+              <Link href="/termos" target="_blank" rel="noopener noreferrer" className="account-link">Termos de Uso</Link>
+              <Link href="/privacidade" target="_blank" rel="noopener noreferrer" className="account-link">Política de Privacidade</Link>
             </div>
           </div>
-
-          <button type="submit" disabled={loading || !termsAccepted} className="brand-cta w-full gap-2">
-            {loading ? 'Criando conta...' : 'Criar conta'}
-          </button>
-        </form>}
-
-        <p className="text-center text-sm text-slate-600 mt-6">
-          Já tem conta? <Link href="/sign-in" className="text-blue-700 font-semibold">Entrar</Link>
-        </p>
-      </div>
+          <button type="submit" disabled={loading || !termsAccepted} className="account-action">{loading ? 'Criando conta…' : 'Criar conta'}</button>
+        </form>
+      )}
+      <p className="account-bottom">Já tem conta? <Link href="/sign-in" className="account-link">Entrar</Link></p>
     </PublicAccessFrame>
   )
 }

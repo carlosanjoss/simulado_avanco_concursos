@@ -1,40 +1,40 @@
 import Link from 'next/link'
-import { BookOpenCheck, Files, History, ShieldCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { BrandLogo } from '@/components/shared/BrandLogo'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import './access-specific.css'
 
 const copy = {
-  enter: ['Seu lugar de estudo', 'Retome de onde parou.', 'Seus materiais, simulados e revisões ficam juntos.'],
-  signup: ['Comece pelo seu material', 'Seu caderno começa aqui.', 'Crie uma conta e transforme um PDF de estudo em prática.'],
-  recovery: ['Segurança da conta', 'Volte ao seu caderno.', 'Recupere o acesso para continuar seus estudos.'],
-  verify: ['Segurança da conta', 'Confirme seu endereço.', 'A confirmação do e-mail protege o acesso ao seu caderno.'],
+  enter: ['Retome seus estudos.', 'Seus materiais, simulados e revisões continuam no mesmo lugar.'],
+  signup: ['Estude a partir do seu material.', 'Use seus PDFs para montar simulados e acompanhe o que precisa revisar.'],
+  recovery: ['Seu material continua salvo.', 'Recupere o acesso à conta para retomar seus estudos.'],
+  verify: ['Confirme que o e-mail é seu.', 'Assim, apenas você poderá ativar sua conta.'],
 } as const
 
 export function PublicAccessFrame({ variant, children }: { variant: keyof typeof copy; children: ReactNode }) {
-  const [label, headline, description] = copy[variant]
-  const study = variant === 'enter' || variant === 'signup'
+  const [headline, description] = copy[variant]
   return (
-    <main className="brand-page access-frame">
-      <div className="access-story">
-        <Link href="/" aria-label="Página inicial" className="access-logo"><BrandLogo /></Link>
-        <div className="access-editorial">
-          <p>{label}</p>
-          <div className="access-headline">{headline}</div>
-          <span>{description}</span>
-          <ul>
-            {study ? <>
-              <li><Files aria-hidden="true" /> Reaproveite seus PDFs</li>
-              <li><BookOpenCheck aria-hidden="true" /> Treine com questões</li>
-              <li><History aria-hidden="true" /> Acompanhe suas revisões</li>
-            </> : <li><ShieldCheck aria-hidden="true" /> Área de acesso à conta</li>}
-          </ul>
-        </div>
-      </div>
-      <div className="access-form-area">
-        <div className="access-tools"><Link href="/" className="brand-link">Início</Link><ThemeToggle /></div>
-        {children}
+    <main className="account-page">
+      <header className="account-top">
+        <Link href="/" className="account-home"><BrandLogo /></Link>
+        <ThemeToggle />
+      </header>
+      <div className="account-layout">
+        <div className="account-content">{children}</div>
+        <aside className="account-editorial">
+          <p className="account-editorial-title">{headline}</p>
+          <p>{description}</p>
+        </aside>
       </div>
     </main>
+  )
+}
+
+export function AccessHeading({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <header className="account-heading">
+      <h1>{title}</h1>
+      {children && <p>{children}</p>}
+    </header>
   )
 }
