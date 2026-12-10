@@ -309,7 +309,7 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
     const performanceMessage = percentage >= 85 ? 'Excelente desempenho!' : percentage >= 70 ? 'Muito bom! Continue avançando.' : percentage >= 50 ? 'Bom começo. Revise os pontos de atenção.' : 'Continue revisando o material e tente novamente.';
     return (
       <DashboardShell>
-        <div className="brand-study mx-auto max-w-5xl p-4 pb-10 sm:p-7">
+        <div className="brand-study work-page work-quiz mx-auto max-w-5xl p-4 pb-10 sm:p-7">
           <section className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-sm text-center relative overflow-hidden">
             <Award className="w-16 h-16 text-[#b77900] mx-auto" /><h1 className="text-3xl sm:text-4xl font-black mt-3">Simulado concluído!</h1><p className="text-slate-600 mt-2">{performanceMessage} Você finalizou {simulado.titulo}.</p>
             <div className="grid md:grid-cols-[300px_1fr] gap-6 mt-9 text-left">
@@ -333,7 +333,7 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
 
   return (
     <DashboardShell focusMode>
-      <div className="brand-study mx-auto max-w-[1380px] px-4 py-5 sm:px-7 sm:py-7 lg:px-10 pb-16">
+      <div className="brand-study work-page work-quiz mx-auto max-w-[1380px] px-4 py-5 sm:px-7 sm:py-7 lg:px-10 pb-16">
         <section className="overflow-hidden rounded-3xl border border-blue-100 bg-white shadow-[0_18px_55px_rgba(15,45,95,0.08)]">
           <div className="flex flex-col gap-5 border-b border-slate-100 px-5 py-5 sm:px-7 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
@@ -354,13 +354,13 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
         </section>
 
         <div className="mt-6 grid items-start gap-6 lg:grid-cols-[224px_minmax(0,1fr)]">
-          <aside className="hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-sm lg:block lg:sticky lg:top-24">
+          <aside className="work-quiz-map hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-sm lg:block lg:sticky lg:top-24">
             <div className="flex items-center justify-between"><div><h2 className="font-black">Mapa da prova</h2><p className="mt-1 text-xs text-slate-500">{Object.keys(confirmedAnswers).length} {Object.keys(confirmedAnswers).length === 1 ? 'respondida' : 'respondidas'}</p></div><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 font-black text-blue-700">{questions.length}</span></div>
             <QuestionNavigator questions={questions} currentIndex={currentIndex} confirmedAnswers={confirmedAnswers} markedQuestions={markedQuestions} freeNavigation={simulado.examMode} onSelect={moveToQuestion} vertical />
             <div className="mt-5 grid gap-2 border-t border-slate-100 pt-4 text-xs font-semibold text-slate-500"><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-blue-700" /> Questão atual</span><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Respondida</span><span className="flex items-center gap-2"><Bookmark className="h-3 w-3 text-amber-600" /> Marcada para revisar</span></div>
           </aside>
           <main className="min-w-0">
-            <details className="brand-card group mb-4 !p-3 lg:hidden">
+            <details className="brand-card work-quiz-map group mb-4 !p-3 lg:hidden">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-bold">
                 <span>Mapa de questões</span><span className="flex items-center gap-2">{Object.keys(confirmedAnswers).length}/{questions.length} <ChevronDown className="h-4 w-4 group-open:rotate-180" aria-hidden="true" /></span>
               </summary>

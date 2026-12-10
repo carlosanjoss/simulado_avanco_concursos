@@ -79,8 +79,8 @@ export default function ExamNoticesClient() {
     await load()
   }
 
-  return <div className="brand-study mx-auto max-w-7xl p-4 pb-12 sm:p-6 lg:p-8">
-    <section className="brand-card !border-l-4 !border-l-[var(--av-blue)] print:shadow-none">
+  return <div className="brand-study work-page work-notices mx-auto max-w-7xl p-4 pb-12 sm:p-6 lg:p-8">
+    <section className="brand-card work-section-banner !border-l-4 !border-l-[var(--av-blue)] print:shadow-none">
       <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="max-w-2xl">
           <p className="brand-kicker">Planejamento Pro</p>

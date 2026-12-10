@@ -8,14 +8,14 @@ export const metadata: Metadata = { title: 'Simulado de exemplo | Avanço Simula
 
 export default function ExamplePage() {
   return (
-    <main className="brand-page">
+    <main className="brand-page sample-page">
       <header className="brand-top">
         <div className="brand-wrap brand-header">
           <Link href="/" aria-label="Página inicial"><BrandLogo /></Link>
           <ThemeToggle />
         </div>
       </header>
-      <div className="brand-wrap brand-section brand-grid">
+      <div className="brand-wrap brand-section brand-grid sample-canvas">
         <section>
           <p className="brand-kicker">EXPERIMENTE SEM CADASTRO</p>
           <h1 className="brand-section-title">Simulado de exemplo</h1>

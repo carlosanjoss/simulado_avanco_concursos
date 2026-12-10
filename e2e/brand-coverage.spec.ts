@@ -72,3 +72,18 @@ for (const panel of panels) {
     }
   })
 }
+
+test('o índice dos documentos abre a seção escolhida', async ({ page }) => {
+  await page.goto('/termos')
+  await page.getByRole('navigation', { name: 'Nesta página' }).getByRole('link', { name: '4. Planos e cobrança' }).click()
+  await expect(page).toHaveURL(/#secao-4$/)
+  await expect(page.getByRole('heading', { name: '4. Planos e cobrança', exact: true })).toBeInViewport()
+})
+
+test('a área de acesso usa o novo painel sem mudar o formulário', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 880 })
+  await page.goto('/sign-up')
+  await expect(page.getByText('Seu caderno começa aqui.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Criar sua conta' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Criar conta' })).toBeDisabled()
+})

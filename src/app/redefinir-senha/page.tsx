@@ -1,9 +1,8 @@
 'use client'
 
 import { FormEvent, useEffect, useState } from 'react'
+import { PublicAccessFrame } from '@/components/shared/PublicAccessFrame'
 import Link from 'next/link'
-import { BrandLogo } from '@/components/shared/BrandLogo'
-import { ThemeToggle } from '@/components/ThemeToggle'
 
 export default function ResetPasswordPage() {
   const [token, setToken] = useState('')
@@ -24,10 +23,9 @@ export default function ResetPasswordPage() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível redefinir a senha.') } finally { setLoading(false) }
   }
   return (
-    <main className="brand-page grid place-items-center px-4 py-12">
-      <div className="absolute right-4 top-4"><ThemeToggle /></div>
+    <PublicAccessFrame variant="recovery">
       <section className="brand-card w-full max-w-md !p-6 sm:!p-8" aria-labelledby="reset-title">
-        <Link href="/" aria-label="Página inicial"><BrandLogo /></Link>
+
         <p className="brand-kicker mt-6">ACESSO À CONTA</p>
         <h1 id="reset-title" className="brand-section-title">Criar nova senha</h1>
         <form onSubmit={submit} className="mt-6 space-y-4">
@@ -48,6 +46,6 @@ export default function ResetPasswordPage() {
           </>}
         </form>
       </section>
-    </main>
+    </PublicAccessFrame>
   )
 }

@@ -124,8 +124,8 @@ export default function ReportsClient({ data }: { data: ReportData }) {
   const resetFilters = () => { setPeriod('90'); setFromDate(''); setToDate(''); setMaterial('Todos'); setTheme('Todos'); setDifficulty('Todas') }
   const level = average >= 80 ? 'Excelente' : average >= 65 ? 'Bom ritmo' : average >= 45 ? 'Em evolução' : answered ? 'Precisa de atenção' : 'Sem dados'
 
-  return <div className="brand-study mx-auto max-w-7xl p-4 pb-12 sm:p-6 lg:p-8 print:max-w-none print:p-0">
-    <section className="brand-card !border-l-4 !border-l-[var(--av-blue)] print:shadow-none">
+  return <div className="brand-study work-page work-reports mx-auto max-w-7xl p-4 pb-12 sm:p-6 lg:p-8 print:max-w-none print:p-0">
+    <section className="brand-card work-section-banner !border-l-4 !border-l-[var(--av-blue)] print:shadow-none">
       <div className="relative flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-2xl">
           <p className="brand-kicker">Central de desempenho</p>
@@ -139,7 +139,7 @@ export default function ReportsClient({ data }: { data: ReportData }) {
       </div>
     </section>
 
-    <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-[var(--av-line)] bg-[var(--av-surface)] p-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
+    <div className="work-report-tabs mt-5 flex flex-col gap-3 rounded-2xl border border-[var(--av-line)] bg-[var(--av-surface)] p-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
       <div className="grid grid-cols-3 gap-1" role="tablist" aria-label="Áreas de desempenho">
         {views.map((item) => <button key={item.id} type="button" role="tab" aria-selected={view === item.id} onClick={() => setView(item.id)} className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-black transition ${view === item.id ? 'bg-[var(--av-action)] text-white' : 'brand-muted hover:bg-[var(--av-soft)]'}`}><item.icon className="h-4 w-4" /><span className="hidden sm:inline">{item.label}</span><span className="sm:hidden">{item.shortLabel}</span></button>)}
       </div>
@@ -165,7 +165,7 @@ export default function ReportsClient({ data }: { data: ReportData }) {
     </details>
 
     {view === 'overview' && <div role="tabpanel" className="animate-in">
-      <section className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="work-ledger mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Metric icon={Target} label="Aproveitamento" value={`${average}%`} note={comparison.delta === null ? 'Sem comparação anterior' : `${comparison.delta >= 0 ? '+' : ''}${comparison.delta} pontos no período`} tone="blue" />
         <Metric icon={Clock3} label="Tempo por questão" value={formatDuration(avgSecondsQuestion)} note="Média nas questões filtradas" tone="violet" />
         <Metric icon={BookOpenCheck} label="Questões respondidas" value={answered} note={`${completed.length} simulados concluídos`} tone="emerald" />

@@ -31,11 +31,11 @@ export default async function AdminBillingPage() {
 
   return (
     <DashboardShell>
-      <div className="brand-study mx-auto max-w-7xl p-4 pb-10 sm:p-6 lg:p-7">
-        <p className="brand-kicker">Administração</p>
+      <div className="brand-study work-page work-finance mx-auto max-w-7xl p-4 pb-10 sm:p-6 lg:p-7">
+        <header className="work-section-banner"><p className="brand-kicker">Administração</p>
         <h1 className="brand-section-title !text-[clamp(1.9rem,4vw,2.8rem)]">Assinaturas e pagamentos</h1>
-        <p className="brand-muted mt-2">Acompanhe o acesso ao plano Pro e os eventos de pagamento.</p>
-        <div className="mt-7 grid gap-4 sm:grid-cols-3">
+        <p className="brand-muted mt-2">Acompanhe o acesso ao plano Pro e os eventos de pagamento.</p></header>
+        <div className="work-ledger mt-7 grid gap-4 sm:grid-cols-3">
           <Metric label="Contas com acesso Pro" value={entitled} tone="emerald" />
           <Metric label="Eventos com falha" value={failed} tone="red" />
           <Metric label="Eventos não vinculados" value={unmatched} tone="amber" />

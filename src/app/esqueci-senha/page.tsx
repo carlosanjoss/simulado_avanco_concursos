@@ -1,9 +1,8 @@
 'use client'
 
 import { FormEvent, useEffect, useState } from 'react'
+import { PublicAccessFrame } from '@/components/shared/PublicAccessFrame'
 import Link from 'next/link'
-import { BrandLogo } from '@/components/shared/BrandLogo'
-import { ThemeToggle } from '@/components/ThemeToggle'
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -22,10 +21,9 @@ export default function ForgotPasswordPage() {
     } finally { setLoading(false) }
   }
   return (
-    <main className="brand-page grid place-items-center px-4 py-12">
-      <div className="absolute right-4 top-4"><ThemeToggle /></div>
+    <PublicAccessFrame variant="recovery">
       <section className="brand-card w-full max-w-md !p-6 sm:!p-8" aria-labelledby="recovery-title">
-        <Link href="/" aria-label="Página inicial"><BrandLogo /></Link>
+
         <p className="brand-kicker mt-6">ACESSO À CONTA</p>
         <h1 id="recovery-title" className="brand-section-title">Recuperar senha</h1>
         <p className="brand-muted mt-3">Enviaremos um link válido por uma hora.</p>
@@ -39,6 +37,6 @@ export default function ForgotPasswordPage() {
           <Link href="/sign-in" className="brand-link inline-flex min-h-11 items-center">Voltar ao login</Link>
         </form>
       </section>
-    </main>
+    </PublicAccessFrame>
   )
 }

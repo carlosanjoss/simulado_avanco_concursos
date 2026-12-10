@@ -38,9 +38,9 @@ export default async function MateriasPage() {
   })
   const orderedSubjects = Array.from(subjects.entries()).sort((a, b) => b[1].questions - a[1].questions)
 
-  return <DashboardShell><div className="brand-study mx-auto max-w-6xl p-4 pb-10 sm:p-6 lg:p-7">
+  return <DashboardShell><div className="brand-study work-page work-subjects mx-auto max-w-6xl p-4 pb-10 sm:p-6 lg:p-7">
     <header className="brand-card !border-l-4 !border-l-[var(--av-blue)] flex flex-wrap items-end justify-between gap-4"><div><p className="brand-kicker">Biblioteca de conteúdo</p><h1 className="brand-section-title">Matérias</h1><p className="brand-muted mt-2">Assuntos identificados nos seus simulados e PDFs.</p></div><Link href="/dashboard/novo" className="brand-cta">Adicionar material</Link></header>
-    <div className="grid sm:grid-cols-3 gap-4 mt-7">
+    <div className="work-ledger grid sm:grid-cols-3 gap-4 mt-7">
       <Summary icon={BookOpen} value={orderedSubjects.length} label="Matérias identificadas" />
       <Summary icon={FileText} value={simulados.length} label="Materiais processados" />
       <Summary icon={Layers3} value={orderedSubjects.reduce((sum, [, item]) => sum + item.questions, 0)} label="Questões disponíveis" />

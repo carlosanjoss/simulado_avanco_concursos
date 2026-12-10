@@ -147,8 +147,8 @@ export default function AdminUsersClient() {
   }
 
   return (
-    <div className="brand-study mx-auto max-w-7xl p-4 pb-10 sm:p-6 lg:p-7">
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+    <div className="brand-study work-page work-admin-users mx-auto max-w-7xl p-4 pb-10 sm:p-6 lg:p-7">
+      <header className="work-section-banner flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
           <p className="brand-kicker">Administração</p>
           <h1 className="brand-section-title !text-[clamp(1.9rem,4vw,2.8rem)]">Usuários</h1>
@@ -158,7 +158,7 @@ export default function AdminUsersClient() {
           <Search className="absolute left-4 top-3.5 w-5 h-5 text-slate-400" />
           <input aria-label="Buscar por nome ou e-mail" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} placeholder="Buscar por nome ou e-mail" className="w-full rounded-xl border border-[var(--av-line)] bg-[var(--av-surface)] py-3 pl-11 pr-4 outline-none focus:ring-2 focus:ring-blue-600" />
         </label>
-      </div>
+      </header>
 
       <section className="brand-card mt-7 overflow-hidden !p-0">
         <div className="px-6 py-5 border-b border-[var(--av-line)]">

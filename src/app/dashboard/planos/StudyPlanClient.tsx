@@ -47,8 +47,8 @@ export default function StudyPlanClient({ tasks, weekKey, initialCompleted, sett
     router.refresh()
   }
 
-  return <div className="brand-study mx-auto max-w-7xl p-4 pb-10 sm:p-6 lg:p-7">
-    <header className="brand-card !border-l-4 !border-l-[var(--av-blue)] flex flex-wrap items-end justify-between gap-4"><div><p className="brand-kicker">Planejamento adaptativo</p><h1 className="brand-section-title">Plano de estudos</h1><p className="mt-2 brand-muted">Prioriza seus pontos fracos, revisões vencidas e a proximidade da prova.</p></div><button onClick={() => setShowSettings((value) => !value)} className="brand-cta brand-secondary gap-2"><Settings2 className="h-5 w-5" /> Configurar rotina</button></header>
+  return <div className="brand-study work-page work-plans mx-auto max-w-7xl p-4 pb-10 sm:p-6 lg:p-7">
+    <header className="brand-card work-section-banner !border-l-4 !border-l-[var(--av-blue)] flex flex-wrap items-end justify-between gap-4"><div><p className="brand-kicker">Planejamento adaptativo</p><h1 className="brand-section-title">Plano de estudos</h1><p className="mt-2 brand-muted">Prioriza seus pontos fracos, revisões vencidas e a proximidade da prova.</p></div><button onClick={() => setShowSettings((value) => !value)} className="brand-cta brand-secondary gap-2"><Settings2 className="h-5 w-5" /> Configurar rotina</button></header>
 
     {settings.notificationsEnabled && dueReviews > 0 && <Link href="/dashboard/caderno-erros" className="mt-5 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950"><Bell className="h-5 w-5" /><span><strong>{dueReviews} revisão(ões) aguardando hoje.</strong> Abra o caderno para manter sua sequência.</span></Link>}
 

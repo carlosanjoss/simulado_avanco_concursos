@@ -29,7 +29,7 @@ export default function LandingPage() {
   const { user } = useAuth()
   const startPath = user ? '/dashboard/novo' : '/sign-up'
   return (
-    <div className="brand-page">
+    <div className="brand-page cover-page">
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:rounded focus:bg-white focus:p-3 focus:text-slate-900">Ir para o conteúdo</a>
       <header className="brand-top">
         <div className="brand-wrap brand-header">
@@ -46,7 +46,7 @@ export default function LandingPage() {
         </div>
       </header>
       <main id="conteudo">
-        <section className="brand-wrap brand-hero" id="inicio" aria-labelledby="hero-title">
+        <section className="brand-wrap brand-hero cover-hero" id="inicio" aria-labelledby="hero-title">
           <div>
             <p className="brand-kicker">ESTUDO PARA CONCURSOS</p>
             <h1 id="hero-title">Seu PDF vira <em>treino.</em></h1>

@@ -34,7 +34,7 @@ export default async function SubscriptionPage({ searchParams }: SubscriptionPag
   const usagePercent = usage.limit && usage.limit > 0 ? Math.min(100, (usage.used / usage.limit) * 100) : 0
 
   return <DashboardShell>
-    <div className="brand-study mx-auto max-w-6xl p-4 pb-12 sm:p-6 lg:p-8">
+    <div className="brand-study work-page work-subscription mx-auto max-w-6xl p-4 pb-12 sm:p-6 lg:p-8">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
           <p className="brand-kicker">CONTA E BENEFÍCIOS</p>
@@ -46,7 +46,7 @@ export default async function SubscriptionPage({ searchParams }: SubscriptionPag
       <PaymentStatusBanner initialState={query.payment} active={active} />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_.8fr]">
-        <section className="brand-card brand-dashboard-next">
+        <section className="brand-card work-plan-summary brand-dashboard-next">
           <div className="flex items-start gap-4">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--av-soft)] text-[var(--av-blue)]"><CheckCircle2 className="h-6 w-6" /></span>
             <div className="min-w-0 flex-1">
@@ -78,7 +78,7 @@ export default async function SubscriptionPage({ searchParams }: SubscriptionPag
         </div> : <p className="mt-5 rounded-xl bg-[var(--av-warn-bg)] p-4 text-sm text-[var(--av-warn)]">Checkout ainda não configurado.</p>}
       </section>}
 
-      <section className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="work-ledger mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {([
           [FileScan, 'OCR inteligente', 'Use também materiais digitalizados.'],
           [BrainCircuit, 'Relatórios avançados', 'Entenda lacunas e evolução.'],

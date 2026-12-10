@@ -54,14 +54,14 @@ export default function ProfilePage() {
   const fieldClass = 'min-h-11 w-full rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] px-4 py-2 text-[var(--av-ink)]'
   return (
     <DashboardShell>
-      <div className="brand-study mx-auto max-w-5xl p-4 pb-12 sm:p-6 lg:p-8">
+      <div className="brand-study work-page work-profile mx-auto max-w-5xl p-4 pb-12 sm:p-6 lg:p-8">
         <header className="mb-6">
           <p className="brand-kicker">SUA CONTA</p>
           <h1 className="brand-section-title">Perfil</h1>
           <p className="brand-muted mt-3 text-lg">Atualize seus dados e sua senha de acesso.</p>
         </header>
-        <div className="grid items-start gap-5 md:grid-cols-2">
-          <form onSubmit={updateName} className="brand-card space-y-4 !shadow-none">
+        <div className="work-profile-frame"><nav className="work-index" aria-label="Configurações de conta"><p>Configurações</p><a href="#dados-pessoais">Dados pessoais</a><a href="#alterar-senha">Segurança</a><a href="#seus-dados">Seus dados</a><a href="#excluir-conta">Excluir conta</a></nav><div className="work-profile-layout grid items-start gap-5">
+          <form id="dados-pessoais" onSubmit={updateName} className="brand-card space-y-4 !shadow-none">
             <h2 className="text-xl font-extrabold">Dados pessoais</h2>
             <div>
               <label className="mb-2 block text-sm font-bold" htmlFor="profile-name">Nome</label>
@@ -74,7 +74,7 @@ export default function ProfilePage() {
             <button disabled={saving} className="brand-cta">Salvar dados</button>
           </form>
 
-          <form onSubmit={changePassword} className="brand-card space-y-4 !shadow-none">
+          <form id="alterar-senha" onSubmit={changePassword} className="brand-card space-y-4 !shadow-none">
             <h2 className="text-xl font-extrabold">Alterar senha</h2>
             <div>
               <label className="mb-2 block text-sm font-bold" htmlFor="profile-current-password">Senha atual</label>
@@ -91,13 +91,13 @@ export default function ProfilePage() {
             <button disabled={saving} className="brand-cta brand-secondary">Alterar senha</button>
           </form>
 
-          <section className="brand-card !shadow-none">
+          <section id="seus-dados" className="brand-card !shadow-none">
             <h2 className="text-xl font-extrabold">Seus dados</h2>
             <p className="brand-muted mt-2 text-base">Baixe uma cópia em JSON dos dados da sua conta, simulados, tentativas e histórico de uso.</p>
             <a href="/api/account/export" className="brand-cta brand-secondary mt-4">Exportar meus dados</a>
           </section>
 
-          <form onSubmit={deleteAccount} className="brand-card space-y-4 !border-red-300 !shadow-none dark:!border-red-400">
+          <form id="excluir-conta" onSubmit={deleteAccount} className="brand-card space-y-4 !border-red-300 !shadow-none dark:!border-red-400">
             <div>
               <h2 className="text-xl font-extrabold text-red-800 dark:text-red-300">Excluir conta</h2>
               <p className="brand-muted mt-2 text-base">A exclusão é permanente. Assinaturas ativas precisam ser canceladas antes pelo suporte.</p>
@@ -114,6 +114,7 @@ export default function ProfilePage() {
           </form>
         </div>
       </div>
+    </div>
     </DashboardShell>
   )
 }

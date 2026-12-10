@@ -171,7 +171,7 @@ export default function DashboardClient({ simulados, stats }: DashboardClientPro
 
   return (
     <DashboardShell>
-      <div className="brand-study min-h-[75vh]">
+      <div className="brand-study work-dashboard min-h-[75vh]">
       <div className="mx-auto max-w-7xl p-4 pb-12 sm:p-6 lg:p-8">
         <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -247,7 +247,7 @@ export default function DashboardClient({ simulados, stats }: DashboardClientPro
               {[
                 { href: '/dashboard/hoje', label: 'Organizar meu dia', detail: 'Tarefas e revisões', icon: CalendarDays },
                 { href: '/dashboard/relatorios', label: 'Ver desempenho', detail: 'Evolução e pontos de atenção', icon: BarChart3 },
-                { href: '/dashboard/plano-estudos', label: 'Plano de estudos', detail: 'Sua agenda personalizada', icon: BookOpenCheck },
+                { href: '/dashboard/planos', label: 'Plano de estudos', detail: 'Sua agenda personalizada', icon: BookOpenCheck },
                 { href: '/dashboard/caderno-erros', label: 'Revisar meus erros', detail: 'Fixação e revisão espaçada', icon: NotebookPen },
               ].map(({ href, label, detail, icon: Icon }) => (
                 <Link key={href} href={href} className="group flex items-center gap-3 rounded-2xl border border-transparent p-3 transition hover:border-blue-100 hover:bg-blue-50 dark:hover:border-blue-900 dark:hover:bg-blue-950/30">

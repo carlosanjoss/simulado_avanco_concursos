@@ -29,7 +29,7 @@ const proFeatures = [
 export default function PricingPage() {
   const pricing = getPublicPricing()
 
-  return <div className="brand-page">
+  return <div className="brand-page pricing-page">
     <header className="brand-top">
       <div className="brand-wrap brand-header">
         <Link href="/" aria-label="Voltar para a página inicial"><BrandLogo /></Link>
@@ -42,7 +42,7 @@ export default function PricingPage() {
     </header>
 
     <main>
-      <section className="brand-wrap brand-section !pb-6" aria-labelledby="pricing-title">
+      <section className="brand-wrap brand-section pricing-intro !pb-6" aria-labelledby="pricing-title">
         <div className="max-w-3xl">
           <p className="brand-kicker">PLANOS PARA CONCURSOS</p>
           <h1 id="pricing-title" className="brand-section-title">Estude no seu ritmo.<br />Avance quando precisar.</h1>
@@ -55,7 +55,7 @@ export default function PricingPage() {
         </div>
       </section>
 
-      <section className="brand-wrap grid gap-5 pb-10 lg:grid-cols-2" aria-label="Compare os planos">
+      <section className="brand-wrap pricing-plans grid gap-5 pb-10 lg:grid-cols-2" aria-label="Compare os planos">
         <PlanCard
           name="Grátis"
           eyebrow="Para começar"

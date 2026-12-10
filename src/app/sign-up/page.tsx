@@ -1,11 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { PublicAccessFrame } from '@/components/shared/PublicAccessFrame'
 import Link from 'next/link'
 import { ResendVerificationButton } from '@/components/auth/ResendVerificationButton'
-import { BrandLogo } from '@/components/shared/BrandLogo'
 import { useRouter } from 'next/navigation'
-import { ThemeToggle } from '@/components/ThemeToggle'
 
 export default function SignUpPage() {
   const router = useRouter()
@@ -75,11 +74,10 @@ export default function SignUpPage() {
   }
 
   return (
-    <main className="brand-page relative flex items-center justify-center p-4">
-      <div className="absolute right-5 top-5"><ThemeToggle /></div>
+    <PublicAccessFrame variant="signup">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <Link href="/" className="inline-block mb-6"><BrandLogo /></Link>
+
           <h1 className="text-3xl font-extrabold tracking-tight">Criar sua conta</h1>
           <p className="text-slate-600 mt-2">Complete seu cadastro para começar a criar simulados.</p>
         </div>
@@ -137,6 +135,6 @@ export default function SignUpPage() {
           Já tem conta? <Link href="/sign-in" className="text-blue-700 font-semibold">Entrar</Link>
         </p>
       </div>
-    </main>
+    </PublicAccessFrame>
   )
 }
