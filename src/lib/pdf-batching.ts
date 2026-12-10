@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { chunkPdfText } from '@/lib/embeddings';
+import { chunkPdfText } from '@/lib/embedding-text';
 
 export const PDF_PAGE_BATCH_SIZE = 5;
 export const MAX_BATCH_TEXT_LENGTH = 500_000;

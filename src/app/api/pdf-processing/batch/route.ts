@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getAuthenticatedUser } from '@/lib/server-auth';
+import { embedTexts } from '@/lib/embeddings';
 import {
   getVectorDocument,
   getOcrDocumentSummary,
@@ -76,7 +77,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'As páginas do lote estão incompletas ou fora de ordem.' }, { status: 400 });
     }
 
-    const result = await processVectorBatch({ document, batchIndex, pages });
+    const result = await processVectorBatch({ document, batchIndex, pages, embedTexts });
     await storeOcrPageMetadata({ documentId, userId, pages: pages.flatMap((page) => page.ocr ? [{ pageNumber: page.pageNumber, text: page.text, ...page.ocr }] : []) });
     return NextResponse.json({ success: true, batchIndex, ...result });
   } catch (error) {

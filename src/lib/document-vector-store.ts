@@ -1,5 +1,5 @@
 import 'server-only';
-import { embedTexts, EMBEDDING_DIMENSIONS, EMBEDDING_MODEL } from '@/lib/embeddings';
+import { EMBEDDING_DIMENSIONS, EMBEDDING_MODEL } from '@/lib/embedding-text';
 import { mapWithConcurrency } from '@/lib/question-generation';
 import { getSupabaseAdmin } from '@/lib/supabase-admin';
 import {
@@ -203,6 +203,7 @@ export async function processVectorBatch(input: {
   document: VectorDocument;
   batchIndex: number;
   pages: PdfPageText[];
+  embedTexts: (texts: string[]) => Promise<number[][]>;
 }): Promise<{ chunks: number; alreadyProcessed: boolean }> {
   const supabase = await getSupabaseAdmin();
   const { data: existing, error: existingError } = await supabase
@@ -217,7 +218,7 @@ export async function processVectorBatch(input: {
   const chunks = buildPageChunks(input.pages);
   if (chunks.length > MAX_CHUNKS_PER_BATCH) throw new Error('BATCH_TOO_DENSE');
 
-  const embeddings = chunks.length ? await embedTexts(chunks.map((chunk) => chunk.text_content)) : [];
+  const embeddings = chunks.length ? await input.embedTexts(chunks.map((chunk) => chunk.text_content)) : [];
   if (embeddings.some((embedding) => embedding.length !== EMBEDDING_DIMENSIONS)) {
     throw new Error('INVALID_EMBEDDING_DIMENSIONS');
   }

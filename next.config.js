@@ -5,9 +5,9 @@ const nextConfig = {
   },
   serverExternalPackages: ['@huggingface/transformers', 'onnxruntime-node', 'pdfjs-dist', 'nodemailer'],
   // Transformers loads ONNX as an external package. Keep its native CPU
-  // runtime in the function trace, including routes that import it indirectly.
+  // runtime in the trace only for routes that generate embeddings.
   outputFileTracingIncludes: {
-    '/api/{account/**,admin/users/**,cron/cleanup,gerador,materials,materials/**,pdf-processing/**,providers}': [
+    '/api/{gerador,pdf-processing/batch}': [
       './node_modules/onnxruntime-node/package.json',
       './node_modules/onnxruntime-node/dist/**',
       './node_modules/onnxruntime-node/bin/napi-v6/linux/x64/**',
