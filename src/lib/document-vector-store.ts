@@ -342,6 +342,7 @@ export async function markVectorMaterialUsed(documentId: string, userId: string)
 
 export async function getDocumentQuestionContexts(
   document: VectorDocument,
+  embedTexts: (texts: string[]) => Promise<number[][]>,
   focus?: string,
   questionCount = 30,
 ): Promise<Map<number, RetrievedQuestionContext>> {

@@ -250,7 +250,7 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
       for (let documentIndex = 0; documentIndex < vectorDocuments.length; documentIndex += 1) {
         const document = vectorDocuments[documentIndex]
         const allocatedCount = allocations[documentIndex]
-        const localContexts = await getDocumentQuestionContexts(document, focusTopics, allocatedCount)
+        const localContexts = await getDocumentQuestionContexts(document, embedTexts, focusTopics, allocatedCount)
         for (let localId = 1; localId <= allocatedCount; localId += 1) {
           const context = localContexts.get(localId)
           if (context) questionContexts.set(globalQuestionId, context)
