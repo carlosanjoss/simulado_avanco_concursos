@@ -35,6 +35,7 @@ export default function NovoSimuladoPage() {
   const [questionCount, setQuestionCount] = useState(20);
   const [difficulty, setDifficulty] = useState<'Fácil' | 'Médio' | 'Avançado' | 'Misto'>('Misto');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [generationError, setGenerationError] = useState<string | null>(null);
   const [generationProgress, setGenerationProgress] = useState<GenerationProgress | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
   const [unlimited, setUnlimited] = useState(false);
@@ -127,6 +128,7 @@ export default function NovoSimuladoPage() {
     if (!pdfFile && !selectedMaterials.length) return toast.error('Selecione ao menos um material ou envie um PDF antes de continuar.');
     if (remaining === 0) return toast.error('Você atingiu seu limite de gerações deste mês.');
 
+    setGenerationError(null);
     setIsGenerating(true);
     setGenerationProgress(null);
     setPdfProgress(null);
@@ -181,7 +183,7 @@ export default function NovoSimuladoPage() {
       toast.success('Simulado criado com sucesso!');
       router.push(`/dashboard/simulado/${data.quizId}`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Erro ao gerar simulado.');
+      setGenerationError(error instanceof Error ? error.message : 'Erro ao gerar simulado.');
       setIsGenerating(false);
     } finally {
       setPdfProgress(null);
@@ -249,6 +251,7 @@ export default function NovoSimuladoPage() {
           </Step>
 
           <div className="px-4 py-5 sm:px-6 sm:py-6 bg-[var(--av-soft)] border-t border-[var(--av-line)]">
+            {generationError && <p role="alert" className="mb-4 rounded-xl border border-red-300 bg-red-50 p-4 text-sm font-semibold text-red-900">{generationError}</p>}
             {isGenerating ? <div className="rounded-xl border border-[var(--av-line)] bg-[var(--av-surface)] p-4 sm:p-5">
               <p role="status" className="flex items-center gap-2 font-semibold"><Loader2 className="h-4 w-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />{generationMessage}</p>
               <progress aria-label={pdfProgress?.totalPages ? 'Páginas processadas' : 'Questões geradas'} value={generationTotal ? generationCompleted : undefined} max={generationTotal || 1} className="mt-3 h-2 w-full accent-blue-800" />

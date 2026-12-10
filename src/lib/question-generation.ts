@@ -240,6 +240,7 @@ export function pickQuestionRepairGrounding(
   pageWindow: { from: number; to: number },
   questionId: number,
   attempt: number,
+  diversify = false,
 ) {
   const suitable = sources.filter((source) => source.excerpt.trim().length >= 70);
   const primary = suitable.filter((source) => source.pageNumber >= pageWindow.from && source.pageNumber <= pageWindow.to);
@@ -247,8 +248,23 @@ export function pickQuestionRepairGrounding(
   const initial = primary.length ? primary : alternative;
   const offset = (questionId - 1) % Math.max(1, initial.length);
   const ordered = [...initial.slice(offset), ...initial.slice(0, offset), ...(primary.length ? alternative : [])];
+  const pageFirst: QuestionSource[] = [];
+  const remaining: QuestionSource[] = [];
+  const seenPages = new Set<number>();
+  const seenExcerpts = new Set<string>();
+  for (const source of ordered) {
+    if (diversify) {
+      const excerpt = source.excerpt.trim();
+      if (seenExcerpts.has(excerpt)) continue;
+      seenExcerpts.add(excerpt);
+    }
+    if (diversify && seenPages.has(source.pageNumber)) remaining.push(source);
+    else pageFirst.push(source);
+    seenPages.add(source.pageNumber);
+  }
+  const repairs = [...pageFirst, ...remaining];
   return {
-    anchor: ordered.length ? ordered[(attempt - 1) % ordered.length] : undefined,
+    anchor: repairs.length ? repairs[(attempt - 1) % repairs.length] : undefined,
     angle: REPAIR_ANGLES[(questionId - 1 + (attempt - 1) * 3) % REPAIR_ANGLES.length],
   };
 }
@@ -266,6 +282,7 @@ interface QuestionGenerationPlan {
     attempt: number;
     accepted: Question[];
     rejected: string[];
+    duplicateDetected: boolean;
   }) => Promise<Question[]>;
   onDuplicate?: (id: number) => void;
   onProgress?: (progress: {
@@ -282,6 +299,7 @@ export async function generateQuestionSet(options: QuestionGenerationPlan) {
   const ids = Array.from({ length: options.count }, (_, index) => index + 1);
   const accepted = new Map<number, Question>();
   const errors = new Map<number, string>();
+  const duplicateIds = new Set<number>();
   const rejections = new Map<number, string[]>();
   const pending = () => ids.filter((id) => !accepted.has(id));
 
@@ -295,6 +313,7 @@ export async function generateQuestionSet(options: QuestionGenerationPlan) {
         attempt,
         accepted: [...accepted.values()],
         rejected: rejections.get(startId) ?? [],
+        duplicateDetected: duplicateIds.has(startId),
       });
       for (const candidate of questions.sort((a, b) => a.id - b.id)) {
         if (!requestedIds.includes(candidate.id) || accepted.has(candidate.id)) continue;
@@ -305,6 +324,7 @@ export async function generateQuestionSet(options: QuestionGenerationPlan) {
           errors.set(question.id, error);
         } else if ([...accepted.values()].some((prior) => contentHash(prior.enunciado) === hash || semanticallyRepeatsQuestion(prior, question))) {
           errors.set(question.id, 'questão repetida');
+          duplicateIds.add(question.id);
           options.onDuplicate?.(question.id);
         } else {
           accepted.set(question.id, question);

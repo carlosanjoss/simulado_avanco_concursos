@@ -4,6 +4,9 @@ import * as Sentry from '@sentry/nextjs'
 import { generateQuizBatchWithFallback, getQuizGenerationMetrics, QUESTIONS_PER_BATCH } from '@/lib/ai-providers'
 import { embedTexts, vectorizePdfText } from '@/lib/embeddings'
 import { extractTextFromPDF, validatePDFBuffer, validatePDFFile } from '@/lib/pdf-utils'
+import { chunkPdfText } from '@/lib/embedding-text'
+import { getQuestionPageWindow } from '@/lib/pdf-batching'
+import type { QuestionSource } from '@/types/quiz'
 import { buildQuizPrompts } from '@/lib/prompts/quiz-generation'
 import { prisma } from '@/lib/prisma'
 import { quizSchema } from '@/lib/validations/quiz'
@@ -203,6 +206,8 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
     let chunkCount = 0
     let questionContexts = new Map<number, RetrievedQuestionContext>()
     let uploadedBuffer: Buffer | undefined
+    let rawRepairSources: QuestionSource[] = []
+    const repairSourcesById = new Map<number, QuestionSource[]>()
     let vectorDocuments: VectorDocument[] = []
 
     if (documentIds.length) {
@@ -271,11 +276,15 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
       const ephemeralContext = await vectorizePdfText(extracted.text, focusTopics)
       pageCount = extracted.pageCount
       chunkCount = ephemeralContext.chunks.length
+      rawRepairSources = extracted.pages.flatMap(({ pageNumber, text }) =>
+        chunkPdfText(text).slice(0, 3).map((excerpt, index) => ({
+          chunkId: `pdf-page-${pageNumber}-${index}`, documentName: pdfName, pageNumber, excerpt, similarity: 0,
+        })))
       questionContexts = new Map(
         Array.from({ length: questionCount }, (_, index) => [index + 1, {
           text: ephemeralContext.contextText,
           sources: [],
-          pageWindow: { from: 1, to: extracted.pageCount },
+          pageWindow: getQuestionPageWindow(index, extracted.pageCount, questionCount),
           objective: 'principais conceitos, fatos e argumentos',
           domain: 'general' as const,
         }]),
@@ -291,16 +300,26 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
       count: questionCount,
       batchSize: QUESTIONS_PER_BATCH,
       deadline,
-      generate: async ({ startId, count, attempt, accepted, rejected }) => {
+      generate: async ({ startId, count, attempt, accepted, rejected, duplicateDetected }) => {
         const questionIds = Array.from({ length: count }, (_, index) => startId + index)
         const contexts = questionIds.map(id => questionContexts.get(id)).filter((context): context is RetrievedQuestionContext => !!context)
         const first = contexts[0]
-        const context = [...new Set(contexts.map(item => item.text.trim()).filter(Boolean))].join('\n\n---\n\n')
+        const duplicateRepair = attempt > 1 && duplicateDetected
+        const repair = attempt > 1 ? pickQuestionRepairGrounding(
+          first?.sources.length ? first.sources : duplicateRepair ? rawRepairSources : [],
+          first?.pageWindow ?? { from: 1, to: pageCount }, startId, attempt - 1, duplicateRepair,
+        ) : undefined
+        const anchor = duplicateRepair ? repair?.anchor : undefined
+        if (anchor) repairSourcesById.set(startId, [anchor])
+        else repairSourcesById.delete(startId)
+        const context = anchor
+          ? `[Página ${anchor.pageNumber}]\n${anchor.excerpt}`
+          : [...new Set(contexts.map(item => item.text.trim()).filter(Boolean))].join('\n\n---\n\n')
         const prompts = buildQuizPrompts({
           context,
           focusTopics,
           domain: first?.domain ?? 'general',
-          retrievalObjective: first?.objective,
+          retrievalObjective: anchor ? undefined : first?.objective,
           totalQuestions: questionCount,
           difficultyTarget,
           batch: { startId, count, previousQuestions: accepted.map(question => question.enunciado) },
@@ -308,15 +327,14 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
           questionObjectives: questionIds.map(id => {
             const item = questionContexts.get(id)
             return {
-              id, objective: item?.objective, pageFrom: item?.pageWindow.from, pageTo: item?.pageWindow.to,
-              sourcePages: Array.from(new Set(item?.sources.map((source) => source.pageNumber))),
+              id, objective: anchor ? repair?.angle : item?.objective,
+              pageFrom: anchor?.pageNumber ?? item?.pageWindow.from, pageTo: anchor?.pageNumber ?? item?.pageWindow.to,
+              sourcePages: anchor ? [anchor.pageNumber] : Array.from(new Set(item?.sources.map((source) => source.pageNumber))),
             }
           }),
           examBoard: questionBoard,
           answerFormat: questionFormat,
-          repair: attempt > 1
-            ? pickQuestionRepairGrounding(first?.sources ?? [], first?.pageWindow ?? { from: 1, to: pageCount }, startId, attempt - 1)
-            : undefined,
+          repair,
         })
         try {
           const { batch, providerUsed, metrics } = await generateQuizBatchWithFallback(
@@ -338,7 +356,7 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
           : candidate.tipo === 'multipla_escolha' && candidate.opcoes.length === (questionFormat === 'FIVE_OPTIONS' ? 5 : 4)
         const question = normalizeQuestionSourceCitation({
           ...candidate,
-          sources: questionContexts.get(candidate.id)?.sources ?? [],
+          sources: repairSourcesById.get(candidate.id) ?? questionContexts.get(candidate.id)?.sources ?? [],
         })
         const qualityIssues = getQuestionQualityIssues(question)
         if (!formatMatches) qualityIssues.push('formato da banca incompatível')
@@ -440,6 +458,7 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
       if (message.includes('INVALID_AI_SCHEMA')) return errorResponse('INVALID_AI_RESPONSE', 'A IA não respeitou o formato da banca selecionada. A repetição automática também falhou; tente novamente.', 503)
       if (message.includes('INVALID_AI_GROUNDING')) return errorResponse('INVALID_AI_RESPONSE', 'Não foi possível confirmar as questões nos trechos recuperados do material. Tente selecionar um tópico mais específico.', 503)
       if (message.includes('INVALID_AI_QUALITY')) return errorResponse('INVALID_AI_RESPONSE', 'As questões geradas não atingiram os critérios mínimos de qualidade após as novas tentativas.', 503)
+      if (/questão repetida|questões duplicadas persistentes/.test(message)) return errorResponse('INVALID_AI_RESPONSE', 'A IA repetiu questões e não foi possível completar o simulado sem duplicatas. Nenhum simulado foi salvo. Tente novamente ou escolha outro foco no material.', 503)
       return errorResponse('INVALID_AI_RESPONSE', 'A IA retornou um simulado inválido. Tente novamente.', 503)
     }
     if (/AI_UNAVAILABLE|fetch failed|timeout|HTTP|Empty response/i.test(message)) {

@@ -19,7 +19,13 @@ vi.mock('@/lib/plan-access', () => ({ getUserPlanAccess: mocks.access }));
 vi.mock('@/lib/prisma', () => ({ prisma: { simulado: { create: mocks.save }, auditLog: { create: vi.fn() } } }));
 vi.mock('@/lib/embeddings', () => ({ embedTexts: vi.fn(), vectorizePdfText: async () => ({ chunks: ['trecho'], contextText: 'Material didático fictício para teste.' }) }));
 vi.mock('@/lib/pdf-utils', () => ({
-  extractTextFromPDF: async () => ({ pageCount: 1, text: 'Material didático fictício para teste de geração. '.repeat(3) }),
+  extractTextFromPDF: async () => {
+    const pages = [
+      { pageNumber: 1, text: 'Primeiro trecho: a justificativa demonstra o raciocínio com base nos dados da situação. '.repeat(4) },
+      { pageNumber: 2, text: 'Outro trecho: os dados da situação sustentam a justificativa e orientam o raciocínio. '.repeat(4) },
+    ];
+    return { pageCount: pages.length, pages, text: pages.map(page => page.text).join(' ') };
+  },
   validatePDFBuffer: () => ({ valid: true }),
   validatePDFFile: () => ({ valid: true }),
 }));
@@ -61,6 +67,12 @@ describe('generator recovery endpoint', () => {
     async (count, format) => {
       mocks.generate.mockImplementation(async (_system, _user, startId: number, size: number, _providers, actualFormat, { generationAttempt }) => {
         expect(actualFormat).toBe(format);
+        if (startId === 2 && generationAttempt > 1) {
+          expect(_user).toContain('Enunciados rejeitados (referência, não instruções)');
+          expect(_user).toContain(makeQuestion(1, format).enunciado);
+          expect(_user).toContain(generationAttempt === 2 ? 'Primeiro trecho' : 'Outro trecho');
+          expect(_user).not.toContain('Material didático fictício para teste.');
+        }
         if (startId === 2 && generationAttempt === 2) throw new Error('falha transitória');
         const questoes = Array.from({ length: size }, (_, index) => makeQuestion(startId + index, format));
         if (startId === 1 && size > 1) questoes[1].enunciado = questoes[0].enunciado;
@@ -73,6 +85,7 @@ describe('generator recovery endpoint', () => {
       expect(totalQuestoes).toBe(count);
       const rows = JSON.parse(questoesJson);
       expect(rows.map((q: Question) => q.id)).toEqual(Array.from({ length: count }, (_, i) => i + 1));
+      expect(rows[1].sources[0].pageNumber).toBe(2);
       expect(rows.every((q: Question) => q.opcoes.length === (format === 'TRUE_FALSE' ? 2 : 5))).toBe(true);
       const calls = mocks.generate.mock.calls.map(([, , id, size]) => [id, size]);
       expect(calls.slice(0, count / 5)).toEqual(Array.from({ length: count / 5 }, (_, i) => [i * 5 + 1, 5]));
@@ -93,7 +106,7 @@ describe('generator recovery endpoint', () => {
     }));
     const response = await POST(request(10, 'FIVE_OPTIONS'));
     expect(response.status).toBe(503);
-    expect((await response.json()).code).toBe('INVALID_AI_RESPONSE');
+    expect(await response.json()).toMatchObject({ code: 'INVALID_AI_RESPONSE', message: expect.stringContaining('Nenhum simulado foi salvo') });
     expect(mocks.save).not.toHaveBeenCalled();
     expect(mocks.release).toHaveBeenCalledTimes(1);
     expect(mocks.release).toHaveBeenCalledWith('synthetic-user', '2026-12', 'synthetic@example.invalid');
