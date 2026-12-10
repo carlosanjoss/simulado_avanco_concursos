@@ -52,7 +52,7 @@
 .brand-microcopy{margin-top:12px;color:var(--av-muted);font-size:.97rem}
 .brand-preview{min-width:0;background:transparent;padding:0}
 .brand-sheet-wrap{min-width:0}
-.brand-sheet{background:var(--av-surface);border:1px solid var(--av-line);border-radius:var(--av-radius-panel);overflow:hidden}
+.brand-sheet{background:var(--av-surface);color:var(--av-ink);border:1px solid var(--av-line);border-radius:var(--av-radius-panel);overflow:hidden}
 .brand-sheet-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 20px;border-bottom:1px solid var(--av-line);font-size:.98rem;font-weight:700}
 .brand-sheet-top span{color:var(--av-muted);font-size:.73rem;letter-spacing:.09em}
 .brand-sheet-body{padding:19px 24px 24px}
