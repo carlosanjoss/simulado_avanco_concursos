@@ -59,7 +59,7 @@ export interface AIProvider {
   generate(
     systemPrompt: string,
     userPrompt: string,
-    request?: { startId: number; count?: number; attempt: number; answerFormat?: 'FOUR_OPTIONS' | 'FIVE_OPTIONS' | 'TRUE_FALSE' },
+    request?: { startId: number; count?: number; attempt: number; generationAttempt?: number; timeoutMs?: number; answerFormat?: 'FOUR_OPTIONS' | 'FIVE_OPTIONS' | 'TRUE_FALSE' },
   ): Promise<string | AIProviderResponse>;
 }
 

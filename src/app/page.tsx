@@ -10,6 +10,7 @@ import { useAuth } from '@/components/providers'
 import { SignInForm } from '@/components/auth/SignInForm'
 import { ThemeToggle } from '@/components/ThemeToggle'
 
+
 const benefits = [
   { icon: Sparkles, title: 'Rápido e prático', text: 'Gere um simulado completo em poucos minutos.' },
   { icon: Target, title: 'Foco personalizado', text: 'Escolha os tópicos que realmente deseja estudar.' },
@@ -29,7 +30,7 @@ const proFeatures = [
 
 const faq = [
   ['Meu PDF fica armazenado?', 'O arquivo PDF original não é armazenado. O texto processado e os vetores ficam na sua biblioteca para reutilização até você arquivar ou excluir o material.'],
-  ['Como funciona o acesso?', 'Durante o beta, o acesso pode ser liberado por convite. Quando o cadastro público estiver ativo, você também poderá criar sua conta diretamente.'],
+  ['Como funciona o acesso?', 'Crie sua conta gratuitamente pelo site e confirme seu e-mail para começar.'],
   ['Quantas questões são geradas?', 'No plano Grátis, você escolhe 10 ou 20 questões. No Pro, também pode gerar 30, 40 ou 50 questões por simulado.'],
   ['Posso escolher os assuntos?', 'Sim. O campo de tópicos de foco permite priorizar conteúdos presentes no PDF.'],
   ['Quais PDFs são aceitos?', 'Arquivos PDF com texto extraível, até 20 MB e no máximo 400 páginas.'],
@@ -86,18 +87,18 @@ export default function LandingPage() {
           <div className="max-w-7xl mx-auto px-5 py-16 lg:py-24 grid lg:grid-cols-[1fr_1.15fr] items-center gap-8 min-h-[650px] relative">
             <div className="relative z-10">
               <span className="inline-flex items-center gap-2 bg-blue-50 text-blue-900 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider"><Sparkles className="w-4 h-4" /> IA a favor da sua aprovação</span>
-              <h1 className="text-5xl md:text-6xl lg:text-[68px] leading-[1.02] font-black tracking-tight mt-7">Transforme seus PDFs em <span className="text-blue-700 relative">simulados<span className="absolute h-1.5 bg-[#ffc400] left-0 right-0 -bottom-1 -rotate-1 rounded-full" /></span> inteligentes</h1>
+              <h1 className="text-5xl md:text-6xl lg:text-[68px] leading-[1.02] font-black tracking-tight mt-7">Transforme seus PDFs em <span className="text-blue-700 dark:text-[#93c5fd] relative">simulados<span className="absolute h-1.5 bg-[#ffc400] left-0 right-0 -bottom-1 -rotate-1 rounded-full" /></span> inteligentes</h1>
               <p className="text-lg text-slate-600 max-w-xl mt-7 leading-relaxed">Envie seus materiais de estudo e receba questões personalizadas com inteligência artificial. Estude de forma prática, objetiva e focada no que realmente importa.</p>
               <div className="mt-9 flex flex-wrap gap-4">
                 {user ? (
                   <Link href="/dashboard/novo" className="bg-blue-700 hover:bg-blue-800 text-white px-7 py-4 rounded-xl font-bold flex items-center gap-3 shadow-xl shadow-blue-200">Criar novo simulado <ArrowRight className="w-5 h-5" /></Link>
                 ) : (
-                  <button type="button" onClick={() => setLoginOpen(true)} className="bg-blue-700 hover:bg-blue-800 text-white px-7 py-4 rounded-xl font-bold flex items-center gap-3 shadow-xl shadow-blue-200">Entrar <ArrowRight className="w-5 h-5" /></button>
+                  <Link href="/sign-up" className="bg-blue-700 hover:bg-blue-800 text-white px-7 py-4 rounded-xl font-bold flex items-center gap-3 shadow-xl shadow-blue-200">Criar conta grátis <ArrowRight className="w-5 h-5" /></Link>
                 )}
                 {user ? (
                   <Link href="/dashboard/novo" className="px-7 py-4 rounded-xl border border-blue-700 bg-white text-blue-700 font-bold hover:bg-blue-50">Novo simulado</Link>
                 ) : (
-                  <Link href="#planos" className="px-7 py-4 rounded-xl border border-slate-300 font-bold hover:bg-slate-50">Conhecer o Pro</Link>
+                  <Link href="/exemplo" className="px-7 py-4 rounded-xl border border-slate-300 font-bold hover:bg-slate-50 dark:hover:bg-slate-800">Ver simulado de exemplo</Link>
                 )}
               </div>
               <p className="mt-4 text-sm font-semibold text-slate-500">Comece grátis com 2 gerações por mês e até 20 questões por simulado.</p>

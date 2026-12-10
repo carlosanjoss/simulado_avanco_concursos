@@ -9,8 +9,6 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 export default function SignUpPage() {
   const router = useRouter()
   const [token, setToken] = useState('')
-  const [tokenLoaded, setTokenLoaded] = useState(false)
-  const [bootstrapToken, setBootstrapToken] = useState('')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -20,15 +18,11 @@ export default function SignUpPage() {
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [verificationPending, setVerificationPending] = useState(false)
   const [verificationEmailSent, setVerificationEmailSent] = useState(true)
-  const publicSignupEnabled = process.env.NEXT_PUBLIC_PUBLIC_SIGNUP_ENABLED === 'true'
 
   // Lê o token direto da URL (sem useSearchParams) para a página renderizar completa no primeiro paint
   useEffect(() => {
     const fromUrl = new URLSearchParams(window.location.search).get('token') || ''
-    const bootstrap = new URLSearchParams(window.location.search).get('bootstrap') || ''
     setToken(fromUrl)
-    setBootstrapToken(bootstrap)
-    setTokenLoaded(true)
   }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -39,6 +33,10 @@ export default function SignUpPage() {
       setError('A senha deve ter pelo menos 8 caracteres.')
       return
     }
+    if (new TextEncoder().encode(password).length > 72) {
+      setError('A senha deve ter no máximo 72 bytes. Acentos e emojis podem ocupar mais de um byte.')
+      return
+    }
     if (password !== confirm) {
       setError('As senhas não coincidem.')
       return
@@ -47,10 +45,11 @@ export default function SignUpPage() {
     setLoading(true)
 
     try {
+      const query = new URLSearchParams(window.location.search)
       const res = await fetch('/api/auth/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, name, token, bootstrapToken, termsAccepted }),
+        body: JSON.stringify({ email, password, name, token: query.get('token') || undefined, bootstrapToken: query.get('bootstrap') || undefined, termsAccepted }),
       })
 
       const data = await res.json()
@@ -81,17 +80,11 @@ export default function SignUpPage() {
         <div className="text-center mb-8">
           <Link href="/" className="inline-block mb-6"><BrandLogo /></Link>
           <h1 className="text-3xl font-black text-[#06183d]">Criar sua conta</h1>
-          <p className="text-slate-600 mt-2">Complete seu cadastro para começar a criar simulados</p>
+          <p className="text-slate-600 mt-2">Complete seu cadastro para começar a criar simulados.</p>
         </div>
 
         {verificationPending ? <div className={`bg-white border rounded-2xl p-8 shadow-sm text-center ${verificationEmailSent ? 'border-emerald-200' : 'border-amber-200'}`}><h2 className={`text-xl font-black ${verificationEmailSent ? 'text-emerald-800' : 'text-amber-900'}`}>{verificationEmailSent ? 'Confira seu e-mail' : 'Conta criada, mas o e-mail não foi enviado'}</h2><p className="mt-3 text-sm text-slate-600">{verificationEmailSent ? <>Enviamos um link de confirmação para <strong>{email}</strong>. Depois de confirmar, você poderá entrar.</> : <>Sua conta foi criada. Na tela de login, use “Reenviar confirmação” para tentar novamente ou fale com o suporte.</>}</p><Link href="/sign-in" className="mt-6 inline-flex rounded-xl bg-blue-700 px-5 py-3 font-bold text-white">Ir para o login</Link></div> : <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm space-y-5">
-          {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">{error}</div>}
-          {tokenLoaded && !token && !bootstrapToken && !publicSignupEnabled && (
-            <div className="bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-xl text-sm">
-              Este link não contém um convite válido. Solicite um novo convite ao administrador.
-            </div>
-          )}
-
+          {error && <div role="alert" className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">{error}</div>}
           <div>
             <label htmlFor="name" className="block text-sm font-semibold text-slate-700 mb-1.5">Nome</label>
             <input id="name" type="text" value={name} onChange={(e) => setName(e.target.value)} className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" required autoComplete="name" />
@@ -104,18 +97,18 @@ export default function SignUpPage() {
 
           <div>
             <label htmlFor="password" className="block text-sm font-semibold text-slate-700 mb-1.5">Senha</label>
-            <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" required minLength={8} autoComplete="new-password" />
+            <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" required minLength={8} maxLength={72} autoComplete="new-password" />
           </div>
 
           <div>
             <label htmlFor="confirm" className="block text-sm font-semibold text-slate-700 mb-1.5">Confirmar senha</label>
-            <input id="confirm" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" required autoComplete="new-password" />
+            <input id="confirm" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" required maxLength={72} autoComplete="new-password" />
           </div>
 
           <label className="flex items-start gap-3 text-sm text-slate-600"><input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} required className="mt-1" /><span>Li e aceito os <Link href="/termos" target="_blank" className="font-bold text-blue-700">Termos de Uso</Link> e a <Link href="/privacidade" target="_blank" className="font-bold text-blue-700">Política de Privacidade</Link>.</span></label>
 
-          <button type="submit" disabled={loading || !termsAccepted || (!publicSignupEnabled && !token && !bootstrapToken)} className="w-full bg-blue-700 hover:bg-blue-800 text-white px-4 py-3.5 rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
-            {loading ? 'Criando conta...' : token || bootstrapToken ? 'Criar conta e entrar' : 'Criar conta'}
+          <button type="submit" disabled={loading || !termsAccepted} className="w-full bg-blue-700 hover:bg-blue-800 text-white px-4 py-3.5 rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+            {loading ? 'Criando conta...' : 'Criar conta'}
           </button>
         </form>}
 

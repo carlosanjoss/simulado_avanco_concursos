@@ -97,6 +97,18 @@ describe('AI provider request', () => {
     expect(secondBody.messages[1].content).toContain('CORREÇÃO DE TAMANHO');
   });
 
+  it('propagates the remaining time into the provider call and does not start after the deadline', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(10_000)
+    const generate = vi.fn().mockResolvedValue(JSON.stringify(validBatch))
+    const providers = [{ name: 'mock', isAvailable: () => true, generate }]
+    await generateQuizBatchWithFallback('system', 'user', 7, 1, providers, 'FOUR_OPTIONS', { deadline: 11_234, generationAttempt: 3 })
+    expect(generate.mock.calls[0][2]).toMatchObject({ timeoutMs: 1_234, generationAttempt: 3 })
+    now.mockReturnValue(11_234)
+    await expect(generateQuizBatchWithFallback('system', 'user', 7, 1, providers, 'FOUR_OPTIONS', { deadline: 11_234, generationAttempt: 4 }))
+      .rejects.toThrow('GENERATION_DEADLINE_EXCEEDED')
+    expect(generate).toHaveBeenCalledTimes(1)
+  });
+
   it('accepts text content returned as content parts', async () => {
     process.env.OPENROUTER_API_KEY = 'test-key';
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({

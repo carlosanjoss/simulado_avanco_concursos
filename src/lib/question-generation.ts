@@ -3,9 +3,8 @@ import { createHash } from 'node:crypto';
 
 export const QUESTION_GENERATION_CONCURRENCY = 4;
 export const QUESTION_GENERATION_ATTEMPTS = 3;
-// Uma única correção paga é permitida se a prevenção local ainda deixar passar
-// uma duplicata. Evita ciclos de regeneração que aumentam o custo sem garantia.
-export const DUPLICATE_REPAIR_ATTEMPTS = 1;
+export const QUESTION_GENERATION_BUDGET_MS = 255_000;
+export const QUESTION_PROVIDER_ATTEMPT_MS = 40_000;
 
 export const DUPLICATE_BIGRAM_THRESHOLD = 0.72;
 export const DUPLICATE_CONTAINMENT_THRESHOLD = 0.82;
@@ -78,6 +77,14 @@ export function buildQuestionFingerprint(text: string, maxTerms = 10): string {
   return Array.from(new Set(normalizedTokens(text))).slice(0, maxTerms).join(' ');
 }
 
+function semanticallyRepeatsQuestion(first: Question, second: Question): boolean {
+  const bigramSimilarity = diceBigramSimilarity(first.enunciado, second.enunciado);
+  const containment = containmentSimilarity(first.enunciado, second.enunciado);
+  return bigramSimilarity >= DUPLICATE_BIGRAM_THRESHOLD
+    || containment >= DUPLICATE_CONTAINMENT_THRESHOLD
+    || (containment >= 0.6 && optionsOverlapSimilarity(first.opcoes, second.opcoes) >= DUPLICATE_OPTIONS_THRESHOLD);
+}
+
 export function findDuplicateQuestionIds(questions: Question[]): number[] {
   const duplicates = new Set<number>();
   const ordered = [...questions].sort((a, b) => a.id - b.id);
@@ -98,12 +105,7 @@ export function findDuplicateQuestionIds(questions: Question[]): number[] {
     if (duplicates.has(ordered[current].id)) continue;
     for (let previous = 0; previous < current; previous += 1) {
       if (duplicates.has(ordered[previous].id)) continue;
-      const bigramSimilarity = diceBigramSimilarity(ordered[current].enunciado, ordered[previous].enunciado);
-      const containment = containmentSimilarity(ordered[current].enunciado, ordered[previous].enunciado);
-      const optionsOverlap = optionsOverlapSimilarity(ordered[current].opcoes, ordered[previous].opcoes);
-      if (bigramSimilarity >= DUPLICATE_BIGRAM_THRESHOLD
-        || containment >= DUPLICATE_CONTAINMENT_THRESHOLD
-        || (containment >= 0.6 && optionsOverlap >= DUPLICATE_OPTIONS_THRESHOLD)) {
+      if (semanticallyRepeatsQuestion(ordered[current], ordered[previous])) {
         duplicates.add(ordered[current].id);
         break;
       }
@@ -200,4 +202,130 @@ export async function mapWithConcurrency<T>(
       }
     }),
   );
+}
+
+
+const REPAIR_ANGLES = [
+  'aplicar a conclusão do trecho a uma situação concreta',
+  'comparar dois métodos ou soluções',
+  'interpretar um dado ou resultado específico',
+  'explicar uma condição ou limitação',
+  'identificar uma consequência prática',
+  'justificar uma escolha metodológica',
+  'avaliar uma evidência ou argumento',
+  'relacionar dois conceitos distintos',
+];
+
+export function pickQuestionRepairGrounding(
+  sources: NonNullable<Question['sources']>,
+  pageWindow: { from: number; to: number },
+  questionId: number,
+  attempt: number,
+) {
+  const suitable = sources.filter((source) => source.excerpt.trim().length >= 70);
+  const primary = suitable.filter((source) => source.pageNumber >= pageWindow.from && source.pageNumber <= pageWindow.to);
+  const alternative = suitable.filter((source) => !primary.includes(source));
+  const initial = primary.length ? primary : alternative;
+  const offset = (questionId - 1) % Math.max(1, initial.length);
+  const ordered = [...initial.slice(offset), ...initial.slice(0, offset), ...(primary.length ? alternative : [])];
+  return {
+    anchor: ordered.length ? ordered[(attempt - 1) % ordered.length] : undefined,
+    angle: REPAIR_ANGLES[(questionId - 1 + (attempt - 1) * 3) % REPAIR_ANGLES.length],
+  };
+}
+
+interface QuestionGenerationPlan {
+  count: number;
+  batchSize: number;
+  deadline: number;
+  maxRepairAttempts?: number;
+  now?: () => number;
+  validate: (question: Question) => { question: Question; error?: string };
+  generate: (request: {
+    startId: number;
+    count: number;
+    attempt: number;
+    accepted: Question[];
+    rejected: string[];
+  }) => Promise<Question[]>;
+  onDuplicate?: (id: number) => void;
+  onProgress?: (progress: {
+    phase: 'generating' | 'deduplicating';
+    completed: number;
+    failed: number;
+    attempt: number;
+  }) => void | Promise<void>;
+}
+
+/** Only the first pass uses multi-question calls. Subsequent passes target missing IDs. */
+export async function generateQuestionSet(options: QuestionGenerationPlan) {
+  const now = options.now ?? Date.now;
+  const ids = Array.from({ length: options.count }, (_, index) => index + 1);
+  const accepted = new Map<number, Question>();
+  const errors = new Map<number, string>();
+  const rejections = new Map<number, string[]>();
+  const pending = () => ids.filter((id) => !accepted.has(id));
+
+  async function request(startId: number, count: number, attempt: number) {
+    if (now() >= options.deadline) return;
+    const requestedIds = Array.from({ length: count }, (_, index) => index + startId);
+    try {
+      const questions = await options.generate({
+        startId,
+        count,
+        attempt,
+        accepted: [...accepted.values()],
+        rejected: rejections.get(startId) ?? [],
+      });
+      for (const candidate of questions.sort((a, b) => a.id - b.id)) {
+        if (!requestedIds.includes(candidate.id) || accepted.has(candidate.id)) continue;
+        const { question, error } = options.validate(candidate);
+        // Prefer already accepted questions regardless of ID ordering.
+        const hash = contentHash(question.enunciado);
+        if (error) {
+          errors.set(question.id, error);
+        } else if ([...accepted.values()].some((prior) => contentHash(prior.enunciado) === hash || semanticallyRepeatsQuestion(prior, question))) {
+          errors.set(question.id, 'questão repetida');
+          options.onDuplicate?.(question.id);
+        } else {
+          accepted.set(question.id, question);
+          errors.delete(question.id);
+          continue;
+        }
+        rejections.set(question.id, [...new Set([...(rejections.get(question.id) ?? []), question.enunciado])]);
+      }
+      for (const id of requestedIds) {
+        if (!accepted.has(id) && !errors.has(id)) errors.set(id, 'resposta sem a questão solicitada');
+      }
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'Erro desconhecido';
+      for (const id of requestedIds) if (!accepted.has(id)) errors.set(id, reason);
+    }
+  }
+
+  for (let index = 0; index < ids.length && now() < options.deadline; index += options.batchSize) {
+    const chunk = ids.slice(index, index + options.batchSize);
+    await request(chunk[0], chunk.length, 1);
+    await options.onProgress?.({ phase: 'generating', completed: accepted.size, failed: errors.size, attempt: 1 });
+  }
+
+  for (let repair = 1; repair <= (options.maxRepairAttempts ?? QUESTION_GENERATION_ATTEMPTS) && now() < options.deadline; repair++) {
+    const missing = pending();
+    if (!missing.length) break;
+    const attempt = repair + 1;
+    await options.onProgress?.({ phase: 'deduplicating', completed: accepted.size, failed: missing.length, attempt });
+    await mapWithConcurrency(missing, QUESTION_GENERATION_CONCURRENCY, async (id) => {
+      if (now() >= options.deadline) return;
+      await request(id, 1, attempt);
+      await options.onProgress?.({ phase: 'generating', completed: accepted.size, failed: pending().length, attempt });
+    });
+  }
+
+  const missing = pending();
+  for (const id of missing) {
+    if (now() >= options.deadline) {
+      errors.set(id, `GENERATION_DEADLINE_EXCEEDED${errors.has(id) ? `: ${errors.get(id)}` : ''}`);
+    }
+  }
+  return { questions: [...accepted.values()].sort((a, b) => a.id - b.id), missing, failureReasons: errors };
 }

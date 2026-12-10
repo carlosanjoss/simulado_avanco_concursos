@@ -1,3 +1,4 @@
+import { QUESTION_PROVIDER_ATTEMPT_MS } from '@/lib/question-generation';
 import { parseQuizBatchResponse } from '@/lib/validations/quiz';
 import type { AIProvider, AIProviderResponse, AIProviderStatus, AIProviderUsage } from '@/types/quiz';
 
@@ -163,6 +164,7 @@ async function requestOpenRouter(options: {
   answerFormat?: 'FOUR_OPTIONS' | 'FIVE_OPTIONS' | 'TRUE_FALSE';
   headers?: Record<string, string>;
   timeoutMs?: number;
+  generationAttempt?: number;
 }) {
   const maxTokens = getMaxTokensForBatch(options.count, options.attempt);
   let response: Response;
@@ -184,7 +186,7 @@ async function requestOpenRouter(options: {
         temperature: 0.15,
         max_tokens: maxTokens,
         reasoning_effort: 'none',
-        seed: options.startId * 100 + options.attempt,
+        seed: options.startId * 100 + (options.generationAttempt ?? 1) * 10 + options.attempt,
         response_format: {
           type: 'json_schema',
           json_schema: {
@@ -280,7 +282,8 @@ function createOpenRouterProvider(options: {
       attempt: request?.attempt ?? 1,
       answerFormat: request?.answerFormat,
       headers: options.headers,
-      timeoutMs: options.timeoutMs,
+      timeoutMs: request?.timeoutMs ?? options.timeoutMs,
+      generationAttempt: request?.generationAttempt,
     }),
   };
 }
@@ -304,9 +307,9 @@ function shouldRetry(error: Error): boolean {
     || (error instanceof ProviderError && error.retryable);
 }
 
-async function waitBeforeRetry(error: Error, attempt: number): Promise<void> {
+async function waitBeforeRetry(error: Error, attempt: number, deadline?: number): Promise<void> {
   const providerDelay = error instanceof ProviderError ? error.retryAfterMs : undefined;
-  const delay = Math.min(providerDelay ?? 500 * (2 ** (attempt - 1)), 5_000);
+  const delay = Math.min(providerDelay ?? 500 * (2 ** (attempt - 1)), 5_000, Math.max(0, (deadline ?? Infinity) - Date.now()));
   await new Promise((resolve) => setTimeout(resolve, delay));
 }
 
@@ -317,12 +320,15 @@ export async function generateQuizBatchWithFallback(
   count: number = QUESTIONS_PER_BATCH,
   providers: AIProvider[] = aiProviders,
   answerFormat: 'FOUR_OPTIONS' | 'FIVE_OPTIONS' | 'TRUE_FALSE' = 'FOUR_OPTIONS',
+  limits?: { deadline: number; generationAttempt: number },
 ) {
   let lastError: Error | null = null;
   const metrics = emptyMetrics();
   for (const provider of providers) {
     if (!provider.isAvailable()) continue;
     for (let attempt = 1; attempt <= PROVIDER_ATTEMPTS; attempt += 1) {
+      const remaining = limits ? limits.deadline - Date.now() : undefined;
+      if (remaining !== undefined && remaining <= 0) break;
       try {
         metrics.requests += 1;
         if (attempt > 1) metrics.retries += 1;
@@ -337,10 +343,11 @@ export async function generateQuizBatchWithFallback(
           count,
           attempt,
           answerFormat,
+          ...(limits && remaining !== undefined ? { generationAttempt: limits.generationAttempt, timeoutMs: Math.min(QUESTION_PROVIDER_ATTEMPT_MS, remaining) } : {}),
         });
         const rawResponse = typeof response === 'string' ? response : response.content;
         if (typeof response !== 'string') addUsage(metrics, response.usage);
-        const batch = parseQuizBatchResponse(rawResponse, startId, count);
+        const batch = parseQuizBatchResponse(rawResponse, startId, count, Boolean(limits));
         return { batch, providerUsed: provider.name, metrics };
       } catch (error) {
         lastError = error instanceof Error ? error : new Error('Unknown provider error');
@@ -350,11 +357,13 @@ export async function generateQuizBatchWithFallback(
         }
         console.warn(`[AI:${provider.name}:batch-${startId}:attempt-${attempt}] failed: ${lastError.message}`);
         if (!shouldRetry(lastError) || attempt === PROVIDER_ATTEMPTS) break;
-        await waitBeforeRetry(lastError, attempt);
+        await waitBeforeRetry(lastError, attempt, limits?.deadline);
       }
     }
   }
-  const failure = (lastError || new Error('AI_UNAVAILABLE')) as ErrorWithGenerationMetrics;
+  const failure = (limits && Date.now() >= limits.deadline
+    ? new Error('GENERATION_DEADLINE_EXCEEDED')
+    : lastError || new Error('AI_UNAVAILABLE')) as ErrorWithGenerationMetrics;
   failure.generationMetrics = metrics;
   throw failure;
 }

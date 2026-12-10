@@ -41,3 +41,14 @@ describe('quiz batch schema', () => {
     expect(() => parseQuizBatchResponse(JSON.stringify(batch), 11, 1)).toThrow(/IDs das questões devem ser sequenciais a partir de 11/);
   });
 });
+
+
+it('salvages valid IDs from a partially invalid generation batch without admitting incorrect IDs', () => {
+  const quiz = makeValidQuiz()
+  const batch = { titulo: quiz.titulo, questoes: [
+    quiz.questoes[8], { ...quiz.questoes[9], opcoes: ['inválida'] },
+    quiz.questoes[10], quiz.questoes[10], quiz.questoes[0],
+  ] }
+  expect(() => parseQuizBatchResponse(JSON.stringify(batch), 9, 5)).toThrow()
+  expect(parseQuizBatchResponse(JSON.stringify(batch), 9, 5, true).questoes.map(item => item.id)).toEqual([9, 11])
+})

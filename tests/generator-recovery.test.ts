@@ -1,0 +1,99 @@
+import { NextRequest } from 'next/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Question } from '@/types/quiz';
+
+const mocks = vi.hoisted(() => ({
+  generate: vi.fn(),
+  save: vi.fn(),
+  release: vi.fn(),
+  access: vi.fn(),
+}));
+
+vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
+vi.mock('@/lib/ai-providers', () => ({ QUESTIONS_PER_BATCH: 5, getQuizGenerationMetrics: vi.fn(), generateQuizBatchWithFallback: mocks.generate }));
+vi.mock('@/lib/rate-limit', () => ({ checkIpRateLimit: async () => ({ allowed: true }), getClientIp: () => '127.0.0.1' }));
+vi.mock('@/lib/usage-limit', () => ({ reserveMonthlyGeneration: async () => true, releaseMonthlyGeneration: mocks.release }));
+vi.mock('@/lib/server-auth', () => ({ getAuthenticatedUser: async () => ({ id: 'synthetic-user', email: 'synthetic@example.invalid' }) }));
+vi.mock('@/lib/plan-access', () => ({ getUserPlanAccess: mocks.access }));
+vi.mock('@/lib/prisma', () => ({ prisma: { simulado: { create: mocks.save }, auditLog: { create: vi.fn() } } }));
+vi.mock('@/lib/embeddings', () => ({ embedTexts: vi.fn(), vectorizePdfText: async () => ({ chunks: ['trecho'], contextText: 'Material didático fictício para teste.' }) }));
+vi.mock('@/lib/pdf-utils', () => ({
+  extractTextFromPDF: async () => ({ pageCount: 1, text: 'Material didático fictício para teste de geração. '.repeat(3) }),
+  validatePDFBuffer: () => ({ valid: true }),
+  validatePDFFile: () => ({ valid: true }),
+}));
+
+import { POST } from '@/app/api/gerador/route';
+
+function makeQuestion(id: number, format: 'TRUE_FALSE' | 'FIVE_OPTIONS'): Question {
+  const key = String(id).padStart(3, '0');
+  const common = {
+    id, tema: `Tema ${key}`,
+    enunciado: `Contexto${key} conceito${key} exemplo${key} fundamento${key} resultado${key} interpretação${key} conclusão${key} aplicação${key} relação${key} cenário${key}.`,
+    justificativa: 'A justificativa demonstra o raciocínio com base nos dados da situação.',
+    dificuldade: 'Médio' as const,
+  };
+  return format === 'TRUE_FALSE'
+    ? { ...common, tipo: 'certo_errado', opcoes: ['Certo', 'Errado'], resposta_correta: 'Certo' }
+    : { ...common, tipo: 'multipla_escolha', opcoes: ['A) Primeira', 'B) Segunda', 'C) Terceira', 'D) Quarta', 'E) Quinta'], resposta_correta: 'E' };
+}
+
+function request(count: number, format: string) {
+  const body = new FormData();
+  body.set('file', new File(['synthetic'], 'teste.pdf', { type: 'application/pdf' }));
+  body.set('questionCount', String(count));
+  body.set('examBoard', format === 'TRUE_FALSE' ? 'CEBRASPE' : 'FGV');
+  body.set('answerFormat', format);
+  return new NextRequest('http://localhost/api/gerador', { method: 'POST', body });
+}
+
+describe('generator recovery endpoint', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.access.mockResolvedValue({ maxQuestionsPerQuiz: 50, maxMaterialsPerQuiz: 5, examBoardModes: true });
+    mocks.save.mockResolvedValue({ id: 'simulado-teste' });
+  });
+
+  it.each([[10, 'TRUE_FALSE'], [50, 'FIVE_OPTIONS']] as const)(
+    'saves %i questions in %s format after retrying only the invalid ID',
+    async (count, format) => {
+      mocks.generate.mockImplementation(async (_system, _user, startId: number, size: number, _providers, actualFormat, { generationAttempt }) => {
+        expect(actualFormat).toBe(format);
+        if (startId === 2 && generationAttempt === 2) throw new Error('falha transitória');
+        const questoes = Array.from({ length: size }, (_, index) => makeQuestion(startId + index, format));
+        if (startId === 1 && size > 1) questoes[1].enunciado = questoes[0].enunciado;
+        return { batch: { titulo: 'Simulado de teste', questoes }, providerUsed: 'mock' };
+      });
+      const response = await POST(request(count, format));
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ success: true, quizId: 'simulado-teste' });
+      const { totalQuestoes, questoesJson } = mocks.save.mock.calls[0][0].data;
+      expect(totalQuestoes).toBe(count);
+      const rows = JSON.parse(questoesJson);
+      expect(rows.map((q: Question) => q.id)).toEqual(Array.from({ length: count }, (_, i) => i + 1));
+      expect(rows.every((q: Question) => q.opcoes.length === (format === 'TRUE_FALSE' ? 2 : 5))).toBe(true);
+      const calls = mocks.generate.mock.calls.map(([, , id, size]) => [id, size]);
+      expect(calls.slice(0, count / 5)).toEqual(Array.from({ length: count / 5 }, (_, i) => [i * 5 + 1, 5]));
+      expect(calls.slice(count / 5)).toEqual([[2, 1], [2, 1]]);
+      expect(mocks.release).not.toHaveBeenCalled();
+    },
+  );
+
+  it('never saves an incomplete simulado and releases the reserved generation', async () => {
+    mocks.generate.mockImplementation(async (_system, _user, startId: number, size: number) => ({
+      batch: { titulo: 'Simulado de teste', questoes: Array.from({ length: size }, (_, index) => {
+        const id = startId + index;
+        const question = makeQuestion(id, 'FIVE_OPTIONS');
+        if (id === 2) question.enunciado = makeQuestion(1, 'FIVE_OPTIONS').enunciado;
+        return question;
+      }) },
+      providerUsed: 'mock',
+    }));
+    const response = await POST(request(10, 'FIVE_OPTIONS'));
+    expect(response.status).toBe(503);
+    expect((await response.json()).code).toBe('INVALID_AI_RESPONSE');
+    expect(mocks.save).not.toHaveBeenCalled();
+    expect(mocks.release).toHaveBeenCalledTimes(1);
+    expect(mocks.release).toHaveBeenCalledWith('synthetic-user', 'synthetic@example.invalid');
+  });
+});

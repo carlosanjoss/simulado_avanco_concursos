@@ -26,9 +26,6 @@ for (const name of ['NEXT_PUBLIC_APP_URL', 'NEXT_PUBLIC_NUVEMSHOP_PRO_MONTHLY_UR
 if ((process.env.NUVEMSHOP_WEBHOOK_SECRET?.trim().length || 0) < 32) {
   problems.push('NUVEMSHOP_WEBHOOK_SECRET: use pelo menos 32 caracteres aleatórios')
 }
-if (process.env.PUBLIC_SIGNUP_ENABLED !== process.env.NEXT_PUBLIC_PUBLIC_SIGNUP_ENABLED) {
-  problems.push('PUBLIC_SIGNUP_ENABLED e NEXT_PUBLIC_PUBLIC_SIGNUP_ENABLED devem ter o mesmo valor')
-}
 if (!process.env.NUVEMSHOP_PRO_MONTHLY_PRODUCT_ID?.trim()) {
   process.stdout.write('Aviso: sem NUVEMSHOP_PRO_MONTHLY_PRODUCT_ID; o produto deverá usar o SKU AVANCO_PRO_MONTHLY.\n')
 }

@@ -11,7 +11,7 @@ Execute `npm run env:prepare`. O comando preserva tudo o que já existe e cria s
 - `CRON_SECRET`: segredo usado para proteger chamadas do cron.
 - `NUVEMSHOP_WEBHOOK_SECRET`: segredo aleatório enviado como cabeçalho personalizado pela Nuvemshop.
 - `APP_TIMEZONE`: use `America/Fortaleza`.
-- `PUBLIC_SIGNUP_ENABLED` e `NEXT_PUBLIC_PUBLIC_SIGNUP_ENABLED`: mantenha ambos iguais. Use `false` no beta e `true` quando abrir o cadastro público.
+- O cadastro público exige confirmação de e-mail. Configure SMTP ou Resend com um remetente autorizado a enviar para clientes e confira se `NEXT_PUBLIC_APP_URL` aponta para o endereço público correto.
 - `PRO_MONTHLY_QUIZ_LIMIT`: quantidade mensal do plano Pro; o padrão é `30`.
 
 ## Nuvemshop e Nuvem Pago

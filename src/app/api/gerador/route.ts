@@ -8,14 +8,13 @@ import { buildQuizPrompts } from '@/lib/prompts/quiz-generation'
 import { prisma } from '@/lib/prisma'
 import { quizSchema } from '@/lib/validations/quiz'
 import {
-  DUPLICATE_REPAIR_ATTEMPTS,
+  generateQuestionSet,
+  pickQuestionRepairGrounding,
+  QUESTION_GENERATION_BUDGET_MS,
   findDuplicateQuestionIds,
   getQuestionGroundingIssues,
   getQuestionQualityIssues,
   normalizeQuestionSourceCitation,
-  mapWithConcurrency,
-  QUESTION_GENERATION_ATTEMPTS,
-  QUESTION_GENERATION_CONCURRENCY,
 } from '@/lib/question-generation'
 import { checkIpRateLimit, getClientIp } from '@/lib/rate-limit'
 import { releaseMonthlyGeneration, reserveMonthlyGeneration } from '@/lib/usage-limit'
@@ -27,7 +26,6 @@ import {
 } from '@/lib/document-vector-store'
 import type { RetrievedQuestionContext } from '@/lib/document-vector-store'
 import type { VectorDocument } from '@/lib/document-vector-store'
-import type { Question } from '@/types/quiz'
 import { getAuthenticatedUser } from '@/lib/server-auth'
 import { getUserPlanAccess } from '@/lib/plan-access'
 
@@ -285,190 +283,87 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
 
     const providersUsed = new Set<string>()
     let quizTitle = ''
-    const questionsById = new Map<number, Question>()
-    const failureReasons = new Map<number, string>()
-    let currentGenerationAttempt = 1
-    // Generate in batches of 5 questions (6 batches for 30 questions)
-    const batches = []
-    for (let i = 0; i < questionCount; i += QUESTIONS_PER_BATCH) {
-      const batchEnd = Math.min(i + QUESTIONS_PER_BATCH, questionCount)
-      batches.push({
-        startId: i + 1,
-        count: batchEnd - i,
-        questionIds: Array.from({ length: batchEnd - i }, (_, idx) => i + 1 + idx)
-      })
-    }
-
-    for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
-      const batch = batches[batchIndex]
-      let batchRetry = 0
-      let batchSuccess = false
-      
-      while (batchRetry < QUESTION_GENERATION_ATTEMPTS && !batchSuccess) {
-        currentGenerationAttempt = batchRetry + 1
-        const allPreviousEnunciados = Array.from(questionsById.values()).map((q) => q.enunciado)
-        
-        // Build context for this batch - combine all question contexts
-        const batchContexts = batch.questionIds.map(id => questionContexts.get(id)).filter(Boolean)
-        const uniqueContextParts = Array.from(new Set(
-          batchContexts.map((context) => context?.text.trim()).filter((text): text is string => Boolean(text)),
-        ))
-        const combinedContext = uniqueContextParts.join('\n\n---\n\n')
-        
+    const deadline = startedAt + QUESTION_GENERATION_BUDGET_MS
+    const questionFormat = answerFormat as 'FOUR_OPTIONS' | 'FIVE_OPTIONS' | 'TRUE_FALSE'
+    const questionBoard = examBoard as 'GENERIC' | 'CEBRASPE' | 'FGV' | 'FCC' | 'VUNESP' | 'AOCP'
+    const { questions: generatedQuestions, missing, failureReasons } = await generateQuestionSet({
+      count: questionCount,
+      batchSize: QUESTIONS_PER_BATCH,
+      deadline,
+      generate: async ({ startId, count, attempt, accepted, rejected }) => {
+        const questionIds = Array.from({ length: count }, (_, index) => startId + index)
+        const contexts = questionIds.map(id => questionContexts.get(id)).filter((context): context is RetrievedQuestionContext => !!context)
+        const first = contexts[0]
+        const context = [...new Set(contexts.map(item => item.text.trim()).filter(Boolean))].join('\n\n---\n\n')
         const prompts = buildQuizPrompts({
-          context: combinedContext,
+          context,
           focusTopics,
-          domain: batchContexts[0]?.domain || 'general',
-          retrievalObjective: batchContexts[0]?.objective,
+          domain: first?.domain ?? 'general',
+          retrievalObjective: first?.objective,
           totalQuestions: questionCount,
           difficultyTarget,
-          batch: {
-            startId: batch.startId,
-            count: batch.count,
-            previousQuestions: Array.from(questionsById.values()).map((question) => question.enunciado),
-          },
-          avoidQuestions: allPreviousEnunciados,
-          questionObjectives: batch.questionIds.map((id) => {
-            const context = questionContexts.get(id)
-            return { id, objective: context?.objective, pageFrom: context?.pageWindow.from, pageTo: context?.pageWindow.to }
+          batch: { startId, count, previousQuestions: accepted.map(question => question.enunciado) },
+          avoidQuestions: rejected,
+          questionObjectives: questionIds.map(id => {
+            const item = questionContexts.get(id)
+            return { id, objective: item?.objective, pageFrom: item?.pageWindow.from, pageTo: item?.pageWindow.to }
           }),
-          examBoard: examBoard as 'GENERIC' | 'CEBRASPE' | 'FGV' | 'FCC' | 'VUNESP' | 'AOCP',
-          answerFormat: answerFormat as 'FOUR_OPTIONS' | 'FIVE_OPTIONS' | 'TRUE_FALSE',
-        })
-        
-        try {
-          const { batch: generatedBatch, providerUsed, metrics } = await generateQuizBatchWithFallback(
-            prompts.systemPrompt,
-            prompts.userPrompt,
-            batch.startId,
-            batch.count,
-            undefined,
-            answerFormat as 'FOUR_OPTIONS' | 'FIVE_OPTIONS' | 'TRUE_FALSE',
-          )
-          collectMetrics(metrics)
-          
-          quizTitle ||= generatedBatch.titulo
-          
-          // Validate each question
-          let batchValid = true
-          for (const question of generatedBatch.questoes) {
-            const sources = questionContexts.get(question.id)?.sources || []
-            question.sources = sources
-            const normalizedQuestion = normalizeQuestionSourceCitation(question)
-            const qualityIssues = getQuestionQualityIssues(normalizedQuestion)
-            if (qualityIssues.length > 0) {
-              generationMetrics.qualityFailures += 1
-              batchValid = false
-              failureReasons.set(question.id, `INVALID_AI_QUALITY: ${qualityIssues.join('; ')}`)
-              break
-            }
-            const groundingIssues = getQuestionGroundingIssues(normalizedQuestion)
-            if (groundingIssues.length > 0) {
-              generationMetrics.groundingFailures += 1
-              batchValid = false
-              failureReasons.set(question.id, `INVALID_AI_GROUNDING: ${groundingIssues.join('; ')}`)
-              break
-            }
-            questionsById.set(normalizedQuestion.id, normalizedQuestion)
-          }
-          
-          if (batchValid) {
-            providersUsed.add(providerUsed)
-            batch.questionIds.forEach(id => failureReasons.delete(id))
-            batchSuccess = true
-            
-            await reportProgress?.({
-              phase: 'generating', completed: questionsById.size, total: questionCount,
-              failed: 0, attempt: currentGenerationAttempt,
-              message: `${questionsById.size} de ${questionCount} questões concluídas`,
-            })
-          } else {
-            // Remove any questions that were added
-            generatedBatch.questoes.forEach(q => questionsById.delete(q.id))
-            batchRetry++
-          }
-        } catch (error) {
-          collectMetrics(getQuizGenerationMetrics(error))
-          batch.questionIds.forEach(id => failureReasons.set(id, error instanceof Error ? error.message : 'Erro desconhecido'))
-          batchRetry++
-        }
-      }
-      
-      if (!batchSuccess) {
-        const batchReasons = Array.from(new Set(batch.questionIds.map((id) => failureReasons.get(id)).filter(Boolean)))
-        const reason = batchReasons.length ? `: ${batchReasons.join(' | ')}` : ''
-        throw new Error(`INVALID_AI_RESPONSE: falha ao gerar lote ${batchIndex + 1} (questões ${batch.startId}-${batch.startId + batch.count - 1})${reason}`)
-      }
-    }
-
-    for (let repair = 0; repair < DUPLICATE_REPAIR_ATTEMPTS; repair += 1) {
-      const currentQuestions = Array.from(questionsById.values()).sort((a, b) => a.id - b.id)
-      await reportProgress?.({
-        phase: 'deduplicating', completed: currentQuestions.length, total: questionCount,
-        failed: 0, attempt: repair + 1, message: 'Verificando questões duplicadas...',
-      })
-      const duplicateIds = findDuplicateQuestionIds(currentQuestions).sort((a, b) => a - b)
-      if (duplicateIds.length === 0) break
-      generationMetrics.duplicateRepairs += duplicateIds.length
-      const avoidQuestions = Array.from(questionsById.values()).map((q) => q.enunciado)
-      duplicateIds.forEach((id) => questionsById.delete(id))
-      
-      // Regenerate duplicates one by one
-      for (const dupId of duplicateIds) {
-        const questionContext = questionContexts.get(dupId)
-        const prompts = buildQuizPrompts({
-          context: questionContext?.text || '',
-          focusTopics,
-          domain: questionContext?.domain,
-          retrievalObjective: questionContext?.objective,
-          totalQuestions: questionCount,
-          difficultyTarget,
-          batch: {
-            startId: dupId,
-            count: 1,
-            previousQuestions: Array.from(questionsById.values()).map((question) => question.enunciado),
-          },
-          avoidQuestions,
-          examBoard: examBoard as 'GENERIC' | 'CEBRASPE' | 'FGV' | 'FCC' | 'VUNESP' | 'AOCP',
-          answerFormat: answerFormat as 'FOUR_OPTIONS' | 'FIVE_OPTIONS' | 'TRUE_FALSE',
+          examBoard: questionBoard,
+          answerFormat: questionFormat,
+          repair: attempt > 1
+            ? pickQuestionRepairGrounding(first?.sources ?? [], first?.pageWindow ?? { from: 1, to: pageCount }, startId, attempt - 1)
+            : undefined,
         })
         try {
           const { batch, providerUsed, metrics } = await generateQuizBatchWithFallback(
-            prompts.systemPrompt,
-            prompts.userPrompt,
-            dupId,
-            1,
-            undefined,
-            answerFormat as 'FOUR_OPTIONS' | 'FIVE_OPTIONS' | 'TRUE_FALSE',
+            prompts.systemPrompt, prompts.userPrompt, startId, count, undefined, questionFormat,
+            { deadline, generationAttempt: attempt },
           )
           collectMetrics(metrics)
-          const question = batch.questoes[0]
-          const sources = questionContext?.sources || []
-          question.sources = sources
-          const normalizedQuestion = normalizeQuestionSourceCitation(question)
-          const qualityIssues = getQuestionQualityIssues(normalizedQuestion)
-          if (qualityIssues.length > 0) {
-            generationMetrics.qualityFailures += 1
-            throw new Error(`INVALID_AI_QUALITY: ${qualityIssues.join('; ')}`)
-          }
-          const groundingIssues = getQuestionGroundingIssues(normalizedQuestion)
-          if (groundingIssues.length > 0) {
-            generationMetrics.groundingFailures += 1
-            throw new Error(`INVALID_AI_GROUNDING: ${groundingIssues.join('; ')}`)
-          }
-          questionsById.set(dupId, normalizedQuestion)
+          quizTitle ||= batch.titulo
           providersUsed.add(providerUsed)
+          return batch.questoes
         } catch (error) {
           collectMetrics(getQuizGenerationMetrics(error))
-          throw new Error(`INVALID_AI_RESPONSE: falha ao regenerar questão duplicada ${dupId}`)
+          throw error
         }
-      }
-    }
+      },
+      validate: candidate => {
+        const formatMatches = questionFormat === 'TRUE_FALSE'
+          ? candidate.tipo === 'certo_errado' && candidate.opcoes.length === 2
+          : candidate.tipo === 'multipla_escolha' && candidate.opcoes.length === (questionFormat === 'FIVE_OPTIONS' ? 5 : 4)
+        const question = normalizeQuestionSourceCitation({
+          ...candidate,
+          sources: questionContexts.get(candidate.id)?.sources ?? [],
+        })
+        const qualityIssues = getQuestionQualityIssues(question)
+        if (!formatMatches) qualityIssues.push('formato da banca incompatível')
+        if (qualityIssues.length) {
+          generationMetrics.qualityFailures += 1
+          return { question, error: `INVALID_AI_QUALITY: ${qualityIssues.join('; ')}` }
+        }
+        const groundingIssues = getQuestionGroundingIssues(question)
+        if (groundingIssues.length) {
+          generationMetrics.groundingFailures += 1
+          return { question, error: `INVALID_AI_GROUNDING: ${groundingIssues.join('; ')}` }
+        }
+        return { question }
+      },
+      onDuplicate: () => { generationMetrics.duplicateRepairs += 1 },
+      onProgress: ({ phase, completed, failed, attempt }) => reportProgress?.({
+        phase, completed, total: questionCount, failed, attempt,
+        message: phase === 'deduplicating'
+          ? `Tentando novamente apenas as ${failed} questões pendentes...`
+          : `${completed} de ${questionCount} questões concluídas`,
+      }),
+    })
 
-    const generatedQuestions = Array.from(questionsById.values()).sort((a, b) => a.id - b.id)
-    const remainingDuplicates = findDuplicateQuestionIds(generatedQuestions).sort((a, b) => a - b)
-    if (remainingDuplicates.length > 0) {
-      throw new Error(`INVALID_AI_RESPONSE: questões duplicadas persistentes ${remainingDuplicates.join(', ')}`)
+    if (missing.length > 0) {
+      const details = missing.map(id => `Questão ${id}: ${failureReasons.get(id) ?? 'não concluída'}`).join('; ')
+      throw new Error(`INVALID_AI_RESPONSE: ${details}`)
+    }
+    if (findDuplicateQuestionIds(generatedQuestions).length > 0) {
+      throw new Error('INVALID_AI_RESPONSE: questões duplicadas persistentes')
     }
 
     if (generatedQuestions.length !== questionCount) {
@@ -533,6 +428,7 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
     if (message === 'PDF_TOO_MANY_PAGES') return errorResponse('PDF_TOO_MANY_PAGES', 'O PDF excede o limite de 400 páginas.', 400)
     if (message.startsWith('VECTOR_')) return errorResponse('VECTOR_DOCUMENT_ERROR', 'Não foi possível consultar os trechos processados do PDF.', 503)
     if (message.startsWith('INVALID_AI_')) {
+      if (message.includes('GENERATION_DEADLINE_EXCEEDED')) return errorResponse('AI_UNAVAILABLE', 'O tempo de geração se esgotou antes de completar todas as questões. Tente com menos questões.', 503)
       if (message.includes('OPENROUTER_OUTPUT_TRUNCATED')) return errorResponse('INVALID_AI_RESPONSE', 'A resposta da IA ficou incompleta mesmo após a repetição automática. Tente reduzir a quantidade de questões.', 503)
       if (message.includes('INVALID_AI_SCHEMA')) return errorResponse('INVALID_AI_RESPONSE', 'A IA não respeitou o formato da banca selecionada. A repetição automática também falhou; tente novamente.', 503)
       if (message.includes('INVALID_AI_GROUNDING')) return errorResponse('INVALID_AI_RESPONSE', 'Não foi possível confirmar as questões nos trechos recuperados do material. Tente selecionar um tópico mais específico.', 503)

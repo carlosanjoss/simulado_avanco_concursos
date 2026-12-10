@@ -57,6 +57,7 @@ const quizBatchSchema = z.object({
   titulo: z.string().trim().min(3).max(160),
   questoes: z.array(questionSchema).min(1).max(5),
 });
+const quizBatchEnvelopeSchema = quizBatchSchema.extend({ questoes: z.array(z.unknown()).min(1).max(5) });
 
 function parseJsonObject(content: string): unknown {
   const trimmed = content.trim();
@@ -112,9 +113,22 @@ export function parseQuizResponse(content: string) {
   }
 }
 
-export function parseQuizBatchResponse(content: string, startId: number, count: number = 1) {
+export function parseQuizBatchResponse(content: string, startId: number, count: number = 1, allowPartial = false) {
   try {
     const parsed = normalizeQuestionTypes(parseJsonObject(content));
+    if (allowPartial && count > 1) {
+      const envelope = quizBatchEnvelopeSchema.safeParse(parsed);
+      if (!envelope.success) throw new Error('INVALID_AI_SCHEMA: lote sem título ou lista de questões válida.');
+      const accepted = new Map<number, z.infer<typeof questionSchema>>();
+      for (const rawQuestion of envelope.data.questoes) {
+        const question = questionSchema.safeParse(rawQuestion);
+        if (!question.success) continue;
+        const { id } = question.data;
+        if (id >= startId && id < startId + count && !accepted.has(id)) accepted.set(id, question.data);
+      }
+      if (!accepted.size) throw new Error('INVALID_AI_SCHEMA: nenhuma questão válida no lote solicitado.');
+      return { titulo: envelope.data.titulo, questoes: [...accepted.values()].sort((a, b) => a.id - b.id) };
+    }
     const result = quizBatchSchema.safeParse(parsed);
     if (!result.success) {
       throw new Error(`INVALID_AI_SCHEMA: ${result.error.issues.map((issue) => issue.message).join('; ')}`);

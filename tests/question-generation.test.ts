@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   buildQuestionFingerprint,
   findDuplicateQuestionIds,
+  generateQuestionSet,
+  pickQuestionRepairGrounding,
   getQuestionGroundingIssues,
   getQuestionQualityIssues,
   mapWithConcurrency,
@@ -92,5 +94,81 @@ describe('question generation controls', () => {
     invalid.opcoes = ['A) 10', 'B) 10', 'C) 12', 'D) 14']
     invalid.justificativa = 'A resposta decorre do conteúdo apresentado.'
     expect(getQuestionQualityIssues(invalid)).toEqual(['alternativas duplicadas'])
+  })
+})
+
+
+describe('isolated recovery of questions', () => {
+  it('keeps good batch items and retries only wrong or missing IDs after a temporary failure', async () => {
+    const questions = [
+      question(1, 'Como funciona a descrição das imagens no leitor de tela?'),
+      question(2, 'Qual controle permite navegar pelo teclado sem tocar no mouse?'),
+      question(3, 'Quando o contraste de uma interface prejudica a percepção visual?'),
+      question(4, 'Qual é a utilidade dos cabeçalhos semânticos em uma tabela?'),
+      question(5, 'Que vantagem os formulários oferecem ao identificar campos obrigatórios?'),
+    ]
+    const calls: Array<[number, number, number]> = []
+    const progress: number[] = []
+    const result = await generateQuestionSet({
+      count: 5, batchSize: 5, deadline: Infinity,
+      validate: item => ({ question: item }),
+      generate: async ({ startId, count, attempt, rejected, accepted }) => {
+        calls.push([startId, count, attempt])
+        if (attempt === 1) return [questions[0], { ...questions[0], id: 2 }, questions[2], questions[4]]
+        if (startId === 2) {
+          expect(rejected).toEqual([questions[0].enunciado])
+          expect(accepted.map(q => q.id)).toEqual(expect.arrayContaining([1, 3, 5]))
+          if (attempt === 2) throw new Error('falha temporária')
+        }
+        return [questions[startId - 1]]
+      },
+      onProgress: ({ completed }) => { progress.push(completed) },
+    })
+    expect(calls).toEqual([[1, 5, 1], [2, 1, 2], [4, 1, 2], [2, 1, 3]])
+    expect(result.questions).toEqual(questions)
+    expect(result.missing).toEqual([])
+    expect(progress).toEqual([...progress].sort((a, b) => a - b))
+  })
+
+  it('does not replace a previously accepted duplicate match even when the rejected ID is lower', async () => {
+    const earlier = question(1, 'Como funciona a descrição das imagens no leitor de tela?')
+    const later = question(2, 'Qual controle permite navegar pelo teclado sem tocar no mouse?')
+    const result = await generateQuestionSet({
+      count: 2, batchSize: 2, deadline: Infinity, maxRepairAttempts: 2,
+      validate: item => ({ question: item }),
+      generate: async ({ attempt }) => attempt === 1 ? [later]
+        : attempt === 2 ? [{ ...later, id: 1 }] : [earlier],
+    })
+    expect(result.questions).toEqual([earlier, later])
+  })
+
+  it('does not start a new batch or retry past the deadline', async () => {
+    let now = 0
+    let calls = 0
+    const result = await generateQuestionSet({
+      count: 10, batchSize: 5, deadline: 10, now: () => now,
+      validate: item => ({ question: item }),
+      generate: async () => {
+        calls++
+        now = 10
+        return []
+      },
+    })
+    expect(calls).toBe(1)
+    expect(result.missing).toHaveLength(10)
+    expect(result.failureReasons.get(10)).toContain('GENERATION_DEADLINE_EXCEEDED')
+  })
+
+  it('rotates the preferred source and task on a replacement', () => {
+    const sources = [3, 3, 4].map((pageNumber, index) => ({
+      chunkId: String(index + 1), pageNumber, similarity: 0.8,
+      excerpt: 'Trecho com conteúdo suficiente para formular uma questão inédita e verificável.',
+    }))
+    const window = { from: 3, to: 3 }
+    const first = pickQuestionRepairGrounding(sources, window, 2, 1)
+    const second = pickQuestionRepairGrounding(sources, window, 2, 2)
+    expect(first.anchor?.chunkId).toBe('2')
+    expect(second.anchor?.chunkId).toBe('1')
+    expect(first.angle).not.toBe(second.angle)
   })
 })

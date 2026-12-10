@@ -30,8 +30,6 @@ const contactEmail = values.get('NEXT_PUBLIC_SUPPORT_EMAIL')
 const generated = () => randomBytes(32).toString('base64url')
 const defaults = new Map([
   ['ADMIN_BOOTSTRAP_TOKEN', generated()],
-  ['PUBLIC_SIGNUP_ENABLED', 'false'],
-  ['NEXT_PUBLIC_PUBLIC_SIGNUP_ENABLED', 'false'],
   ['NEXT_PUBLIC_SUPPORT_EMAIL', contactEmail || ''],
   ['NEXT_PUBLIC_PRIVACY_EMAIL', contactEmail || ''],
   ['NUVEMSHOP_STORE_ID', ''],

@@ -15,32 +15,38 @@ class SignupError extends Error {
 
 export async function POST(request: NextRequest) {
   try {
-    const { email, password, name, token, bootstrapToken, termsAccepted } = await request.json()
+    const payload = await request.json().catch(() => null)
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 })
+    }
+    const { email, password, name, token, bootstrapToken, termsAccepted } = payload
+    if ((token != null && typeof token !== 'string') || (bootstrapToken != null && typeof bootstrapToken !== 'string')) {
+      return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 })
+    }
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || !email || typeof password !== 'string' || !password) {
       return NextResponse.json({ error: 'Dados incompletos' }, { status: 400 })
     }
     if (termsAccepted !== true) {
       return NextResponse.json({ error: 'Você precisa aceitar os Termos de Uso e a Política de Privacidade' }, { status: 400 })
     }
-    if (String(password).length < 8 || String(password).length > 200) {
-      return NextResponse.json({ error: 'A senha deve ter pelo menos 8 caracteres' }, { status: 400 })
+    if (password.length < 8 || Buffer.byteLength(password, 'utf8') > 72) {
+      return NextResponse.json({ error: 'A senha deve ter no mínimo 8 caracteres e no máximo 72 bytes' }, { status: 400 })
     }
 
-    const normalizedEmail = String(email).trim().toLowerCase()
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    const normalizedEmail = email.trim().toLowerCase()
+    if (normalizedEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       return NextResponse.json({ error: 'E-mail inválido' }, { status: 400 })
     }
-    const allowed = await checkAuthRateLimit(`${getRequestIp(request)}:${normalizedEmail}`)
-    if (!allowed) {
+    const ip = getRequestIp(request)
+    if (!await checkAuthRateLimit(`${ip}:${normalizedEmail}`) || !await checkAuthRateLimit(`signup-ip:${ip}`)) {
       return NextResponse.json({ error: 'Muitas tentativas. Aguarde 15 minutos.' }, { status: 429 })
     }
     const cleanName = (typeof name === 'string' && name.trim() ? name.trim() : normalizedEmail.split('@')[0]).slice(0, 100)
     const configuredBootstrapToken = process.env.ADMIN_BOOTSTRAP_TOKEN
     const canBootstrap = Boolean(configuredBootstrapToken && bootstrapToken === configuredBootstrapToken)
-    const publicSignupEnabled = process.env.PUBLIC_SIGNUP_ENABLED === 'true' || process.env.NEXT_PUBLIC_PUBLIC_SIGNUP_ENABLED === 'true'
-    const tokenHash = token ? createHash('sha256').update(String(token)).digest('hex') : null
-    const passwordHash = await hashPassword(String(password))
+    const tokenHash = token ? createHash('sha256').update(token).digest('hex') : null
+    const passwordHash = await hashPassword(password)
 
     const user = await prisma.$transaction(async (tx) => {
       const invite = tokenHash ? await tx.pendingInvite.findUnique({ where: { token: tokenHash } }) : null
@@ -54,15 +60,14 @@ export async function POST(request: NextRequest) {
 
       let createdUser
       if (existingUser) {
-        if (!invite) throw new SignupError('Convite obrigatório para este e-mail')
+        if (!invite) throw new SignupError('Já existe uma conta pré-cadastrada para este e-mail. Use o link do convite para ativá-la.')
         createdUser = await tx.user.update({
           where: { id: existingUser.id },
-          data: { name: cleanName, password: passwordHash, accountStatus: 'ACTIVE', emailVerifiedAt: invite ? new Date() : existingUser.emailVerifiedAt, termsAcceptedAt: new Date(), legalVersion: '2026-10-08', tokenVersion: { increment: 1 } },
+          data: { name: cleanName, password: passwordHash, accountStatus: 'ACTIVE', emailVerifiedAt: new Date(), termsAcceptedAt: new Date(), legalVersion: '2026-10-08', tokenVersion: { increment: 1 } },
         })
       } else {
         const userCount = await tx.user.count()
         const isAdmin = userCount === 0 && canBootstrap
-        if (!invite && !isAdmin && !publicSignupEnabled) throw new SignupError('É necessário um convite para criar a conta')
         createdUser = await tx.user.create({
           data: { email: normalizedEmail, name: cleanName, password: passwordHash, isAdmin, emailVerifiedAt: invite || isAdmin ? new Date() : null, termsAcceptedAt: new Date(), legalVersion: '2026-10-08' },
         })
