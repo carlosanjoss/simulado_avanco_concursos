@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getProviderConfiguration } from '@/lib/ai-providers';
 import { isEmailConfigured } from '@/lib/email';
-import { isNuvemshopConfigured } from '@/lib/nuvemshop';
+import { getAsaasSandboxConfig } from '@/lib/asaas-sandbox';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,7 +26,7 @@ export async function GET() {
   }
 
   checks.email = isEmailConfigured();
-  checks.billing = isNuvemshopConfigured();
+  checks.billing = Boolean(getAsaasSandboxConfig());
   checks.monitoring = Boolean(process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN);
 
   // Test Supabase connection
@@ -62,12 +62,18 @@ export async function GET() {
     checks.openrouter = false;
   }
 
-  const allHealthy = Object.values(checks).every(v => v);
+  // Public sales are disabled in this release. The sandbox pilot and
+  // monitoring are visible checks, but are not required to use the free plan.
+  const requiredChecks = ['database', 'supabase', 'auth', 'openrouter', 'email'] as const;
+  const missingRequired = requiredChecks.filter(key => !checks[key]);
+  const allHealthy = missingRequired.length === 0;
 
   return NextResponse.json({
     status: allHealthy ? 'healthy' : 'degraded',
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
     checks,
+    billingMode: checks.billing ? 'asaas-sandbox' : 'disabled',
+    missingRequired,
   }, { status: allHealthy ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });
 }

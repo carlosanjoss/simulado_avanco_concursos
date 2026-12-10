@@ -14,7 +14,10 @@ test('página de preços compara grátis e Pro', async ({ page }) => {
   await page.goto('/precos')
   await expect(page.getByRole('heading', { name: 'Grátis' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Pro' })).toBeVisible()
-  await expect(page.getByText(/mesmo e-mail da conta/i)).toBeVisible()
+  await expect(page.getByText('Contratação em breve', { exact: true })).toBeVisible()
+  await expect(page.getByText(/novas assinaturas ainda não estão disponíveis/i)).toBeVisible()
+  await expect(page.getByText("O pagamento será feito no checkout seguro do Asaas.")).toBeVisible()
+  await expect(page.getByRole('link', { name: /comprar|assinar|contratar/i })).toHaveCount(0)
 })
 
 test('documentos legais são públicos', async ({ page }) => {
