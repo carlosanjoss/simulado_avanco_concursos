@@ -15,16 +15,16 @@ function safeRedirect(): string {
 
 export default function SignInPage() {
   return (
-    <main className="relative flex min-h-screen items-center justify-center bg-white p-4 dark:bg-[#071120]">
+    <main className="brand-page relative flex items-center justify-center p-4">
       <div className="absolute right-5 top-5"><ThemeToggle /></div>
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link href="/" className="inline-block mb-6"><BrandLogo /></Link>
-          <h1 className="text-3xl font-black text-[#06183d]">Entrar</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">Entrar</h1>
           <p className="text-slate-600 mt-2">Acesse sua conta para continuar</p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm"><SignInForm onSuccess={() => { window.location.href = safeRedirect() }} autoFocus /></div>
+        <div className="brand-card !p-8"><SignInForm onSuccess={() => { window.location.href = safeRedirect() }} autoFocus /></div>
 
       </div>
     </main>

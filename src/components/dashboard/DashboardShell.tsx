@@ -10,8 +10,8 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 
 const navigationSections = [
   { label: 'Visão geral', items: [
-    { href: '/dashboard', label: 'Dashboard', icon: Home },
-    { href: '/dashboard/hoje', label: 'Hoje', icon: CalendarCheck2 },
+    { href: '/dashboard', label: 'Início', icon: Home },
+    { href: '/dashboard/hoje', label: 'Meu plano diário', icon: CalendarCheck2 },
     { href: '/dashboard/relatorios', label: 'Desempenho', icon: BarChart3 },
   ] },
   { label: 'Estudo', items: [
@@ -113,8 +113,8 @@ export default function DashboardShell({ children, focusMode = false }: { childr
 
   if (focusMode) {
     return (
-      <div className="min-h-screen bg-[#f4f7fc] text-[#06183d] dark:bg-[#071120] dark:text-slate-100">
-        <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur dark:border-slate-800 dark:bg-[#0b1728]/95 sm:px-8">
+      <div className="brand-study min-h-screen">
+        <header className="sticky top-0 z-40 flex h-16 items-center justify-between brand-app-header px-4 sm:px-8">
           <Link href="/dashboard" aria-label="Voltar ao dashboard"><BrandLogo compact /></Link>
           <div className="flex items-center gap-3">
             <span className="hidden sm:inline-flex rounded-full bg-blue-50 px-3 py-1.5 text-xs font-black uppercase tracking-[0.14em] text-blue-700">Modo simulado</span>
@@ -130,8 +130,8 @@ export default function DashboardShell({ children, focusMode = false }: { childr
   }
 
   return (
-    <div className="flex h-dvh min-w-0 flex-col overflow-hidden bg-[#f5f8fd] text-[#06183d] dark:bg-[#071120] dark:text-slate-100">
-      <header className="relative z-30 flex h-[72px] shrink-0 items-center border-b border-slate-200 bg-white/95 px-4 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-[#0b1728]/95 sm:px-6">
+    <div className="brand-study flex h-dvh min-w-0 flex-col overflow-hidden">
+      <header className="relative z-30 flex h-[72px] shrink-0 items-center brand-app-header px-4 sm:px-6">
         <div className="mx-auto flex w-full max-w-[1440px] items-center gap-5">
           <Link href="/dashboard" className="shrink-0" aria-label="Ir para o dashboard"><BrandLogo compact /></Link>
 
@@ -150,7 +150,7 @@ export default function DashboardShell({ children, focusMode = false }: { childr
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            <Link href="/dashboard/novo" className="hidden items-center gap-2 rounded-xl bg-[#ffc400] px-4 py-2.5 text-sm font-black text-[#06183d] shadow-sm transition hover:bg-yellow-300 sm:inline-flex" onClick={closeAllDropdowns}><FilePlus2 className="h-4 w-4" /> Criar simulado</Link>
+            <Link href="/dashboard/novo" className="brand-cta brand-shell-create gap-2" onClick={closeAllDropdowns}><FilePlus2 className="h-4 w-4" /> Criar simulado</Link>
             <ThemeToggle />
             <details ref={accountDropdownRef} className={`group relative hidden xl:block ${openDropdown === 'account' ? 'open' : ''}`} onToggle={() => toggleDropdown('account')}>
               <summary className="flex cursor-pointer list-none items-center gap-1 rounded-xl border border-slate-200 bg-white p-1.5 transition hover:border-blue-200 hover:bg-blue-50" aria-label="Abrir menu da conta">

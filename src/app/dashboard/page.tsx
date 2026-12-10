@@ -31,7 +31,7 @@ export default async function DashboardPage() {
       tentativas: {
         orderBy: { updatedAt: 'desc' },
         take: 1,
-        select: { pontuacao: true, percentual: true, concluidoEm: true, currentIndex: true },
+        select: { pontuacao: true, percentual: true, concluidoEm: true, currentIndex: true, updatedAt: true },
       },
     },
   })
@@ -60,7 +60,7 @@ export default async function DashboardPage() {
         status: simulado.status,
         createdAt: simulado.createdAt.toISOString(),
         tentativa: simulado.tentativas[0]
-          ? { ...simulado.tentativas[0], concluidoEm: simulado.tentativas[0].concluidoEm?.toISOString() || null }
+          ? { ...simulado.tentativas[0], concluidoEm: simulado.tentativas[0].concluidoEm?.toISOString() || null, updatedAt: simulado.tentativas[0].updatedAt.toISOString() }
           : null,
       }))}
       stats={{

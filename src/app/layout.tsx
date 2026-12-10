@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import './brand.css';
 import { AuthProvider } from '@/components/providers';
 import { Toaster } from 'sonner';
 import { ThemeProvider } from '@/components/theme-provider';
 
 export const metadata: Metadata = {
-  title: 'Avanço Simulados — Transforme seus PDFs em simulados com IA',
+  title: 'Avanço Simulados | Seu PDF vira treino',
   description: 'Envie seus materiais de estudo em PDF e crie simulados personalizados, com quantidade e dificuldade configuráveis, justificativas e acompanhamento de desempenho.',
 };
 

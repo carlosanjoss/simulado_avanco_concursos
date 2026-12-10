@@ -75,17 +75,17 @@ export default function SignUpPage() {
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center bg-white p-4 dark:bg-[#071120]">
+    <main className="brand-page relative flex items-center justify-center p-4">
       <div className="absolute right-5 top-5"><ThemeToggle /></div>
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link href="/" className="inline-block mb-6"><BrandLogo /></Link>
-          <h1 className="text-3xl font-black text-[#06183d]">Criar sua conta</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight">Criar sua conta</h1>
           <p className="text-slate-600 mt-2">Complete seu cadastro para começar a criar simulados.</p>
         </div>
 
         {verificationPending ? (
-          <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <section className="brand-card space-y-4 !p-8 text-center">
             <h2 className="text-xl font-black">{verificationEmailSent ? 'Confira seu e-mail' : 'Conta criada, mas o e-mail não foi enviado'}</h2>
             <p className="text-sm text-slate-600">
               {verificationEmailSent
@@ -93,9 +93,9 @@ export default function SignUpPage() {
                 : <>Não conseguimos enviar o link para <strong>{email}</strong>. Sua conta continua aguardando confirmação.</>}
             </p>
             <ResendVerificationButton email={email} />
-            <Link href="/sign-in" className="inline-flex rounded-xl bg-blue-700 px-5 py-3 font-bold text-white">Ir para o login</Link>
+            <Link href="/sign-in" className="brand-cta">Ir para o login</Link>
           </section>
-        ) : <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm space-y-5">
+        ) : <form onSubmit={handleSubmit} className="brand-card !p-8 space-y-5">
           {error && <div role="alert" className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">{error}</div>}
           <div>
             <label htmlFor="name" className="block text-sm font-semibold text-slate-700 mb-1.5">Nome</label>
@@ -128,7 +128,7 @@ export default function SignUpPage() {
             </div>
           </div>
 
-          <button type="submit" disabled={loading || !termsAccepted} className="w-full bg-blue-700 hover:bg-blue-800 text-white px-4 py-3.5 rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+          <button type="submit" disabled={loading || !termsAccepted} className="brand-cta w-full gap-2">
             {loading ? 'Criando conta...' : 'Criar conta'}
           </button>
         </form>}

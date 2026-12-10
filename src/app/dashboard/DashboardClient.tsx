@@ -1,14 +1,14 @@
 'use client'
 
-import Image from 'next/image'
 import Link from 'next/link'
 import { useAuth } from '@/components/providers'
 import { useState } from 'react'
-import { ArrowRight, BarChart3, Bell, BookOpenCheck, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Crown, FilePlus2, FileText, MailPlus, NotebookPen, Pencil, Play, RefreshCw, Sparkles, Target, TrendingUp } from 'lucide-react'
+import { ArrowRight, BarChart3, Bell, BookOpenCheck, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock3, FilePlus2, FileText, MailPlus, NotebookPen, Pencil, Play, RefreshCw, Target } from 'lucide-react'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { toast } from 'sonner'
 import DashboardShell from '../../components/dashboard/DashboardShell'
+import { getDashboardNextStep } from '@/lib/dashboard-next-step'
 
 interface Simulado {
   id: string
@@ -18,7 +18,7 @@ interface Simulado {
   pdfNome: string
   status: string
   createdAt: string
-  tentativa: { pontuacao: number; percentual: number; concluidoEm: string | null; currentIndex: number } | null
+  tentativa: { pontuacao: number; percentual: number; concluidoEm: string | null; currentIndex: number; updatedAt: string } | null
 }
 
 interface DashboardClientProps {
@@ -63,6 +63,7 @@ export default function DashboardClient({ simulados, stats }: DashboardClientPro
   const [showPreview, setShowPreview] = useState(false)
   const [previewData, setPreviewData] = useState<{ email: string; name: string; inviteUrl: string } | null>(null)
 
+  const next = getDashboardNextStep(simulados, stats.dueReviews)
   const statCards = [
     { label: 'Simulados realizados', value: stats.completed, icon: FileText, color: 'text-blue-700 bg-blue-50' },
     { label: 'Média de acertos', value: `${stats.average}%`, icon: BarChart3, color: 'text-emerald-600 bg-emerald-50' },
@@ -170,71 +171,39 @@ export default function DashboardClient({ simulados, stats }: DashboardClientPro
 
   return (
     <DashboardShell>
+      <div className="brand-study min-h-[75vh]">
       <div className="mx-auto max-w-7xl p-4 pb-12 sm:p-6 lg:p-8">
-        <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#071a42] via-[#0b3274] to-blue-600 px-6 py-7 text-white shadow-xl shadow-blue-950/10 sm:px-8 sm:py-9">
-          <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-cyan-300/20 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 left-1/3 h-52 w-52 rounded-full bg-blue-300/20 blur-3xl" />
-          <div className="relative grid gap-7 lg:grid-cols-[1fr_310px] lg:items-center">
-            <div>
-              <div className="mb-4 flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold backdrop-blur">
-                  {stats.isPro ? <Crown className="h-3.5 w-3.5 text-amber-300" /> : <Sparkles className="h-3.5 w-3.5 text-cyan-200" />}
-                  Plano {stats.isPro ? 'Pro' : 'Grátis'}
-                </span>
-                <span className="text-xs font-semibold text-blue-100">Sua central de estudos</span>
-              </div>
-              <h1 className="max-w-2xl text-3xl font-black tracking-tight sm:text-4xl">Olá, {user?.name || 'Estudante'}! <span aria-hidden>👋</span></h1>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-100 sm:text-base">Continue de onde parou ou transforme um novo material em questões personalizadas.</p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Link href="/dashboard/novo" className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-black text-blue-800 shadow-lg shadow-blue-950/20 transition hover:-translate-y-0.5 hover:bg-blue-50">
-                  <FilePlus2 className="h-4 w-4" /> Criar simulado
-                </Link>
-                <Link href="/dashboard/hoje" className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-black text-white backdrop-blur transition hover:bg-white/20">
-                  <CalendarDays className="h-4 w-4" /> Ver meu dia
-                </Link>
-              </div>
-            </div>
+        <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="brand-kicker">ÁREA DE ESTUDOS</p>
+            <h1 className="mt-2 text-4xl font-extrabold tracking-tight">Hoje</h1>
+            <p className="brand-muted mt-1 text-lg">Olá, {user?.name || 'estudante'}.</p>
+          </div>
+          <div className="brand-card !px-3 !py-2 !shadow-none">
+            <p className="brand-muted text-sm font-bold">{stats.unlimited ? 'Gerações ilimitadas' : stats.used + ' de ' + stats.limit + ' gerações usadas no mês'}</p>
+            {!stats.isPro && <Link href="/dashboard/assinatura" className="brand-link text-sm">Conhecer o Pro</Link>}
+          </div>
+        </header>
 
-            <div className="rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-md">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-200">Uso mensal</p>
-                  <p className="mt-2 text-2xl font-black">{stats.unlimited ? 'Ilimitado' : `${stats.used} de ${stats.limit}`}</p>
-                  <p className="mt-1 text-xs text-blue-100">{stats.unlimited ? 'Conta sem limite de gerações' : `${stats.remaining} ${stats.remaining === 1 ? 'geração disponível' : 'gerações disponíveis'}`}</p>
-                </div>
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15"><TrendingUp className="h-5 w-5" /></span>
-              </div>
-              {!stats.unlimited && (
-                <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/15" aria-label={`${stats.used} de ${stats.limit} gerações utilizadas`}>
-                  <div className="h-full rounded-full bg-gradient-to-r from-cyan-300 to-white transition-all" style={{ width: `${Math.min(100, Math.max(0, ((stats.used || 0) / Math.max(stats.limit || 1, 1)) * 100))}%` }} />
-                </div>
-              )}
-              {!stats.isPro && <Link href="/dashboard/assinatura" className="mt-4 inline-flex items-center gap-1.5 text-xs font-black text-white hover:text-cyan-200">Conhecer o Pro <ArrowRight className="h-3.5 w-3.5" /></Link>}
-            </div>
+        <section className="brand-card brand-dashboard-next" aria-labelledby="next-study-title">
+          <span className="brand-label">{next.badge}</span>
+          <h2 id="next-study-title" className="mt-3 break-words text-2xl font-extrabold tracking-tight sm:text-3xl">{next.title}</h2>
+          <p className="brand-muted mt-1 text-lg">{next.detail}</p>
+          {next.position !== undefined && <div className="brand-track max-w-52" aria-hidden="true"><span style={{ width: next.position + '%' }} /></div>}
+          <div className="brand-actions !mt-4">
+            <Link href={next.href} className="brand-cta">{next.action}</Link>
+            {next.mode !== 'first' && next.mode !== 'new' && <Link href="/dashboard/novo" className="brand-cta brand-secondary"><FilePlus2 className="mr-1.5 h-4 w-4" /> Novo simulado</Link>}
           </div>
         </section>
 
-        {stats.dueReviews > 0 && (
+        {stats.dueReviews > 0 && next.mode !== 'review' && (
           <Link href="/dashboard/caderno-erros" className="mt-5 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950 shadow-sm transition hover:-translate-y-0.5 hover:border-amber-300 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-100">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"><Bell className="h-5 w-5" /></span>
-            <span className="flex-1"><strong>{stats.dueReviews} revisão{stats.dueReviews === 1 ? '' : 'ões'} vencida{stats.dueReviews === 1 ? '' : 's'}.</strong> Abra o caderno de erros para manter seu plano em dia.</span>
+            <span className="flex-1"><strong>{stats.dueReviews} {stats.dueReviews === 1 ? 'revisão pendente' : 'revisões pendentes'}.</strong> Abra o caderno de erros para manter seu plano em dia.</span>
             <ArrowRight className="hidden h-4 w-4 sm:block" />
           </Link>
         )}
 
-        <section id="estatisticas" className="scroll-margin-top-20 grid sm:grid-cols-2 xl:grid-cols-4 gap-4 mt-7">
-          {statCards.map(({ label, value, icon: Icon, color }) => (
-            <article key={label} className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
-              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition group-hover:scale-105 ${color}`}>
-                <Icon className="w-6 h-6" />
-              </span>
-              <div>
-                <p className="text-2xl font-black">{value}</p>
-                <p className="text-sm text-slate-500">{label}</p>
-              </div>
-            </article>
-          ))}
-        </section>
 
         <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
         <section id="historico" className="scroll-margin-top-20 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -292,6 +261,21 @@ export default function DashboardClient({ simulados, stats }: DashboardClientPro
         </aside>
         </div>
 
+        <section id="estatisticas" className="scroll-margin-top-20 grid sm:grid-cols-2 xl:grid-cols-4 gap-4 mt-7">
+          {statCards.map(({ label, value, icon: Icon, color }) => (
+            <article key={label} className="group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
+              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition group-hover:scale-105 ${color}`}>
+                <Icon className="w-6 h-6" />
+              </span>
+              <div>
+                <p className="text-2xl font-black">{value}</p>
+                <p className="text-sm text-slate-500">{label}</p>
+              </div>
+            </article>
+          ))}
+        </section>
+
+      </div>
       </div>
     </DashboardShell>
   )

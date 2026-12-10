@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 const options = [
   { id: 'A', answer: 'R$ 400' },
@@ -12,33 +12,49 @@ const options = [
 export function QuizExample() {
   const [selected, setSelected] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  const firstOption = useRef<HTMLInputElement>(null)
+  const resultHeading = useRef<HTMLDivElement>(null)
+
+  function reveal(event: React.FormEvent) {
+    event.preventDefault()
+    if (!selected) return
+    setSubmitted(true)
+    requestAnimationFrame(() => resultHeading.current?.focus())
+  }
+
+  function reset() {
+    setSelected('')
+    setSubmitted(false)
+    requestAnimationFrame(() => firstOption.current?.focus())
+  }
 
   return (
-    <form onSubmit={event => { event.preventDefault(); if (selected) setSubmitted(true) }} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+    <form onSubmit={reveal} className="brand-card brand-quiz">
+      <div className="brand-sheet-meta mb-3"><span>MATEMÁTICA · PORCENTAGEM</span><span>EXEMPLO</span></div>
       <fieldset disabled={submitted}>
-        <legend className="text-lg font-bold">Uma apostila de R$ 500 recebe um desconto de 20%. Em seguida, o preço com desconto aumenta 10%. Qual é o preço final?</legend>
-        <div className="my-5 space-y-3">
-          {options.map(({ id, answer }) => (
-            <label key={id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-300 p-3 text-slate-700 has-[:checked]:border-blue-500">
-              <input type="radio" name="answer" value={id} checked={selected === id} onChange={event => setSelected(event.target.value)} className="h-4 w-4 accent-blue-600" />
+        <legend>Uma apostila de R$ 500 recebe um desconto de 20%. Em seguida, o preço com desconto aumenta 10%. Qual é o preço final?</legend>
+        <div className="brand-options">
+          {options.map(({ id, answer }, index) => (
+            <label key={id}>
+              <input ref={index === 0 ? firstOption : undefined} type="radio" name="answer" value={id} checked={selected === id} onChange={event => setSelected(event.target.value)} />
               <span>{id}) {answer}</span>
             </label>
           ))}
         </div>
       </fieldset>
-      {!submitted && <button type="submit" disabled={!selected} className="rounded-xl bg-blue-700 px-4 py-3 font-bold text-white hover:bg-blue-800 disabled:opacity-50">Conferir resposta</button>}
-      <div role="status" aria-live="polite">
-        {submitted && <div className="rounded-xl border border-blue-300 bg-blue-50 p-4 text-slate-900 dark:text-slate-100">
+      {!submitted && <button type="submit" disabled={!selected} className="brand-cta">Conferir resposta</button>}
+      <div role="status" aria-live="polite" tabIndex={-1} ref={resultHeading}>
+        {submitted && <div className="brand-feedback" data-correct={selected === 'C'}>
           <p className="font-bold">{selected === 'C' ? 'Você acertou!' : 'A resposta correta é C) R$ 440.'}</p>
           <p className="mt-1">O desconto reduz o preço para R$ 400. Depois, 10% de R$ 400 são R$ 40. Somando, o preço final é R$ 440.</p>
-          <details className="mt-3 border-t border-blue-200 pt-3">
-            <summary className="cursor-pointer font-bold">Trecho do material demonstrativo</summary>
-            <p className="mt-2 text-sm font-semibold">Porcentagem · Página 1</p>
-            <blockquote className="mt-1 border-l-2 border-blue-300 pl-3 text-sm">Ao aplicar dois percentuais em sequência, o segundo é calculado sobre o valor que resultou do primeiro.</blockquote>
+          <details className="brand-citation">
+            <summary>Trecho do material demonstrativo</summary>
+            <p className="mt-2 font-semibold">Porcentagem · Página 1</p>
+            <blockquote>Ao aplicar dois percentuais em sequência, o segundo é calculado sobre o valor que resultou do primeiro.</blockquote>
           </details>
         </div>}
       </div>
-      {submitted && <button type="button" onClick={() => { setSelected(''); setSubmitted(false) }} className="mt-4 font-bold text-blue-800 underline dark:text-[#93c5fd]">Tentar novamente</button>}
+      {submitted && <button type="button" onClick={reset} className="brand-cta brand-secondary">Tentar novamente</button>}
     </form>
   )
 }

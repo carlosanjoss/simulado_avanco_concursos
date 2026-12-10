@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, Award, Bookmark, BookOpenCheck, Check, CheckCircle2, Clock3, FileText, Loader2, MessageSquareWarning, Pause, Play, RefreshCw, Save, X, XCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Award, Bookmark, BookOpenCheck, Check, CheckCircle2, ChevronDown, Clock3, FileText, Loader2, MessageSquareWarning, Pause, Play, RefreshCw, Save, X, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import DashboardShell from '@/components/dashboard/DashboardShell';
 import { PerformanceBreakdown } from '@/components/quiz/PerformanceBreakdown';
@@ -309,7 +309,7 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
     const performanceMessage = percentage >= 85 ? 'Excelente desempenho!' : percentage >= 70 ? 'Muito bom! Continue avançando.' : percentage >= 50 ? 'Bom começo. Revise os pontos de atenção.' : 'Continue revisando o material e tente novamente.';
     return (
       <DashboardShell>
-        <div className="mx-auto max-w-5xl p-4 pb-10 sm:p-7">
+        <div className="brand-study mx-auto max-w-5xl p-4 pb-10 sm:p-7">
           <section className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-sm text-center relative overflow-hidden">
             <Award className="w-16 h-16 text-[#b77900] mx-auto" /><h1 className="text-3xl sm:text-4xl font-black mt-3">Simulado concluído!</h1><p className="text-slate-600 mt-2">{performanceMessage} Você finalizou {simulado.titulo}.</p>
             <div className="grid md:grid-cols-[300px_1fr] gap-6 mt-9 text-left">
@@ -333,7 +333,7 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
 
   return (
     <DashboardShell focusMode>
-      <div className="mx-auto max-w-[1380px] px-4 py-5 sm:px-7 sm:py-7 lg:px-10 pb-16">
+      <div className="brand-study mx-auto max-w-[1380px] px-4 py-5 sm:px-7 sm:py-7 lg:px-10 pb-16">
         <section className="overflow-hidden rounded-3xl border border-blue-100 bg-white shadow-[0_18px_55px_rgba(15,45,95,0.08)]">
           <div className="flex flex-col gap-5 border-b border-slate-100 px-5 py-5 sm:px-7 lg:flex-row lg:items-center lg:justify-between">
             <div className="min-w-0">
@@ -360,7 +360,12 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
             <div className="mt-5 grid gap-2 border-t border-slate-100 pt-4 text-xs font-semibold text-slate-500"><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-blue-700" /> Questão atual</span><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Respondida</span><span className="flex items-center gap-2"><Bookmark className="h-3 w-3 text-amber-600" /> Marcada para revisar</span></div>
           </aside>
           <main className="min-w-0">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:hidden"><div className="flex items-center justify-between"><div><p className="font-black">Questões</p><p className="text-xs text-slate-500">Selecione uma questão disponível</p></div><span className="rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-black text-blue-700">{Object.keys(confirmedAnswers).length}/{questions.length}</span></div><QuestionNavigator questions={questions} currentIndex={currentIndex} confirmedAnswers={confirmedAnswers} markedQuestions={markedQuestions} freeNavigation={simulado.examMode} onSelect={moveToQuestion} vertical /></div>
+            <details className="brand-card group mb-4 !p-3 lg:hidden">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-bold">
+                <span>Mapa de questões</span><span className="flex items-center gap-2">{Object.keys(confirmedAnswers).length}/{questions.length} <ChevronDown className="h-4 w-4 group-open:rotate-180" aria-hidden="true" /></span>
+              </summary>
+              <QuestionNavigator questions={questions} currentIndex={currentIndex} confirmedAnswers={confirmedAnswers} markedQuestions={markedQuestions} freeNavigation={simulado.examMode} onSelect={moveToQuestion} vertical />
+            </details>
 
         <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-[0_12px_40px_rgba(15,45,95,0.07)] sm:p-8 lg:p-10">
           <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap gap-2"><span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-black capitalize text-blue-700">{{ multipla_escolha: 'Múltipla escolha', certo_errado: 'Certo ou errado', discursiva: 'Discursiva' }[question.tipo]}</span><span className="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-black text-amber-700">{question.dificuldade}</span>{simulado.examBoard !== 'GENERIC' && <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-black">{simulado.examBoard}</span>}</div><button type="button" onClick={() => setMarkedQuestions((current) => current.includes(question.id) ? current.filter((id) => id !== question.id) : [...current, question.id])} className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-black ${markedQuestions.includes(question.id) ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-600'}`}><Bookmark className="h-4 w-4" fill={markedQuestions.includes(question.id) ? 'currentColor' : 'none'} /> Revisar</button></div>
@@ -369,7 +374,7 @@ export default function SimuladoClient({ simulado, forceRetake = false }: { simu
 
           {confirmed && simulado.feedbackMode !== 'DEFERRED' && <><div className={`mt-7 rounded-2xl border p-5 ${question.tipo === 'discursiva' ? 'bg-blue-50 border-blue-200' : evaluations[question.id]?.correct ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'}`}><h3 className="font-black text-lg">{question.tipo === 'discursiva' ? 'Compare sua resposta' : evaluations[question.id]?.correct ? 'Correto!' : 'Resposta incorreta'}</h3><p className="mt-3 text-sm"><strong>Resposta esperada:</strong> {evaluations[question.id]?.correctAnswer}</p><p className="mt-3 text-sm leading-relaxed"><strong>Justificativa:</strong> {evaluations[question.id]?.justification}</p><SourceEvidence sources={evaluations[question.id]?.sources} /></div><div className="mt-4"><button type="button" onClick={() => setReportOpen((open) => !open)} className="inline-flex items-center gap-2 text-sm font-bold text-slate-700 hover:text-blue-700"><MessageSquareWarning className="w-4 h-4" /> Reportar problema nesta questão</button>{reportOpen && <div className="mt-3 rounded-2xl border border-slate-200 bg-slate-50 p-4"><label htmlFor="question-report" className="text-sm font-bold">O que precisa ser corrigido?</label><textarea id="question-report" value={reportMessage} onChange={(event) => setReportMessage(event.target.value.slice(0, 1000))} rows={3} className="mt-2 w-full rounded-xl border border-slate-300 bg-white p-3 outline-none focus:ring-2 focus:ring-blue-600" placeholder="Ex.: a resposta não está no documento ou a justificativa ficou confusa." /><div className="mt-2 flex justify-end gap-2"><button type="button" onClick={() => setReportOpen(false)} className="px-4 py-2 text-sm font-bold text-slate-700">Cancelar</button><button type="button" onClick={reportQuestion} disabled={reporting || reportMessage.trim().length < 3} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-60">{reporting ? 'Enviando...' : 'Enviar feedback'}</button></div></div>}</div></>}
 
-          <div className="mt-8 flex flex-col-reverse justify-between gap-3 border-t border-slate-100 pt-6 sm:flex-row"><button onClick={() => moveToQuestion(currentIndex - 1)} disabled={saving || currentIndex === 0} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-5 py-3 font-bold transition-colors hover:bg-slate-50 disabled:opacity-40"><ArrowLeft className="h-4 w-4" /> Anterior</button>{!confirmed ? <button onClick={confirmAnswer} disabled={saving || !selectedAnswers[question.id]} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-7 py-3 font-black text-white shadow-lg shadow-blue-700/20 transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40">Confirmar resposta <ArrowRight className="h-4 w-4" /></button> : currentIndex < questions.length - 1 ? <button onClick={() => moveToQuestion(currentIndex + 1)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-7 py-3 font-black text-white shadow-lg shadow-blue-700/20">Próxima questão <ArrowRight className="h-4 w-4" /></button> : <button onClick={finishQuiz} disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#ffc400] px-7 py-3 font-black text-[#06183d] shadow-lg shadow-amber-300/30">Finalizar simulado <Award className="h-5 w-5" /></button>}</div>
+          <div className="brand-quiz-actions mt-8 flex flex-col-reverse justify-between gap-3 border-t border-slate-100 pt-4 sm:flex-row"><button onClick={() => moveToQuestion(currentIndex - 1)} disabled={saving || currentIndex === 0} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-5 py-3 font-bold transition-colors hover:bg-slate-50 disabled:opacity-40"><ArrowLeft className="h-4 w-4" /> Anterior</button>{!confirmed ? <button onClick={confirmAnswer} disabled={saving || !selectedAnswers[question.id]} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-7 py-3 font-black text-white shadow-lg shadow-blue-700/20 transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40">Confirmar resposta <ArrowRight className="h-4 w-4" /></button> : currentIndex < questions.length - 1 ? <button onClick={() => moveToQuestion(currentIndex + 1)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-7 py-3 font-black text-white shadow-lg shadow-blue-700/20">Próxima questão <ArrowRight className="h-4 w-4" /></button> : <button onClick={finishQuiz} disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#ffc400] px-7 py-3 font-black text-[#06183d] shadow-lg shadow-amber-300/30">Finalizar simulado <Award className="h-5 w-5" /></button>}</div>
         </section>
           </main>
         </div>
@@ -394,9 +399,9 @@ function SourceEvidence({ sources }: { sources?: QuestionEvaluation['sources'] }
     .filter((source) => source.excerpt.trim() && Number.isSafeInteger(source.pageNumber) && source.pageNumber > 0)
     .sort((a, b) => a.pageNumber - b.pageNumber || b.similarity - a.similarity);
   if (!excerpts.length) return null;
-  return <details className="mt-4 rounded-xl border border-blue-200 bg-white/70 p-4">
-    <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-bold text-blue-900"><BookOpenCheck className="h-4 w-4" /> Trechos do material</summary>
-    <div className="mt-3 space-y-3 text-sm text-slate-700">
+  return <details className="brand-citation">
+    <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 font-bold"><BookOpenCheck className="h-4 w-4" /> Trechos do material</summary>
+    <div className="brand-muted mt-3 space-y-3 text-base">
       {excerpts.map((source, index) => <figure key={source.chunkId + ':' + index}>
         <figcaption className="mb-1 font-bold">{source.documentName ? source.documentName + ' · ' : ''}Página {source.pageNumber}</figcaption>
         <blockquote className="border-l-2 border-blue-200 pl-3 leading-relaxed">“{source.excerpt}”</blockquote>

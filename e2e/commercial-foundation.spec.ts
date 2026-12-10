@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 test('landing apresenta proposta verificável e acesso aos preços', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: /transforme seus pdfs/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /seu pdf vira treino/i })).toBeVisible()
   await expect(page.getByText('+2.000 estudantes')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Gerar meu primeiro simulado' })).toHaveAttribute('href', '/sign-up')
   await page.getByRole('link', { name: 'Preços' }).first().click()
