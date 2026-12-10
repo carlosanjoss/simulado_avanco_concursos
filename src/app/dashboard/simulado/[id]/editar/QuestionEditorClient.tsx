@@ -16,7 +16,7 @@ export default function QuestionEditorClient({ simuladoId, title, initialQuestio
   const update = (value: Partial<Question>) => setQuestions((current) => current.map((item, index) => index === selected ? { ...item, ...value } : item))
 
   async function submit(method: 'PATCH' | 'POST') {
-    if (!question || !supportsEditing) return
+    if (!question || (method === 'PATCH' && !supportsEditing)) return
     setSaving(true)
     try {
       const response = await fetch(`/api/simulados/${simuladoId}/questions/${question.id}`, { method, headers: { 'Content-Type': 'application/json' }, ...(method === 'PATCH' ? { body: JSON.stringify({ tema: question.tema, enunciado: question.enunciado, opcoes: question.opcoes, resposta_correta: question.resposta_correta, justificativa: question.justificativa, dificuldade: question.dificuldade }) } : {}) })
@@ -51,10 +51,13 @@ export default function QuestionEditorClient({ simuladoId, title, initialQuestio
           <section className="brand-card min-w-0" aria-labelledby="editor-question-title">
             <h2 id="editor-question-title" className="text-xl font-semibold">Questão {question.id}</h2>
             {!supportsEditing ? <>
-              <p className="brand-muted mt-2">O editor aceita apenas questões de múltipla escolha com quatro alternativas. Esta questão está disponível para consulta.</p>
+              <p className="brand-muted mt-2">A edição manual aceita apenas questões de múltipla escolha com quatro alternativas. Você pode consultar a questão ou usar a regeneração, que pode mudar seu formato.</p>
               <p className="mt-5 break-words">{question.enunciado}</p>
               {question.opcoes.length > 0 && <ul className="mt-4 space-y-2">{question.opcoes.map((option, index) => <li key={index} className="break-words">{option}</li>)}</ul>}
               <p className="mt-5 break-words"><strong>Resposta correta:</strong> {question.resposta_correta}</p>
+              <div className="mt-4">
+                <button type="button" disabled={saving} onClick={() => submit('POST')} className="brand-cta brand-secondary gap-2"><RefreshCw className="h-4 w-4" aria-hidden="true" /> Regenerar com IA</button>
+              </div>
             </> : <>
               <fieldset disabled={saving} className="min-w-0">
                 <legend className="sr-only">Conteúdo da questão</legend>
