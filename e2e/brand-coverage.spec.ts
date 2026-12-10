@@ -55,7 +55,7 @@ for (const panel of panels) {
     await page.route('**/api/**', async route => {
       const path = new URL(route.request().url()).pathname
       if (path.endsWith('/auth/me')) await route.fulfill({ json: { user: { id: 'fixture', email: 'fixture@example.com', name: 'Estudante teste', isAdmin: true } } })
-      else if (path === '/api/admin/users') await route.fulfill({ json: { users: [], invites: [], pagination: { total: 0, pages: 1 } } })
+      else if (path === '/api/admin/users') await route.fulfill({ json: { users: [], pagination: { total: 0, pages: 1 } } })
       else await route.fulfill({ json: { success: true, items: [], users: [], invites: [], materials: [], notices: [], providers: [], remaining: 2, progress: null, active: null } })
     })
     await page.goto(fixturePath + '?panel=' + panel, { waitUntil: 'domcontentloaded' })
@@ -70,6 +70,12 @@ for (const panel of panels) {
     await expect(logo).toBeVisible()
     await expect(logo).toHaveAttribute('src', /avanco-logo\.png/)
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+    if (panel === 'usuarios') {
+      await expect(page.getByRole('heading', { name: 'Contas cadastradas' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Feedbacks de questões' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Convites pendentes' })).toHaveCount(0)
+      await expect(page.getByRole('heading', { name: 'Convidar usuário' })).toHaveCount(0)
+    }
     if (panel === 'dashboard') {
       await expect(page.getByRole('navigation', { name: 'Menu móvel' })).toBeVisible()
       await expect(page.getByRole('link', { name: 'Gerenciar usuários' })).toBeVisible()

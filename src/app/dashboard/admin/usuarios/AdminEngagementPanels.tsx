@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useEffect, useState } from 'react'
-import { Copy, Loader2, MailPlus, MessageSquareText } from 'lucide-react'
+import { MessageSquareText } from 'lucide-react'
 
 type Feedback = {
   id: string
@@ -14,16 +14,10 @@ type Feedback = {
   simulado: { titulo: string; pdfNome: string }
 }
 
-export default function AdminEngagementPanels({ onInviteCreated }: { onInviteCreated: () => void | Promise<void> }) {
+export default function AdminEngagementPanels() {
   const [feedbacks, setFeedbacks] = useState<Feedback[]>([])
   const [loadingFeedbacks, setLoadingFeedbacks] = useState(true)
   const [feedbackError, setFeedbackError] = useState<string | null>(null)
-  const [inviteEmail, setInviteEmail] = useState('')
-  const [inviteName, setInviteName] = useState('')
-  const [inviting, setInviting] = useState(false)
-  const [inviteMessage, setInviteMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
-  const [inviteLink, setInviteLink] = useState<string | null>(null)
-
   useEffect(() => {
     async function fetchFeedbacks() {
       setLoadingFeedbacks(true)
@@ -42,56 +36,7 @@ export default function AdminEngagementPanels({ onInviteCreated }: { onInviteCre
     void fetchFeedbacks()
   }, [])
 
-  async function handleInvite(event: React.FormEvent) {
-    event.preventDefault()
-    if (!inviteEmail.trim()) return
-    setInviting(true)
-    setInviteMessage(null)
-    setInviteLink(null)
-    try {
-      const response = await fetch('/api/admin/invite', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: inviteEmail.trim(), name: inviteName.trim() || undefined }),
-      })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Erro ao enviar convite')
-      setInviteLink(data.inviteUrl || null)
-      setInviteMessage({
-        type: data.emailSent || data.emailError === 'EMAIL_NOT_CONFIGURED' ? 'success' : 'error',
-        text: data.emailSent
-          ? `Convite enviado por e-mail para ${inviteEmail.trim()}.`
-          : data.emailError === 'EMAIL_NOT_CONFIGURED'
-            ? 'Convite criado. E-mail não configurado — copie o link abaixo e envie manualmente.'
-            : `Convite criado, mas o e-mail falhou: ${data.emailError || 'erro desconhecido'}. Copie o link abaixo.`,
-      })
-      setInviteEmail('')
-      setInviteName('')
-      await onInviteCreated()
-    } catch (error) {
-      setInviteMessage({ type: 'error', text: error instanceof Error ? error.message : 'Erro ao enviar convite' })
-    } finally {
-      setInviting(false)
-    }
-  }
-
-  return <>
-    <section className="brand-card mt-6 overflow-hidden !p-0">
-      <div className="flex items-center gap-3 border-b border-[var(--av-line)] px-6 py-5">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[var(--av-blue)]"><MailPlus className="h-5 w-5" /></span>
-        <div><h2 className="text-xl font-extrabold tracking-tight">Convidar usuário</h2><p className="text-sm brand-muted">Cadastre o e-mail para enviar um convite de acesso à plataforma.</p></div>
-      </div>
-      <form onSubmit={handleInvite} className="bg-slate-50 p-5 sm:p-6">
-        <div className="grid gap-3 lg:grid-cols-[220px_minmax(280px,1fr)_auto]">
-          <input aria-label="Nome (opcional)" type="text" value={inviteName} onChange={(event) => setInviteName(event.target.value)} placeholder="Nome (opcional)" disabled={inviting} className="rounded-xl border border-[var(--av-line)] bg-[var(--av-surface)] px-4 py-3 outline-none focus:border-transparent focus:ring-2 focus:ring-blue-500" />
-          <input aria-label="E-mail do usuário" type="email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="E-mail do usuário" disabled={inviting} required className="rounded-xl border border-[var(--av-line)] bg-[var(--av-surface)] px-4 py-3 outline-none focus:border-transparent focus:ring-2 focus:ring-blue-500" />
-          <button type="submit" disabled={inviting || !inviteEmail.trim()} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-6 py-3 font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50">{inviting ? <Loader2 className="h-4 w-4 animate-spin" /> : <MailPlus className="h-4 w-4" />}{inviting ? 'Enviando...' : 'Enviar convite'}</button>
-        </div>
-        {inviteMessage && <p role={inviteMessage.type === 'error' ? 'alert' : 'status'} className={`mt-3 text-sm font-medium ${inviteMessage.type === 'success' ? 'text-emerald-700' : 'text-red-700'}`}>{inviteMessage.text}</p>}
-        {inviteLink && <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center"><input aria-label="Link do convite" readOnly value={inviteLink} onFocus={(event) => event.currentTarget.select()} className="min-w-0 flex-1 rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] px-3 py-2 text-xs brand-muted" /><button type="button" onClick={() => navigator.clipboard.writeText(inviteLink)} className="inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] px-4 py-2 text-xs font-bold hover:bg-slate-100"><Copy className="h-3.5 w-3.5" /> Copiar link</button></div>}
-      </form>
-    </section>
-
+  return (
     <section id="feedbacks" className="brand-card mt-6 overflow-hidden !p-0">
       <div className="flex items-center gap-3 border-b border-[var(--av-line)] px-6 py-5">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><MessageSquareText className="h-5 w-5" /></span>
@@ -116,5 +61,5 @@ export default function AdminEngagementPanels({ onInviteCreated }: { onInviteCre
         </table>
       </div>
     </section>
-  </>
+  )
 }

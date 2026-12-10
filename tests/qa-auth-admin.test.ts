@@ -78,6 +78,12 @@ describe('admin: contratos e dependências', () => {
     expect((await listUsers(request('admin/users'))).status).toBe(403)
     expect(m.list).not.toHaveBeenCalled()
   })
+  it('lista usuários sem consultar ou retornar convites no cadastro aberto', async () => {
+    const response = await listUsers(request('admin/users'))
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ users: [], pagination: { page: 1, pageSize: 20, total: 0, pages: 1 } })
+    expect(m.invites).not.toHaveBeenCalled()
+  })
   it('mantém tipos estritos em opções de convite e confirmação', async () => {
     expect((await invite(request('admin/invite', 'POST', JSON.stringify({ email: 'test@example.com', preview: 'false' })))).status).toBe(400)
     expect((await deleteManagedUser(request('admin/users/other', 'DELETE', '{"confirmEmail":123}'), { params: Promise.resolve({ id: 'other' }) })).status).toBe(400)

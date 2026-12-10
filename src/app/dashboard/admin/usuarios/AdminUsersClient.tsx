@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, Search, Shield, Trash2, UserCheck, UserX, RotateCcw, LogOut, MailX } from 'lucide-react'
+import { Search, Shield, Trash2, UserCheck, UserX, RotateCcw, LogOut } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/components/providers'
 import AdminEngagementPanels from './AdminEngagementPanels'
@@ -18,22 +18,9 @@ type ManagedUser = {
   _count: { simulados: number; tentativas: number }
 }
 
-type Invite = { id: string; email: string; name: string | null; expiresAt: string; createdAt: string }
-
-function formatDaysRemaining(expiresAt: string): string {
-  const now = new Date()
-  const expires = new Date(expiresAt)
-  const diffMs = expires.getTime() - now.getTime()
-  const days = Math.ceil(diffMs / (1000 * 60 * 60 * 24))
-  if (days <= 0) return 'Expirado'
-  if (days === 1) return 'Expira hoje'
-  return `${days} dia${days > 1 ? 's' : ''}`
-}
-
 export default function AdminUsersClient() {
   const { user: currentUser } = useAuth()
   const [users, setUsers] = useState<ManagedUser[]>([])
-  const [invites, setInvites] = useState<Invite[]>([])
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
   const [pages, setPages] = useState(1)
@@ -41,12 +28,6 @@ export default function AdminUsersClient() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
-  const [invitePage, setInvitePage] = useState(1)
-  const invitePageSize = 5
-  const invitePageCount = Math.max(1, Math.ceil(invites.length / invitePageSize))
-  const currentInvitePage = Math.min(invitePage, invitePageCount)
-  const visibleInvites = invites.slice((currentInvitePage - 1) * invitePageSize, currentInvitePage * invitePageSize)
-
   const loadUsers = useCallback(async () => {
     setLoading(true)
     setLoadError('')
@@ -55,7 +36,6 @@ export default function AdminUsersClient() {
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Não foi possível carregar os usuários')
       setUsers(data.users)
-      setInvites(data.invites)
       setPages(data.pagination.pages)
       setTotal(data.pagination.total)
     } catch (error) {
@@ -102,50 +82,6 @@ export default function AdminUsersClient() {
     } finally {
       setBusyId(null)
     }
-  }
-
-  async function resendInvite(invite: Invite) {
-    setBusyId(invite.id)
-    try {
-      const response = await fetch(`/api/admin/invite`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: invite.email, name: invite.name || undefined, resend: true }),
-      })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Não foi possível reenviar o convite')
-      toast.success(data.emailSent ? 'Convite reenviado por e-mail' : `Convite reenviado (e-mail falhou: ${data.emailError || 'erro desconhecido'})`)
-      await loadUsers()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Não foi possível reenviar o convite')
-    } finally {
-      setBusyId(null)
-    }
-  }
-
-  async function cancelInvite(invite: Invite) {
-    setBusyId(invite.id)
-    try {
-      const response = await fetch(`/api/admin/invites/${invite.id}`, { method: 'DELETE' })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'Não foi possível cancelar o convite')
-      toast.success('Convite cancelado')
-      await loadUsers()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Não foi possível cancelar o convite')
-    } finally {
-      setBusyId(null)
-    }
-  }
-
-  function formatDaysRemaining(expiresAt: string): string {
-    const now = new Date()
-    const expires = new Date(expiresAt)
-    const diffMs = expires.getTime() - now.getTime()
-    const days = Math.ceil(diffMs / (1000 * 60 * 60 * 24))
-    if (days <= 0) return 'Expirado'
-    if (days === 1) return 'Expira hoje'
-    return `${days} dia${days > 1 ? 's' : ''}`
   }
 
   return (
@@ -236,71 +172,7 @@ export default function AdminUsersClient() {
         </div>
       </section>
 
-      <section className="brand-card mt-6 overflow-hidden !p-0">
-        <div className="border-b border-[var(--av-line)] px-6 py-5">
-          <h2 className="text-xl font-extrabold tracking-tight">Convites pendentes</h2>
-          <p className="text-sm brand-muted">{invites.length} link{invites.length === 1 ? '' : 's'} ativo{invites.length === 1 ? '' : 's'} que ainda não foram utilizados</p>
-        </div>
-        {invites.length === 0 ? (
-          <p className="p-8 text-center brand-muted">Nenhum convite pendente.</p>
-        ) : (
-          <>
-            <div className="divide-y divide-[var(--av-line)]">
-              {visibleInvites.map((invite) => (
-                <div key={invite.id} className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex-1">
-                    <p className="font-bold">{invite.name || 'Sem nome'}</p>
-                    <p className="text-sm brand-muted">
-                      {invite.email} · {formatDaysRemaining(invite.expiresAt)}
-                    </p>
-                  </div>
-                  <div className="flex flex-col sm:flex-row gap-2">
-                    <button
-                      disabled={busyId === invite.id}
-                      onClick={() => resendInvite(invite)}
-                      className="inline-flex items-center gap-2 rounded-lg border border-[var(--av-line)] px-4 py-2 text-sm font-bold text-[var(--av-blue)] hover:bg-blue-50 disabled:opacity-50"
-                    >
-                      <RotateCcw className="h-4 w-4" /> Reenviar
-                    </button>
-                    <button
-                      disabled={busyId === invite.id}
-                      onClick={() => cancelInvite(invite)}
-                      className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50"
-                    >
-                      <MailX className="h-4 w-4" /> Cancelar
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-            {invitePageCount > 1 && (
-              <div className="flex items-center justify-center gap-3 border-t border-[var(--av-line)] bg-[var(--av-paper)] px-4 py-4">
-                <button
-                  type="button"
-                  onClick={() => setInvitePage((value) => Math.max(1, value - 1))}
-                  disabled={currentInvitePage === 1}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] px-3 py-2 text-sm font-bold disabled:opacity-40"
-                >
-                  <ChevronLeft className="h-4 w-4" /> Anterior
-                </button>
-                <span className="text-sm font-bold brand-muted">
-                  {currentInvitePage} de {invitePageCount}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setInvitePage((value) => Math.min(invitePageCount, value + 1))}
-                  disabled={currentInvitePage === invitePageCount}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] px-3 py-2 text-sm font-bold disabled:opacity-40"
-                >
-                  Próxima <ChevronRight className="h-4 w-4" />
-                </button>
-              </div>
-            )}
-          </>
-        )}
-      </section>
-
-      <AdminEngagementPanels onInviteCreated={loadUsers} />
+      <AdminEngagementPanels />
 
       <style jsx>{`
         .admin-action {

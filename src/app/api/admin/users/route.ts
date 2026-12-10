@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
     : {}
   const monthKey = getCurrentMonthKey()
 
-  const [users, total, invites] = await Promise.all([
+  const [users, total] = await Promise.all([
     prisma.user.findMany({
       where,
       orderBy: { createdAt: 'desc' },
@@ -44,17 +44,10 @@ export async function GET(request: NextRequest) {
       },
     }),
     prisma.user.count({ where }),
-    prisma.pendingInvite.findMany({
-      where: { used: false, expiresAt: { gt: new Date() } },
-      orderBy: { createdAt: 'desc' },
-      take: 50,
-      select: { id: true, email: true, name: true, expiresAt: true, createdAt: true },
-    }),
   ])
 
   return NextResponse.json({
     users: users.map(({ monthlyUsage, ...user }) => ({ ...user, monthlyUsage: monthlyUsage[0]?.count ?? 0 })),
-    invites,
     pagination: { page, pageSize, total, pages: Math.max(1, Math.ceil(total / pageSize)) },
   })
 }
