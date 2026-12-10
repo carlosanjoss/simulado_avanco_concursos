@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { verifyProductionBindings } from '../scripts/verify-production-bindings.mjs';
 
-const ref = 'ytbyklrpopkwqpttcgap';
+const ref = 'sxwlyzthektulbrsmydx';
 const env = {
   VERCEL_ENV: 'production',
   SUPABASE_URL: `https://${ref}.supabase.co`,
@@ -30,4 +30,11 @@ test('rejects staging Supabase and malformed URLs without exposing input', () =>
 test('requires a production sender and forbids sandbox activation', () => {
   assert.throws(() => verifyProductionBindings({ ...env, RESEND_API_KEY: ' ', EMAIL_FROM: '', ASAAS_SANDBOX_ENABLED: '1' }),
     /RESEND_API_KEY.*EMAIL_FROM.*ASAAS_SANDBOX_ENABLED/);
+});
+
+test('rejects old production and homologation databases for the fresh launch', () => {
+  for (const wrong of ['ytbyklrpopkwqpttcgap', 'xgcktasesgsdederinjp']) {
+    const supplied = Object.fromEntries(Object.entries(env).map(([k, v]) => [k, v.replaceAll(ref, wrong)]));
+    assert.throws(() => verifyProductionBindings(supplied), /SUPABASE_URL.*DATABASE_URL.*DIRECT_URL/);
+  }
 });
