@@ -19,8 +19,9 @@ async function readPaymentStatus(controller: AbortController) {
   }
 }
 
-export function PaymentStatusBanner({ initialState, active }: { initialState?: string; active: boolean }) {
+export function PaymentStatusBanner({ initialState, active, sandboxAsaas = false }: { initialState?: string; active: boolean; sandboxAsaas?: boolean }) {
   const router = useRouter()
+  const successUrl = sandboxAsaas ? '/dashboard/assinatura?sandbox=asaas&payment=success' : '/dashboard/assinatura?payment=success'
   const requestedState = (['pending', 'success', 'failure'].includes(initialState || '') ? initialState : undefined) as PaymentState | undefined
   const state = requestedState === 'success' && !active ? 'pending' : requestedState
   const [timedOut, setTimedOut] = useState(false)
@@ -39,7 +40,7 @@ export function PaymentStatusBanner({ initialState, active }: { initialState?: s
       const confirmed = await readPaymentStatus(controller)
       if (manual.current !== controller) return
       if (confirmed) {
-        router.replace('/dashboard/assinatura?payment=success')
+        router.replace(successUrl)
         router.refresh()
       } else {
         setCheckMessage('O pagamento ainda não foi confirmado.')
@@ -80,7 +81,7 @@ export function PaymentStatusBanner({ initialState, active }: { initialState?: s
         if (await readPaymentStatus(pending) && !stopped) {
           window.clearTimeout(deadline)
           stop()
-          router.replace('/dashboard/assinatura?payment=success')
+          router.replace(successUrl)
           router.refresh()
           return
         }
@@ -100,14 +101,14 @@ export function PaymentStatusBanner({ initialState, active }: { initialState?: s
       window.clearTimeout(deadline)
       stop()
     }
-  }, [active, router, state])
+  }, [active, router, state, successUrl])
 
   if (!state) return null
   if (state === 'success' || (state === 'pending' && active)) {
     return <div role="status" className="brand-status-ok mt-6 flex items-start gap-3"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-current" /><div><p className="font-black">Seu plano Pro está ativo.</p><Link href="/dashboard" className="mt-2 inline-flex font-bold text-current underline">Ir para o dashboard</Link></div></div>
   }
   if (state === 'failure') {
-    return <div role="alert" className="brand-status-error mt-6 flex items-start gap-3"><AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-current" /><div><p className="font-black">O pagamento não foi concluído.</p><p className="mt-1 text-sm">Tente novamente ou escolha outra forma de pagamento na Nuvemshop.</p></div></div>
+    return <div role="alert" className="brand-status-error mt-6 flex items-start gap-3"><AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-current" /><div><p className="font-black">O pagamento não foi concluído.</p><p className="mt-1 text-sm">{sandboxAsaas ? 'A sessão de teste foi encerrada. Você pode iniciar outra simulação.' : 'Tente novamente ou escolha outra forma de pagamento na Nuvemshop.'}</p></div></div>
   }
-  return <div className="brand-status-warning mt-6 flex items-start gap-3"><LoaderCircle className={`mt-0.5 h-5 w-5 shrink-0 text-current ${!timedOut ? 'animate-spin' : ''}`} /><div className="flex-1"><p role="status" className="font-black">Aguardando confirmação do pagamento...</p><p className="mt-1 text-sm">Conclua a compra na aba da Avanço Concursos e volte para cá. O plano será ativado somente depois da confirmação da Nuvemshop.</p>{timedOut && <><p className="mt-2 text-sm font-bold">A confirmação está demorando, mas o processamento continuará em segundo plano.</p><button type="button" onClick={() => void refreshStatus()} disabled={checking} className="brand-cta brand-secondary mt-3 gap-2"><RefreshCw className={`h-4 w-4 ${checking ? 'animate-spin' : ''}`} />Verificar novamente</button><p role="status" className="mt-2 text-sm">{checkMessage}</p></>}</div></div>
+  return <div className="brand-status-warning mt-6 flex items-start gap-3"><LoaderCircle className={`mt-0.5 h-5 w-5 shrink-0 text-current ${!timedOut ? 'animate-spin' : ''}`} /><div className="flex-1"><p role="status" className="font-black">Aguardando confirmação do pagamento...</p><p className="mt-1 text-sm">{sandboxAsaas ? 'Conclua a simulação na aba Asaas Sandbox. O acesso de teste só será liberado após confirmação.' : 'Conclua a compra na aba da Avanço Concursos e volte para cá. O plano será ativado somente depois da confirmação da Nuvemshop.'}</p>{timedOut && <><p className="mt-2 text-sm font-bold">A confirmação está demorando, mas o processamento continuará em segundo plano.</p><button type="button" onClick={() => void refreshStatus()} disabled={checking} className="brand-cta brand-secondary mt-3 gap-2"><RefreshCw className={`h-4 w-4 ${checking ? 'animate-spin' : ''}`} />Verificar novamente</button><p role="status" className="mt-2 text-sm">{checkMessage}</p></>}</div></div>
 }

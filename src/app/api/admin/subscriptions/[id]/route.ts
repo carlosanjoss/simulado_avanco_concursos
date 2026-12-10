@@ -14,8 +14,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const parsed = schema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'Ação inválida' }, { status: 400 })
   const { id } = await params
-  const subscription = await prisma.subscription.findUnique({ where: { id }, select: { id: true, userId: true, status: true, planCode: true, currentPeriodEnd: true } })
+  const subscription = await prisma.subscription.findUnique({ where: { id }, select: { id: true, userId: true, status: true, provider: true, planCode: true, currentPeriodEnd: true } })
   if (!subscription) return NextResponse.json({ error: 'Assinatura não encontrada' }, { status: 404 })
+
+  if (subscription.provider === 'ASAAS_SANDBOX') return NextResponse.json({ error: 'Gerencie a recorrência de teste no Asaas Sandbox.' }, { status: 409 })
 
   const canceled = parsed.data.action === 'mark-canceled'
   if (canceled && subscription.status !== 'ACTIVE') return NextResponse.json({ error: 'Somente assinaturas ativas podem ser canceladas' }, { status: 409 })

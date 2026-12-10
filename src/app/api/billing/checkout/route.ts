@@ -6,9 +6,13 @@ import { getAuthenticatedUser } from '@/lib/server-auth'
 import { prisma } from '@/lib/prisma'
 import { getPublicPricing, isSubscriptionActive, type BillingInterval } from '@/lib/plans'
 
+import { getAsaasSandboxConfig } from '@/lib/asaas-sandbox'
+import { startAsaasSandboxCheckout } from '@/lib/asaas-sandbox-checkout'
+
 export const dynamic = 'force-dynamic'
 
 const checkoutSchema = z.object({
+  provider: z.literal('ASAAS_SANDBOX').optional(),
   planCode: z.enum(['MONTHLY', 'ANNUAL', 'MENSAL']).optional(),
   billingInterval: z.enum(['MONTHLY', 'ANNUAL']).optional(),
 }).refine((value) => value.planCode || value.billingInterval, 'Selecione o plano')
@@ -21,6 +25,20 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: 'Plano inválido' }, { status: 400 })
   const interval: BillingInterval = parsed.data.billingInterval
     || (parsed.data.planCode === 'ANNUAL' ? 'ANNUAL' : 'MONTHLY')
+
+  if (parsed.data.provider === 'ASAAS_SANDBOX') {
+    const config = getAsaasSandboxConfig()
+    const headers = { 'Cache-Control': 'no-store' }
+    if (!config || config.userId !== user.id || interval !== 'MONTHLY') {
+      return NextResponse.json({ error: 'Checkout indisponível.' }, { status: 404, headers })
+    }
+    try {
+      const result = await startAsaasSandboxCheckout(config, user.id)
+      return NextResponse.json(result.body, { status: result.status, headers })
+    } catch {
+      return NextResponse.json({ error: 'Não foi possível iniciar o checkout de teste. Tente novamente.' }, { status: 503, headers })
+    }
+  }
 
   const subscription = await prisma.subscription.findUnique({ where: { userId: user.id } })
   if (isSubscriptionActive(subscription)) {

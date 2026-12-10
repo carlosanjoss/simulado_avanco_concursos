@@ -15,13 +15,15 @@ export default async function AdminBillingPage() {
 
   const [subscriptions, failed, unmatched, events] = await Promise.all([
     prisma.subscription.findMany({
+      where: { provider: 'NUVEMSHOP' },
       take: 100,
       orderBy: { updatedAt: 'desc' },
       include: { user: { select: { email: true, name: true } } },
     }),
-    prisma.paymentEvent.count({ where: { status: 'FAILED' } }),
-    prisma.paymentEvent.count({ where: { status: 'IGNORED' } }),
+    prisma.paymentEvent.count({ where: { status: 'FAILED', provider: 'NUVEMSHOP' } }),
+    prisma.paymentEvent.count({ where: { status: 'IGNORED', provider: 'NUVEMSHOP' } }),
     prisma.paymentEvent.findMany({
+      where: { provider: 'NUVEMSHOP' },
       take: 100,
       orderBy: { createdAt: 'desc' },
       include: { user: { select: { email: true, name: true } } },

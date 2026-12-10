@@ -10,10 +10,12 @@ import { getMonthlyUsage } from '@/lib/usage-limit'
 import { supportEmail } from '@/lib/public-contact'
 import { getPublicPricing, isSubscriptionActive } from '@/lib/plans'
 
+import { getAsaasSandboxConfig } from '@/lib/asaas-sandbox'
+
 export const dynamic = 'force-dynamic'
 
 type SubscriptionPageProps = {
-  searchParams?: Promise<{ payment?: string; checkout?: string }>
+  searchParams?: Promise<{ payment?: string; checkout?: string; sandbox?: string }>
 }
 
 export default async function SubscriptionPage({ searchParams }: SubscriptionPageProps) {
@@ -21,13 +23,15 @@ export default async function SubscriptionPage({ searchParams }: SubscriptionPag
   const user = await getAuthenticatedUserFromCookie(cookie)
   if (!user) redirect('/sign-in')
 
-  const queryPromise: Promise<{ payment?: string; checkout?: string }> = searchParams || Promise.resolve({})
+  const queryPromise: Promise<{ payment?: string; checkout?: string; sandbox?: string }> = searchParams || Promise.resolve({})
   const [subscription, usage, query] = await Promise.all([
     prisma.subscription.findUnique({ where: { userId: user.id } }),
     getMonthlyUsage(user.id, user.email),
     queryPromise,
   ])
   const pricing = getPublicPricing()
+  const sandbox = getAsaasSandboxConfig()
+  const sandboxPriceLabel = sandbox ? new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2 }).format(sandbox.priceCents / 100) : undefined
   const active = isSubscriptionActive(subscription)
   const renewalCanceled = subscription?.status === 'CANCELED' && active
   const usageLabel = usage.unlimited ? `${usage.used} gerações neste mês · uso ilimitado` : `${usage.used} de ${usage.limit} gerações usadas neste mês`
@@ -43,7 +47,7 @@ export default async function SubscriptionPage({ searchParams }: SubscriptionPag
         </div>
         <span className="brand-muted text-sm font-bold">Plano atual: {active ? 'Pro' : 'Grátis'}</span>
       </header>
-      <PaymentStatusBanner initialState={query.payment} active={active} />
+      <PaymentStatusBanner initialState={query.payment} active={active} sandboxAsaas={sandbox?.userId === user.id && (query.sandbox === 'asaas' || subscription?.provider === 'ASAAS_SANDBOX')} />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_.8fr]">
         <section className="brand-card work-plan-summary brand-dashboard-next">
@@ -63,10 +67,17 @@ export default async function SubscriptionPage({ searchParams }: SubscriptionPag
 
         <section className="brand-card !shadow-none">
           <div className="flex items-center gap-3"><ShieldCheck className="h-6 w-6 text-[var(--av-blue)]" /><h2 className="text-lg font-black">Pagamento protegido</h2></div>
-          <p className="mt-3 text-sm leading-relaxed text-[var(--av-muted)]">Os dados de pagamento são tratados pela Nuvemshop/Nuvem Pago. O Avanço recebe apenas a confirmação necessária para liberar seu acesso.</p>
+          <p className="mt-3 text-sm leading-relaxed text-[var(--av-muted)]">{subscription?.provider === 'ASAAS_SANDBOX' ? 'Assinatura simulada no Asaas Sandbox. Nenhuma cobrança real.' : 'Os dados de pagamento são tratados pela Nuvemshop/Nuvem Pago. O Avanço recebe apenas a confirmação necessária para liberar seu acesso.'}</p>
         </section>
       </div>
 
+      {sandbox?.userId === user.id && !active && (!subscription || subscription.provider === 'ASAAS_SANDBOX') &&
+        <section className="brand-card mt-6" aria-label="Checkout Asaas Sandbox">
+          <p className="brand-kicker">Ambiente de teste</p>
+          <h2 className="mt-2 text-xl font-black">Assinatura mensal Asaas Sandbox</h2>
+          <p className="brand-muted mt-2">Valor fictício: R$ {sandboxPriceLabel}/mês. Não insira dados de cartão reais.</p>
+          <CheckoutButton sandboxAsaas interval="MONTHLY" priceLabel={sandboxPriceLabel} className="brand-cta mt-4">Testar checkout Asaas</CheckoutButton>
+        </section>}
       {!active && <section className="brand-card mt-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div><p className="brand-kicker">Upgrade Pro</p><h2 className="mt-2 text-2xl font-black">Escolha o período de acesso</h2><p className="mt-2 text-sm text-[var(--av-muted)]">Você revisará tudo em uma janela antes de seguir para o pagamento seguro.</p></div>

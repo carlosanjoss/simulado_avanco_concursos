@@ -11,6 +11,7 @@ type CheckoutButtonProps = {
   className?: string
   priceLabel?: string
   autoOpen?: boolean
+  sandboxAsaas?: boolean
 }
 
 export function CheckoutButton({
@@ -19,6 +20,7 @@ export function CheckoutButton({
   className = '',
   priceLabel,
   autoOpen = false,
+  sandboxAsaas = false,
 }: CheckoutButtonProps) {
   const router = useRouter()
   const { user, isLoading: authLoading } = useAuth()
@@ -108,7 +110,7 @@ export function CheckoutButton({
           'Content-Type': 'application/json',
           'Idempotency-Key': requestKey.current,
         },
-        body: JSON.stringify({ billingInterval: interval }),
+        body: JSON.stringify({ billingInterval: interval, ...(sandboxAsaas && { provider: 'ASAAS_SANDBOX' }) }),
         signal: current.controller.signal,
       })
       const payload = await response.json().catch(() => ({})) as { error?: string; checkoutUrl?: string; pendingUrl?: string }
@@ -185,7 +187,7 @@ export function CheckoutButton({
                 <ShieldCheck className="h-4 w-4" /> Pagamento protegido
               </span>
               <h2 id={`checkout-title-${interval}`} className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">Revise sua assinatura</h2>
-              <p className="mt-2 text-sm leading-relaxed text-blue-100">Revise o plano antes de seguir para o ambiente seguro da Avanço Concursos.</p>
+              <p className="mt-2 text-sm leading-relaxed text-blue-100">{sandboxAsaas ? 'Este é o Sandbox do Asaas. Não há cobrança real.' : 'Revise o plano antes de seguir para o ambiente seguro da Avanço Concursos.'}</p>
             </div>
             <button ref={closeButton} type="button" onClick={closeCheckout} aria-label="Fechar" className="min-h-11 min-w-11 rounded-md bg-white/10 p-2 text-white transition hover:bg-white/20 disabled:opacity-50">
               <X className="h-5 w-5" />
@@ -209,10 +211,10 @@ export function CheckoutButton({
             <p className="flex items-start gap-3"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />A página de assinatura continuará acompanhando o status do pagamento.</p>
           </div>
 
-          <div className="brand-status-warning mt-5 text-sm">
+          {sandboxAsaas ? <p className="brand-status-warning mt-5 text-sm">Use somente os dados de cartão de teste do Asaas.</p> : <div className="brand-status-warning mt-5 text-sm">
             <p className="font-black">Use o mesmo e-mail da sua conta</p>
             <p className="mt-1 break-all">{user?.email || 'Entre na sua conta antes de continuar.'}</p>
-          </div>
+          </div>}
 
           {checkoutError && <p role="alert" className="brand-status-error mt-5 text-sm">{checkoutError}</p>}
 
@@ -228,7 +230,7 @@ export function CheckoutButton({
             </button>
             <button type="button" onClick={closeCheckout} className="brand-cta brand-secondary">Agora não</button>
           </div>
-          <p className="mt-4 text-center text-xs leading-relaxed brand-muted">O pagamento abre em uma nova aba da loja Avanço Concursos. Esta página permanece aberta para confirmar a ativação.</p>
+          <p className="mt-4 text-center text-xs leading-relaxed brand-muted">{sandboxAsaas ? 'A simulação abre no ambiente de teste do Asaas. Não use cartão real.' : 'O pagamento abre em uma nova aba da loja Avanço Concursos. Esta página permanece aberta para confirmar a ativação.'}</p>
         </div>
     </dialog>
   </>

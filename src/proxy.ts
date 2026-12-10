@@ -24,6 +24,7 @@ const publicRoutes = [
   '/api/billing/checkout',
   '/api/health',
   '/api/webhooks/nuvemshop',
+  '/api/webhooks/asaas',
   '/pdf.worker.min.mjs',
 ]
 

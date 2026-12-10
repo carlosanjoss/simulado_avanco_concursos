@@ -21,6 +21,7 @@ vi.mock('@/lib/plan-access', () => ({ getUserPlanAccess: mock.access }))
 const old = () => ({
   id: 'sub-fixture',
   providerOrderId: 'order-before-renewal',
+  provider: 'NUVEMSHOP',
   updatedAt: new Date(Date.now() - 61_000),
   currentPeriodEnd: new Date(Date.now() + 86_400_000),
   status: 'ACTIVE',

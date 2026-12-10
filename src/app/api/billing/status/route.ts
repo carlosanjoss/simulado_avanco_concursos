@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   let synchronized = false
   let syncWarning: string | null = null
 
-  if (request.nextUrl.searchParams.get('sync') === '1' && subscription?.providerOrderId) {
+  if (request.nextUrl.searchParams.get('sync') === '1' && subscription?.provider === 'NUVEMSHOP' && subscription.providerOrderId) {
     const staleBefore = new Date(Date.now() - 60_000)
     if (subscription.updatedAt < staleBefore) {
       try {
@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
     currentPeriodEnd: subscription?.currentPeriodEnd || null,
     monthlyQuizLimit: access.monthlyQuizLimit,
     access,
-    management: 'NUVEMSHOP_SUPPORT',
+    management: subscription?.provider === 'ASAAS_SANDBOX' ? 'ASAAS_SANDBOX_SUPPORT' : 'NUVEMSHOP_SUPPORT',
     synchronized,
     syncWarning,
   }, { headers: { 'Cache-Control': 'no-store' } })
