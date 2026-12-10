@@ -36,7 +36,7 @@ export default async function AdminBillingPage() {
       <div className="brand-study work-page work-finance mx-auto max-w-7xl p-4 pb-10 sm:p-6 lg:p-7">
         <header className="work-section-banner"><p className="brand-kicker">Administração</p>
         <h1 className="brand-section-title !text-[clamp(1.9rem,4vw,2.8rem)]">Assinaturas e pagamentos</h1>
-        <p className="brand-muted mt-2">Acompanhe o acesso ao plano Pro e os eventos de pagamento.</p></header>
+        <p className="brand-muted mt-2">Consulte o histórico de assinaturas e eventos de pagamentos anteriores.</p></header>
         <div className="work-ledger mt-7 grid gap-4 sm:grid-cols-3">
           <Metric label="Contas com acesso Pro" value={entitled} tone="emerald" />
           <Metric label="Eventos com falha" value={failed} tone="red" />
@@ -46,7 +46,7 @@ export default async function AdminBillingPage() {
         <section className="brand-card mt-6 overflow-hidden !p-0">
           <div className="border-b border-[var(--av-line)] px-6 py-5">
             <h2 className="text-xl font-extrabold tracking-tight">Assinaturas</h2>
-            <p className="text-sm brand-muted">Antes de marcar uma assinatura como cancelada aqui, cancele a recorrência no painel da Nuvemshop. O acesso pago continua até o fim do período vigente.</p>
+            <p className="text-sm brand-muted">Antes de marcar uma assinatura como cancelada aqui, cancele a recorrência no painel do prestador que processou a assinatura. O acesso pago continua até o fim do período vigente.</p>
           </div>
           <div role="region" aria-label="Assinaturas cadastradas" tabIndex={0} className="dashboard-scrollbar max-h-[min(52vh,560px)] overflow-auto">
             <table className="brand-table w-full min-w-[900px] text-left text-sm"><caption className="sr-only">Assinaturas cadastradas</caption>
@@ -62,7 +62,7 @@ export default async function AdminBillingPage() {
 
         <section className="brand-card mt-6 overflow-hidden !p-0">
           <div className="border-b border-[var(--av-line)] px-6 py-5">
-            <h2 className="text-xl font-extrabold tracking-tight">Últimos eventos da Nuvemshop</h2>
+            <h2 className="text-xl font-extrabold tracking-tight">Eventos de pagamentos anteriores</h2>
             <p className="text-sm brand-muted">Use esta lista para identificar pagamentos sem conta correspondente e falhas de sincronização.</p>
           </div>
           <div role="region" aria-label="Eventos recentes de pagamento" tabIndex={0} className="dashboard-scrollbar max-h-[min(52vh,560px)] overflow-auto">

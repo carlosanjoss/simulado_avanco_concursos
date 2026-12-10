@@ -1,8 +1,7 @@
 import Link from 'next/link'
 import { Check, LockKeyhole, ShieldCheck, Zap } from 'lucide-react'
 import { BrandLogo } from '@/components/shared/BrandLogo'
-import { CheckoutButton } from '@/components/billing/CheckoutButton'
-import { getPublicPricing } from '@/lib/plans'
+import { PRO_MONTHLY_QUIZ_LIMIT } from '@/lib/plans'
 import { ThemeToggle } from '@/components/ThemeToggle'
 
 
@@ -27,8 +26,6 @@ const proFeatures = [
 ]
 
 export default function PricingPage() {
-  const pricing = getPublicPricing()
-
   return <div className="brand-page pricing-page">
     <header className="brand-top">
       <div className="brand-wrap brand-header">
@@ -71,10 +68,10 @@ export default function PricingPage() {
           featured
           name="Pro"
           eyebrow="Para acelerar"
-          price={pricing.proMonthly.label === 'A definir' ? 'Preço em configuração' : `R$ ${pricing.proMonthly.label}`}
-          description={`Até ${pricing.proLimit} gerações por mês e todos os recursos avançados.`}
+          price="Contratação em breve"
+          description={`Até ${PRO_MONTHLY_QUIZ_LIMIT} gerações por mês e todos os recursos avançados.`}
           features={proFeatures}
-          action={<CheckoutActions monthly={pricing.proMonthly} annual={pricing.proAnnual} />}
+          action={<p role="status" className="brand-muted rounded-md border border-[var(--av-line)] bg-[var(--av-paper)] px-4 py-3 text-base">Novas assinaturas ainda não estão disponíveis.</p>}
         />
       </section>
 
@@ -83,26 +80,17 @@ export default function PricingPage() {
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--av-soft)] text-[var(--av-blue)]"><ShieldCheck className="h-6 w-6" /></span>
             <div>
-              <h2 className="text-xl font-black">Como funciona o pagamento?</h2>
+              <h2 className="text-xl font-black">Como vai funcionar o pagamento?</h2>
               <div className="brand-muted mt-4 grid gap-4 text-base leading-relaxed sm:grid-cols-3">
-                <p><strong className="block text-[var(--av-ink)]">1. Confirme o plano</strong>Você revisa período e valor sem sair desta página.</p>
-                <p><strong className="block text-[var(--av-ink)]">2. Pague com segurança</strong>A compra abre na loja Avanço Concursos, processada pela Nuvemshop.</p>
-                <p><strong className="block text-[var(--av-ink)]">3. Receba o acesso</strong>O Pro é liberado após a confirmação usando o mesmo e-mail da conta.</p>
+                <p><strong className="block text-[var(--av-ink)]">1. Confirme o plano</strong>Quando as vendas abrirem, revise o período e o valor antes de pagar.</p>
+                <p><strong className="block text-[var(--av-ink)]">2. Pague com segurança</strong>O pagamento será feito no checkout seguro do Asaas.</p>
+                <p><strong className="block text-[var(--av-ink)]">3. Receba o acesso</strong>O Pro será liberado na sua conta após a confirmação da cobrança.</p>
               </div>
             </div>
           </div>
         </div>
       </section>
     </main>
-  </div>
-}
-
-function CheckoutActions({ monthly, annual }: { monthly: { label: string; url: string }; annual: { label: string; url: string } }) {
-  if (!monthly.url && !annual.url) return <p role="status" className="brand-muted rounded-md border border-[var(--av-line)] bg-[var(--av-paper)] px-4 py-3 text-base">Checkout em configuração</p>
-
-  return <div className="grid gap-3">
-    {monthly.url && <CheckoutButton interval="MONTHLY" priceLabel={monthly.label} className="brand-cta w-full">Assinar mensal{monthly.label !== 'A definir' ? ` · R$ ${monthly.label}` : ''}</CheckoutButton>}
-    {annual.url && <CheckoutButton interval="ANNUAL" priceLabel={annual.label} className="brand-cta brand-secondary w-full">Assinar anual{annual.label !== 'A definir' ? ` · R$ ${annual.label}` : ''}</CheckoutButton>}
   </div>
 }
 

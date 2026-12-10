@@ -43,8 +43,6 @@ const defaults = new Map([
   ['NUVEMSHOP_PRO_ANNUAL_PRODUCT_ID', ''],
   ['NUVEMSHOP_PRO_MONTHLY_VARIANT_ID', ''],
   ['NUVEMSHOP_PRO_ANNUAL_VARIANT_ID', ''],
-  ['NEXT_PUBLIC_NUVEMSHOP_PRO_MONTHLY_URL', ''],
-  ['NEXT_PUBLIC_NUVEMSHOP_PRO_ANNUAL_URL', ''],
   ['NEXT_PUBLIC_PRO_MONTHLY_PRICE', ''],
   ['NEXT_PUBLIC_PRO_ANNUAL_PRICE', ''],
   ['PRO_MONTHLY_QUIZ_LIMIT', '30'],
@@ -65,17 +63,5 @@ for (const [name, value] of defaults) {
 const normalized = `${lines.join('\n').replace(/\n+$/, '')}\n`
 if (normalized !== original.replace(/\r\n/g, '\n')) writeFileSync(envPath, normalized, 'utf8')
 
-const commercialMissing = [
-  'NUVEMSHOP_STORE_ID',
-  'NUVEMSHOP_ACCESS_TOKEN',
-  'NUVEMSHOP_APP_SECRET',
-  'NUVEMSHOP_PRO_MONTHLY_PRODUCT_ID',
-  'NUVEMSHOP_PRO_MONTHLY_VARIANT_ID',
-  'NEXT_PUBLIC_NUVEMSHOP_PRO_MONTHLY_URL',
-  'NEXT_PUBLIC_PRO_MONTHLY_PRICE',
-].filter((name) => !values.get(name))
-
 process.stdout.write(`Ambiente local preparado sem sobrescrever valores existentes. ${added.length} variável(is) adicionada(s).\n`)
-if (commercialMissing.length) {
-  process.stdout.write(`A aplicação pode iniciar em modo local. Para ativar vendas, preencha: ${commercialMissing.join(', ')}.\n`)
-}
+process.stdout.write('As vendas públicas estão desativadas. Para o piloto, siga docs/asaas-sandbox.md.\n')

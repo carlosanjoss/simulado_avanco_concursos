@@ -57,16 +57,3 @@ export function isSubscriptionActive(subscription?: { status: string; currentPer
   return !subscription.currentPeriodEnd || subscription.currentPeriodEnd > now
 }
 
-export function getPublicPricing() {
-  return {
-    proMonthly: {
-      label: process.env.NEXT_PUBLIC_PRO_MONTHLY_PRICE || 'A definir',
-      url: process.env.NEXT_PUBLIC_NUVEMSHOP_PRO_MONTHLY_URL || '',
-    },
-    proAnnual: {
-      label: process.env.NEXT_PUBLIC_PRO_ANNUAL_PRICE || 'A definir',
-      url: process.env.NEXT_PUBLIC_NUVEMSHOP_PRO_ANNUAL_URL || '',
-    },
-    proLimit: PRO_MONTHLY_QUIZ_LIMIT,
-  }
-}

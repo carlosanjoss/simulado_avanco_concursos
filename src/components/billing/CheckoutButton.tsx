@@ -6,21 +6,15 @@ import { Check, ExternalLink, LoaderCircle, LockKeyhole, ShieldCheck, X } from '
 import { useAuth } from '@/components/providers'
 
 type CheckoutButtonProps = {
-  interval: 'MONTHLY' | 'ANNUAL'
   children: React.ReactNode
   className?: string
   priceLabel?: string
-  autoOpen?: boolean
-  sandboxAsaas?: boolean
 }
 
 export function CheckoutButton({
-  interval,
   children,
   className = '',
   priceLabel,
-  autoOpen = false,
-  sandboxAsaas = false,
 }: CheckoutButtonProps) {
   const router = useRouter()
   const { user, isLoading: authLoading } = useAuth()
@@ -32,15 +26,6 @@ export function CheckoutButton({
   const trigger = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
-  const autoOpened = useRef(false)
-  const intervalLabel = interval === 'ANNUAL' ? 'Plano Pro anual' : 'Plano Pro mensal'
-
-  useEffect(() => {
-    if (!autoOpen || autoOpened.current) return
-    autoOpened.current = true
-    setOpen(true)
-  }, [autoOpen])
-
   useEffect(() => {
     const element = dialog.current
     if (!element) return
@@ -73,7 +58,7 @@ export function CheckoutButton({
     if (attempt.current || authLoading) return
     if (!user) {
       closeCheckout()
-      router.push(`/sign-in?redirect=${encodeURIComponent(`/dashboard/assinatura?checkout=${interval}`)}`)
+      router.push(`/sign-in?redirect=${encodeURIComponent('/dashboard/assinatura')}`)
       return
     }
 
@@ -95,7 +80,7 @@ export function CheckoutButton({
     }, 250)
 
     try {
-      requestKey.current ||= globalThis.crypto?.randomUUID?.() || `${Date.now()}-${interval}`
+      requestKey.current ||= globalThis.crypto?.randomUUID?.() || `${Date.now()}-MONTHLY`
       try {
         current.popup = window.open('about:blank', '_blank')
         if (current.popup) current.popup.opener = null
@@ -110,7 +95,7 @@ export function CheckoutButton({
           'Content-Type': 'application/json',
           'Idempotency-Key': requestKey.current,
         },
-        body: JSON.stringify({ billingInterval: interval, ...(sandboxAsaas && { provider: 'ASAAS_SANDBOX' }) }),
+        body: JSON.stringify({ billingInterval: 'MONTHLY', provider: 'ASAAS_SANDBOX' }),
         signal: current.controller.signal,
       })
       const payload = await response.json().catch(() => ({})) as { error?: string; checkoutUrl?: string; pendingUrl?: string }
@@ -118,7 +103,7 @@ export function CheckoutButton({
       if (current.controller.signal.aborted) throw new Error('CHECKOUT_ABORTED')
       if (response.status === 401) {
         closeCheckout()
-        router.push(`/sign-in?redirect=${encodeURIComponent(`/dashboard/assinatura?checkout=${interval}`)}`)
+        router.push(`/sign-in?redirect=${encodeURIComponent('/dashboard/assinatura')}`)
         return
       }
       if (!response.ok || !payload.checkoutUrl) throw new Error(payload.error || 'Não foi possível iniciar o checkout.')
@@ -131,7 +116,7 @@ export function CheckoutButton({
         current.popup.location.href = payload.checkoutUrl
         current.popup = null
         setOpen(false)
-        router.push(payload.pendingUrl || '/dashboard/assinatura?payment=pending')
+        router.push(payload.pendingUrl || '/dashboard/assinatura?sandbox=asaas&payment=pending')
       } else {
         window.location.assign(payload.checkoutUrl)
       }
@@ -159,7 +144,7 @@ export function CheckoutButton({
       onClick={() => setOpen(true)}
       aria-haspopup="dialog"
       aria-expanded={open}
-      aria-controls={`checkout-dialog-${interval}`}
+      aria-controls="checkout-dialog-monthly"
       disabled={loading}
       className={className}
     >
@@ -169,8 +154,8 @@ export function CheckoutButton({
 
     <dialog
       ref={dialog}
-      id={`checkout-dialog-${interval}`}
-      aria-labelledby={`checkout-title-${interval}`}
+      id="checkout-dialog-monthly"
+      aria-labelledby="checkout-title-monthly"
       onCancel={(event) => { event.preventDefault(); closeCheckout() }}
       onClose={() => { setOpen(false); requestAnimationFrame(() => trigger.current?.focus()) }}
       onClick={(event) => {
@@ -186,8 +171,8 @@ export function CheckoutButton({
               <span className="inline-flex items-center gap-2 text-sm text-blue-100">
                 <ShieldCheck className="h-4 w-4" /> Pagamento protegido
               </span>
-              <h2 id={`checkout-title-${interval}`} className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">Revise sua assinatura</h2>
-              <p className="mt-2 text-sm leading-relaxed text-blue-100">{sandboxAsaas ? 'Este é o Sandbox do Asaas. Não há cobrança real.' : 'Revise o plano antes de seguir para o ambiente seguro da Avanço Concursos.'}</p>
+              <h2 id="checkout-title-monthly" className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">Revise sua assinatura</h2>
+              <p className="mt-2 text-sm leading-relaxed text-blue-100">Este é o Sandbox do Asaas. Não há cobrança real.</p>
             </div>
             <button ref={closeButton} type="button" onClick={closeCheckout} aria-label="Fechar" className="min-h-11 min-w-11 rounded-md bg-white/10 p-2 text-white transition hover:bg-white/20 disabled:opacity-50">
               <X className="h-5 w-5" />
@@ -199,8 +184,8 @@ export function CheckoutButton({
           <div className="brand-inset flex flex-wrap items-center justify-between gap-3 p-4">
             <div>
               <p className="brand-muted text-sm font-bold">Plano selecionado</p>
-              <p className="mt-1 text-xl font-black text-[var(--av-ink)]">{intervalLabel}</p>
-              <p className="mt-1 text-sm brand-muted">Acesso por {interval === 'ANNUAL' ? '12 meses' : '1 mês'} após a confirmação.</p>
+              <p className="mt-1 text-xl font-black text-[var(--av-ink)]">Plano Pro mensal</p>
+              <p className="mt-1 text-sm brand-muted">Acesso por 1 mês após a confirmação.</p>
             </div>
             {priceLabel && priceLabel !== 'A definir' && <p className="shrink-0 text-right text-xl font-black text-[var(--av-ink)]">R$ {priceLabel}</p>}
           </div>
@@ -211,10 +196,7 @@ export function CheckoutButton({
             <p className="flex items-start gap-3"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />A página de assinatura continuará acompanhando o status do pagamento.</p>
           </div>
 
-          {sandboxAsaas ? <p className="brand-status-warning mt-5 text-sm">Use somente os dados de cartão de teste do Asaas.</p> : <div className="brand-status-warning mt-5 text-sm">
-            <p className="font-black">Use o mesmo e-mail da sua conta</p>
-            <p className="mt-1 break-all">{user?.email || 'Entre na sua conta antes de continuar.'}</p>
-          </div>}
+          <p className="brand-status-warning mt-5 text-sm">Use somente os dados de cartão de teste do Asaas.</p>
 
           {checkoutError && <p role="alert" className="brand-status-error mt-5 text-sm">{checkoutError}</p>}
 
@@ -230,7 +212,7 @@ export function CheckoutButton({
             </button>
             <button type="button" onClick={closeCheckout} className="brand-cta brand-secondary">Agora não</button>
           </div>
-          <p className="mt-4 text-center text-xs leading-relaxed brand-muted">{sandboxAsaas ? 'A simulação abre no ambiente de teste do Asaas. Não use cartão real.' : 'O pagamento abre em uma nova aba da loja Avanço Concursos. Esta página permanece aberta para confirmar a ativação.'}</p>
+          <p className="mt-4 text-center text-xs leading-relaxed brand-muted">A simulação abre no ambiente de teste do Asaas. Não use cartão real.</p>
         </div>
     </dialog>
   </>

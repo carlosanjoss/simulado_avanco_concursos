@@ -8,14 +8,14 @@ import { getAuthenticatedUserFromCookie } from '@/lib/server-auth'
 import { prisma } from '@/lib/prisma'
 import { getMonthlyUsage } from '@/lib/usage-limit'
 import { supportEmail } from '@/lib/public-contact'
-import { getPublicPricing, isSubscriptionActive } from '@/lib/plans'
+import { isSubscriptionActive } from '@/lib/plans'
 
 import { getAsaasSandboxConfig } from '@/lib/asaas-sandbox'
 
 export const dynamic = 'force-dynamic'
 
 type SubscriptionPageProps = {
-  searchParams?: Promise<{ payment?: string; checkout?: string; sandbox?: string }>
+  searchParams?: Promise<{ payment?: string; sandbox?: string }>
 }
 
 export default async function SubscriptionPage({ searchParams }: SubscriptionPageProps) {
@@ -23,16 +23,17 @@ export default async function SubscriptionPage({ searchParams }: SubscriptionPag
   const user = await getAuthenticatedUserFromCookie(cookie)
   if (!user) redirect('/sign-in')
 
-  const queryPromise: Promise<{ payment?: string; checkout?: string; sandbox?: string }> = searchParams || Promise.resolve({})
+  const queryPromise: Promise<{ payment?: string; sandbox?: string }> = searchParams || Promise.resolve({})
   const [subscription, usage, query] = await Promise.all([
     prisma.subscription.findUnique({ where: { userId: user.id } }),
     getMonthlyUsage(user.id, user.email),
     queryPromise,
   ])
-  const pricing = getPublicPricing()
   const sandbox = getAsaasSandboxConfig()
   const sandboxPriceLabel = sandbox ? new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2 }).format(sandbox.priceCents / 100) : undefined
   const active = isSubscriptionActive(subscription)
+  const canTestCheckout = sandbox?.userId === user.id && !active
+    && (!subscription || subscription.provider === 'ASAAS_SANDBOX')
   const renewalCanceled = subscription?.status === 'CANCELED' && active
   const usageLabel = usage.unlimited ? `${usage.used} gerações neste mês · uso ilimitado` : `${usage.used} de ${usage.limit} gerações usadas neste mês`
   const usagePercent = usage.limit && usage.limit > 0 ? Math.min(100, (usage.used / usage.limit) * 100) : 0
@@ -67,26 +68,21 @@ export default async function SubscriptionPage({ searchParams }: SubscriptionPag
 
         <section className="brand-card !shadow-none">
           <div className="flex items-center gap-3"><ShieldCheck className="h-6 w-6 text-[var(--av-blue)]" /><h2 className="text-lg font-black">Pagamento protegido</h2></div>
-          <p className="mt-3 text-sm leading-relaxed text-[var(--av-muted)]">{subscription?.provider === 'ASAAS_SANDBOX' ? 'Assinatura simulada no Asaas Sandbox. Nenhuma cobrança real.' : 'Os dados de pagamento são tratados pela Nuvemshop/Nuvem Pago. O Avanço recebe apenas a confirmação necessária para liberar seu acesso.'}</p>
+          <p className="mt-3 text-sm leading-relaxed text-[var(--av-muted)]">{subscription?.provider === 'ASAAS_SANDBOX' ? 'Assinatura simulada no Asaas Sandbox. Nenhuma cobrança real.' : 'Quando as vendas abrirem, o Asaas processará o pagamento. O Avanço não recebe os dados completos do cartão.'}</p>
         </section>
       </div>
 
-      {sandbox?.userId === user.id && !active && (!subscription || subscription.provider === 'ASAAS_SANDBOX') &&
+      {canTestCheckout &&
         <section className="brand-card mt-6" aria-label="Checkout Asaas Sandbox">
           <p className="brand-kicker">Ambiente de teste</p>
           <h2 className="mt-2 text-xl font-black">Assinatura mensal Asaas Sandbox</h2>
           <p className="brand-muted mt-2">Valor fictício: R$ {sandboxPriceLabel}/mês. Não insira dados de cartão reais.</p>
-          <CheckoutButton sandboxAsaas interval="MONTHLY" priceLabel={sandboxPriceLabel} className="brand-cta mt-4">Testar checkout Asaas</CheckoutButton>
+          <CheckoutButton priceLabel={sandboxPriceLabel} className="brand-cta mt-4">Testar checkout Asaas</CheckoutButton>
         </section>}
-      {!active && <section className="brand-card mt-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div><p className="brand-kicker">Upgrade Pro</p><h2 className="mt-2 text-2xl font-black">Escolha o período de acesso</h2><p className="mt-2 text-sm text-[var(--av-muted)]">Você revisará tudo em uma janela antes de seguir para o pagamento seguro.</p></div>
-          <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[var(--av-ok-bg)] px-3 py-1.5 text-xs font-black text-[var(--av-ok)]"><ShieldCheck className="h-4 w-4" /> Ativação automática</span>
-        </div>
-        {pricing.proMonthly.url || pricing.proAnnual.url ? <div className="mt-7 grid gap-4 md:grid-cols-2">
-          {pricing.proMonthly.url && <article className="brand-card !p-5 !shadow-none"><p className="text-xs font-black uppercase tracking-wider text-[var(--av-muted)]">Mensal</p><p className="mt-2 text-2xl font-black">R$ {pricing.proMonthly.label}</p><p className="mt-1 text-sm text-[var(--av-muted)]">1 mês de acesso Pro</p><CheckoutButton interval="MONTHLY" priceLabel={pricing.proMonthly.label} autoOpen={query.checkout === 'MONTHLY'} className="brand-cta brand-secondary mt-5 w-full">Escolher mensal</CheckoutButton></article>}
-          {pricing.proAnnual.url && <article className="brand-card !border-[var(--av-blue)] !p-5 !shadow-none"><p className="text-xs font-black uppercase tracking-wider text-[var(--av-blue)]">Anual</p><p className="mt-2 text-2xl font-black">R$ {pricing.proAnnual.label}</p><p className="mt-1 text-sm text-[var(--av-muted)]">12 meses de acesso Pro</p><CheckoutButton interval="ANNUAL" priceLabel={pricing.proAnnual.label} autoOpen={query.checkout === 'ANNUAL'} className="brand-cta mt-5 w-full">Escolher anual</CheckoutButton></article>}
-        </div> : <p className="mt-5 rounded-xl bg-[var(--av-warn-bg)] p-4 text-sm text-[var(--av-warn)]">Checkout ainda não configurado.</p>}
+      {!active && !canTestCheckout && <section className="brand-card mt-6">
+        <p className="brand-kicker">Plano Pro</p>
+        <h2 className="mt-2 text-2xl font-black">Novas assinaturas em breve</h2>
+        <p className="brand-muted mt-2">A contratação pelo Asaas ainda não está disponível. Você pode continuar usando o plano Grátis.</p>
       </section>}
 
       <section className="work-ledger mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

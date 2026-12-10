@@ -122,7 +122,7 @@ describe('Asaas sandbox through the billing and webhook entry points', () => {
     expect(state.payments).toHaveLength(0)
   })
 
-  it('persists a user-bound reference and reuses the same test session; keeps normal checkout intact', async () => {
+  it('persists a user-bound reference and reuses the same test session; does not fall back to a public provider', async () => {
     const first = await start()
     expect(first.status).toBe(201)
     const second = await start()
@@ -138,7 +138,8 @@ describe('Asaas sandbox through the billing and webhook entry points', () => {
     expect(state.payments[0]).toMatchObject({ userId, providerOrderId: 'checkout_fixture' })
     expect(state.subscriptions).toHaveLength(0)
     const normal = await checkout(checkoutReq({ billingInterval: 'MONTHLY' }))
-    expect(await normal.json()).toMatchObject({ checkoutUrl: 'https://loja.example.test/normal' })
+    expect(normal.status).toBe(503)
+    expect(await normal.json()).not.toHaveProperty('checkoutUrl')
     expect(state.fetch).toHaveBeenCalledTimes(1)
   })
 

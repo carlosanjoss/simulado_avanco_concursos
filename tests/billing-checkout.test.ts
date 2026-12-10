@@ -1,82 +1,60 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
-
-const mocks = vi.hoisted(() => ({
-  getAuthenticatedUser: vi.fn(),
-  findSubscription: vi.fn(),
-  findEvent: vi.fn(),
-  countEvents: vi.fn(),
-  createEvent: vi.fn(),
-}))
-
-vi.mock('@/lib/server-auth', () => ({ getAuthenticatedUser: mocks.getAuthenticatedUser }))
-vi.mock('@/lib/prisma', () => ({
-  prisma: {
-    subscription: { findUnique: mocks.findSubscription },
-    paymentEvent: {
-      findUnique: mocks.findEvent,
-      count: mocks.countEvents,
-      create: mocks.createEvent,
-    },
-  },
-}))
-vi.mock('@/lib/plans', () => ({
-  getPublicPricing: () => ({
-    proMonthly: { label: '29,90', url: 'https://www.avancoconcursos.com.br/produtos/mensal/' },
-    proAnnual: { label: '299,90', url: 'https://www.avancoconcursos.com.br/produtos/anual/' },
-  }),
-  isSubscriptionActive: (subscription: { status?: string } | null) => subscription?.status === 'ACTIVE',
-}))
-
 import { POST } from '@/app/api/billing/checkout/route'
 
-function request(interval = 'MONTHLY', key = 'checkout-key-123') {
+const mock = vi.hoisted(() => ({ auth: vi.fn(), getConfig: vi.fn(), start: vi.fn() }))
+vi.mock('@/lib/server-auth', () => ({ getAuthenticatedUser: mock.auth }))
+vi.mock('@/lib/asaas-sandbox', () => ({ getAsaasSandboxConfig: mock.getConfig }))
+vi.mock('@/lib/asaas-sandbox-checkout', () => ({ startAsaasSandboxCheckout: mock.start }))
+
+function request(data: unknown) {
   return new NextRequest('http://localhost/api/billing/checkout', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
-    body: JSON.stringify({ billingInterval: interval }),
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
   })
 }
 
-beforeEach(() => {
-  vi.clearAllMocks()
-  mocks.getAuthenticatedUser.mockResolvedValue({ id: 'user-1', email: 'user@example.com' })
-  mocks.findSubscription.mockResolvedValue(null)
-  mocks.findEvent.mockResolvedValue(null)
-  mocks.countEvents.mockResolvedValue(0)
-  mocks.createEvent.mockResolvedValue({ id: 'event-1' })
-})
-
-describe('billing checkout endpoint', () => {
-  it('returns only the server-configured monthly checkout and records the attempt', async () => {
-    const response = await POST(request())
-    const payload = await response.json()
-
-    expect(response.status).toBe(201)
-    expect(payload.checkoutUrl).toBe('https://www.avancoconcursos.com.br/produtos/mensal/')
-    expect(mocks.createEvent).toHaveBeenCalledOnce()
+describe('new billing checkout', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    mock.auth.mockResolvedValue({ id: 'test-pilot' })
+    mock.getConfig.mockReturnValue({ userId: 'test-pilot' })
   })
 
-  it('returns the same checkout for a repeated idempotency key', async () => {
-    mocks.findEvent.mockResolvedValue({ id: 'existing-event' })
-    const response = await POST(request('ANNUAL'))
-    const payload = await response.json()
-
-    expect(response.status).toBe(200)
-    expect(payload.checkoutUrl).toBe('https://www.avancoconcursos.com.br/produtos/anual/')
-    expect(payload.duplicate).toBe(true)
-    expect(mocks.createEvent).not.toHaveBeenCalled()
+  it('requires authentication and returns no checkout URL', async () => {
+    mock.auth.mockResolvedValue(null)
+    const res = await POST(request({ billingInterval: 'MONTHLY', provider: 'ASAAS_SANDBOX' }))
+    expect(res.status).toBe(401)
+    expect(await res.json()).not.toHaveProperty('checkoutUrl')
+    expect(mock.start).not.toHaveBeenCalled()
   })
 
-  it('blocks checkout when Pro is already active', async () => {
-    mocks.findSubscription.mockResolvedValue({ status: 'ACTIVE' })
-    const response = await POST(request())
-    expect(response.status).toBe(409)
+  it('rejects previously used public purchase payloads even if legacy URLs are configured', async () => {
+    vi.stubEnv('NEXT_PUBLIC_NUVEMSHOP_PRO_MONTHLY_URL', 'https://legacy.example.test/monthly')
+    vi.stubEnv('NEXT_PUBLIC_NUVEMSHOP_PRO_ANNUAL_URL', 'https://legacy.example.test/annual')
+    try {
+      for (const data of [{ billingInterval: 'MONTHLY' }, { billingInterval: 'ANNUAL' }, { planCode: 'MENSAL' }]) {
+        const res = await POST(request(data))
+        expect(res.status).toBe(503)
+        expect(res.headers.get('cache-control')).toBe('no-store')
+        expect(await res.json()).not.toHaveProperty('checkoutUrl')
+      }
+      expect(mock.start).not.toHaveBeenCalled()
+    } finally { vi.unstubAllEnvs() }
   })
 
-  it('requires an authenticated user', async () => {
-    mocks.getAuthenticatedUser.mockResolvedValue(null)
-    const response = await POST(request())
-    expect(response.status).toBe(401)
+  it('only forwards the authenticated monthly Sandbox pilot', async () => {
+    const checkoutUrl = 'https://sandbox.asaas.com/checkoutSession/show?id=test'
+    mock.start.mockResolvedValue({ status: 201, body: { checkoutUrl } })
+    const res = await POST(request({ billingInterval: 'MONTHLY', provider: 'ASAAS_SANDBOX' }))
+    expect(res.status).toBe(201)
+    expect(await res.json()).toMatchObject({ checkoutUrl })
+    expect(mock.start).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the existing active-access restriction', async () => {
+    mock.start.mockResolvedValue({ status: 409, body: { error: 'Assinatura existente.' } })
+    const res = await POST(request({ billingInterval: 'MONTHLY', provider: 'ASAAS_SANDBOX' }))
+    expect(res.status).toBe(409)
+    expect(await res.json()).not.toHaveProperty('checkoutUrl')
   })
 })

@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
     currentPeriodEnd: subscription?.currentPeriodEnd || null,
     monthlyQuizLimit: access.monthlyQuizLimit,
     access,
-    management: subscription?.provider === 'ASAAS_SANDBOX' ? 'ASAAS_SANDBOX_SUPPORT' : 'NUVEMSHOP_SUPPORT',
+    management: subscription?.provider === 'ASAAS_SANDBOX' ? 'ASAAS_SANDBOX_SUPPORT' : 'BILLING_SUPPORT',
     synchronized,
     syncWarning,
   }, { headers: { 'Cache-Control': 'no-store' } })

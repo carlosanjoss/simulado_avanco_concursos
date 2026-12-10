@@ -1,6 +1,6 @@
 # Checkout mensal Asaas Sandbox
 
-Integração piloto exclusivamente de homologação. A assinatura só existe para uma conta sintética escolhida, em banco isolado. Não utilize credenciais ou cartão reais. A Nuvemshop continua sendo o checkout normal; não migre assinaturas existentes.
+Integração piloto exclusivamente de homologação. A assinatura só existe para uma conta sintética escolhida, em banco isolado. Não utilize credenciais ou cartão reais. O Asaas Sandbox é o único checkout desta versão e só pode ser usado pela conta piloto. Não há vendas públicas. Preserve as assinaturas anteriores.
 
 ## Configuração (não colocar valores secretos no repositório)
 

@@ -8,7 +8,7 @@ export default function SubscriptionActions({ id, status }: { id: string; status
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   async function update(action: 'mark-canceled' | 'reactivate') {
-    if (action === 'mark-canceled' && !window.confirm('Confirme somente depois de cancelar a recorrência no painel da Nuvemshop.')) return
+    if (action === 'mark-canceled' && !window.confirm('Confirme somente depois de cancelar a recorrência no painel do prestador que processou a assinatura.')) return
     setLoading(true)
     try {
       const response = await fetch(`/api/admin/subscriptions/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) })

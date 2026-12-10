@@ -1,71 +1,53 @@
-import { Prisma } from '@prisma/client'
 import { NextRequest } from 'next/server'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { POST } from '@/app/api/billing/checkout/route'
 
-const mock = vi.hoisted(() => ({
-  authenticate: vi.fn(), subscription: vi.fn(), find: vi.fn(), count: vi.fn(), create: vi.fn(),
-}))
+const mock = vi.hoisted(() => ({ auth: vi.fn(), getConfig: vi.fn(), start: vi.fn() }))
+vi.mock('@/lib/server-auth', () => ({ getAuthenticatedUser: mock.auth }))
+vi.mock('@/lib/asaas-sandbox', () => ({ getAsaasSandboxConfig: mock.getConfig }))
+vi.mock('@/lib/asaas-sandbox-checkout', () => ({ startAsaasSandboxCheckout: mock.start }))
 
-vi.mock('@/lib/server-auth', () => ({ getAuthenticatedUser: mock.authenticate }))
-vi.mock('@/lib/prisma', () => ({
-  prisma: {
-    subscription: { findUnique: mock.subscription },
-    paymentEvent: { findUnique: mock.find, count: mock.count, create: mock.create },
-  },
-}))
-
-const url = 'https://checkout.example.test/placeholder'
-const request = (key = 'synthetic-checkout', body = JSON.stringify({ billingInterval: 'MONTHLY' })) =>
-  new NextRequest('http://localhost/api/billing/checkout', {
-    method: 'POST', body, headers: { 'content-type': 'application/json', 'idempotency-key': key },
+const body = { provider: 'ASAAS_SANDBOX', billingInterval: 'MONTHLY' }
+function request(payload: unknown = body) {
+  return new NextRequest('http://localhost/api/billing/checkout', {
+    method: 'POST', body: typeof payload === 'string' ? payload : JSON.stringify(payload),
   })
+}
 
-describe('checkout initiation without an external payment provider', () => {
+describe('isolated checkout failures', () => {
   beforeEach(() => {
     vi.resetAllMocks()
-    vi.stubEnv('NEXT_PUBLIC_NUVEMSHOP_PRO_MONTHLY_URL', url)
-    mock.authenticate.mockResolvedValue({ id: 'synthetic-user' })
-    mock.subscription.mockResolvedValue(null)
-    mock.find.mockResolvedValue(null)
-    mock.count.mockResolvedValue(0)
-    mock.create.mockResolvedValue({})
-  })
-  afterEach(() => vi.unstubAllEnvs())
-
-  it('returns the same server key and configured URL on a normal retry, without another write', async () => {
-    const first = await POST(request())
-    const original = await first.json()
-    mock.find.mockResolvedValue({ eventKey: original.idempotencyKey })
-    const second = await POST(request())
-    expect(first.status).toBe(201)
-    expect(second.status).toBe(200)
-    expect(second.headers.get('cache-control')).toBe('no-store')
-    expect(await second.json()).toMatchObject({ checkoutUrl: url, duplicate: true, idempotencyKey: original.idempotencyKey })
-    expect(mock.create).toHaveBeenCalledTimes(1)
+    mock.auth.mockResolvedValue({ id: 'pilot' })
+    mock.getConfig.mockReturnValue({ userId: 'pilot' })
   })
 
-  it('returns recovery metadata when another identical request writes first', async () => {
-    mock.create.mockRejectedValue(new Prisma.PrismaClientKnownRequestError('Synthetic duplicate', {
-      code: 'P2002', clientVersion: 'test',
-    }))
-    const response = await POST(request())
-    expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({ checkoutUrl: url, duplicate: true })
+  it('rejects invalid JSON and providers', async () => {
+    expect((await POST(request('{'))).status).toBe(400)
+    expect((await POST(request({ ...body, provider: 'NUVEMSHOP' }))).status).toBe(400)
+    expect(mock.start).not.toHaveBeenCalled()
   })
 
-  it('rejects already-active subscriptions and unavailable configuration without new writes', async () => {
-    mock.subscription.mockResolvedValueOnce({ status: 'ACTIVE', currentPeriodEnd: null })
-    expect((await POST(request())).status).toBe(409)
-    vi.stubEnv('NEXT_PUBLIC_NUVEMSHOP_PRO_MONTHLY_URL', '')
-    expect((await POST(request())).status).toBe(503)
-    expect(mock.create).not.toHaveBeenCalled()
+  it('rejects annual and conflicting checkout requests', async () => {
+    expect((await POST(request({ ...body, billingInterval: 'ANNUAL' }))).status).toBe(404)
+    expect((await POST(request({ ...body, planCode: 'ANNUAL' }))).status).toBe(404)
+    expect(mock.start).not.toHaveBeenCalled()
   })
 
-  it('rejects invalid payloads and applies the ordinary retry cap without opening checkout', async () => {
-    expect((await POST(request('synthetic-checkout', '{'))).status).toBe(400)
-    mock.count.mockResolvedValue(5)
-    expect((await POST(request())).status).toBe(429)
-    expect(mock.create).not.toHaveBeenCalled()
+  it('rejects the wrong user and missing Sandbox configuration', async () => {
+    mock.auth.mockResolvedValueOnce({ id: 'not-pilot' })
+    expect((await POST(request())).status).toBe(404)
+    mock.getConfig.mockReturnValue(null)
+    expect((await POST(request())).status).toBe(404)
+    expect(mock.start).not.toHaveBeenCalled()
+  })
+
+  it('does not expose provider or framework details on failure', async () => {
+    mock.start.mockRejectedValue(new Error('internal detail'))
+    const res = await POST(request())
+    expect(res.status).toBe(503)
+    expect(res.headers.get('cache-control')).toBe('no-store')
+    const text = await res.text()
+    expect(text).not.toContain('internal detail')
+    expect(text).not.toContain('checkoutUrl')
   })
 })

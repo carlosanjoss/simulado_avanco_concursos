@@ -89,52 +89,47 @@ export async function POST(request: NextRequest) {
       }
 
       const current = await prisma.subscription.findUnique({ where: { userId: user.id } })
+      if (current?.provider !== 'NUVEMSHOP') {
+        await ignoreEvent(eventRecord.id, 'LEGACY_CHECKOUT_CLOSED')
+        return NextResponse.json({ received: true, ignored: true })
+      }
+
       const now = new Date()
-      const periodEnd = nextSubscriptionPeriodEnd(order.plan.billingInterval, current?.currentPeriodEnd || null, now)
-      await prisma.$transaction([
-        prisma.subscription.upsert({
-          where: { userId: user.id },
-          create: {
-            userId: user.id,
-            planCode: order.plan.planCode,
+      const periodEnd = nextSubscriptionPeriodEnd(order.plan.billingInterval, current.currentPeriodEnd, now)
+      const plan = order.plan
+      await prisma.$transaction(async (tx) => {
+        const updated = await tx.subscription.updateMany({
+          where: { id: current.id, provider: 'NUVEMSHOP', updatedAt: current.updatedAt },
+          data: {
+            planCode: plan.planCode,
             status: 'ACTIVE',
-            billingInterval: order.plan.billingInterval,
+            billingInterval: plan.billingInterval,
             providerOrderId: order.id,
-            providerSubscriptionId: order.subscriptionId,
-            providerCustomerId: order.customerId,
-            currentPeriodStart: now,
-            currentPeriodEnd: periodEnd,
-            lastPaidAt: now,
-          },
-          update: {
-            planCode: order.plan.planCode,
-            status: 'ACTIVE',
-            billingInterval: order.plan.billingInterval,
-            providerOrderId: order.id,
-            providerSubscriptionId: order.subscriptionId || current?.providerSubscriptionId,
-            providerCustomerId: order.customerId || current?.providerCustomerId,
+            providerSubscriptionId: order.subscriptionId || current.providerSubscriptionId,
+            providerCustomerId: order.customerId || current.providerCustomerId,
             currentPeriodStart: now,
             currentPeriodEnd: periodEnd,
             lastPaidAt: now,
             canceledAt: null,
           },
-        }),
-        prisma.paymentEvent.update({
+        })
+        if (updated.count !== 1) throw new Error('LEGACY_SUBSCRIPTION_CHANGED')
+        await tx.paymentEvent.update({
           where: { id: eventRecord.id },
           data: {
             userId: user.id,
             status: 'PROCESSED',
             processedAt: now,
             errorMessage: null,
-            metadata: JSON.stringify({ planCode: order.plan.planCode, billingInterval: order.plan.billingInterval, productId: order.plan.productId }),
+            metadata: JSON.stringify({ planCode: plan.planCode, billingInterval: plan.billingInterval, productId: plan.productId }),
           },
-        }),
-      ])
+        })
+      })
       return NextResponse.json({ received: true, accountMatched: true })
     }
 
     const subscription = await prisma.subscription.findUnique({ where: { providerOrderId: order.id } })
-    if (!subscription) {
+    if (subscription?.provider !== 'NUVEMSHOP') {
       await ignoreEvent(eventRecord.id, 'ORDER_IS_NOT_CURRENT_SUBSCRIPTION')
       return NextResponse.json({ received: true, ignored: true })
     }

@@ -9,25 +9,15 @@ Execute `npm run env:prepare`. O comando preserva tudo o que já existe e cria s
 - `JWT_SECRET`: segredo de autenticação do Avanço. Gere com pelo menos 32 bytes aleatórios; não vem de serviço externo.
 - `ADMIN_BOOTSTRAP_TOKEN`: token temporário para criar a primeira conta administrativa. Remova do ambiente depois do primeiro administrador.
 - `CRON_SECRET`: segredo usado para proteger chamadas do cron.
-- `NUVEMSHOP_WEBHOOK_SECRET`: segredo aleatório enviado como cabeçalho personalizado pela Nuvemshop.
 - `APP_TIMEZONE`: use `America/Fortaleza`.
 - O cadastro público exige confirmação de e-mail. Configure SMTP ou Resend com um remetente autorizado a enviar para clientes e confira se `NEXT_PUBLIC_APP_URL` aponta para o endereço público correto.
 - `PRO_MONTHLY_QUIZ_LIMIT`: quantidade mensal do plano Pro; o padrão é `30`.
 
-## Nuvemshop e Nuvem Pago
+## Pagamentos
 
-1. Crie ou acesse sua loja e ative o Nuvem Pago e a venda por assinatura.
-2. Acesse o [Portal de Parceiros da Nuvemshop](https://partners.nuvemshop.com.br/) e crie um aplicativo para a sua loja.
-3. Copie o identificador para `NUVEMSHOP_APP_ID` e o segredo da aplicação para `NUVEMSHOP_APP_SECRET`. O segredo é obrigatório em produção para validar `x-linkedstore-hmac-sha256`; ele não é o access token nem o segredo personalizado do webhook.
-4. Instale/autorize o aplicativo na loja. O fluxo OAuth devolve `access_token` e `user_id`: use o token em `NUVEMSHOP_ACCESS_TOKEN` e o `user_id` em `NUVEMSHOP_STORE_ID`. Mantenha `NUVEMSHOP_API_BASE_URL=https://api.nuvemshop.com.br/v1` para lojas brasileiras.
-5. Cadastre os produtos de assinatura. Use os SKUs `AVANCO_PRO_MONTHLY` e `AVANCO_PRO_ANNUAL`, ou configure separadamente os IDs de produto e variante em `NUVEMSHOP_PRO_*_PRODUCT_ID` e `NUVEMSHOP_PRO_*_VARIANT_ID`.
-6. Copie as páginas públicas dos produtos para `NEXT_PUBLIC_NUVEMSHOP_PRO_MONTHLY_URL` e `NEXT_PUBLIC_NUVEMSHOP_PRO_ANNUAL_URL`.
-7. Informe os valores exibidos ao cliente em `NEXT_PUBLIC_PRO_MONTHLY_PRICE` e `NEXT_PUBLIC_PRO_ANNUAL_PRICE`, por exemplo `29,90`.
-8. Com a aplicação em um domínio HTTPS, execute `npm run nuvemshop:webhooks` para registrar o webhook `order/paid`.
+O único fluxo de novas assinaturas nesta versão é o [piloto Asaas Sandbox](asaas-sandbox.md). Vendas públicas e credenciais Asaas de produção ainda não são suportadas.
 
-O checkout da loja não usa `createPreference` nem `init_point`. `POST /api/billing/checkout` autentica o usuário, aplica idempotência e devolve somente uma das URLs de produto configuradas pelo servidor. A ativação depende do webhook assinado e da releitura do pedido na API.
-
-Documentação oficial: [autenticação OAuth](https://dev.nuvemshop.com.br/docs/erp-guide/authentication), [webhooks](https://dev.nuvemshop.com.br/docs/erp-guide/orders/webhooks) e [assinaturas](https://atendimento.nuvemshop.com.br/pt_BR/venda-por-assinatura/como-vender-produto-por-assinatura-na-nuvemshop).
+A integração anterior é de compatibilidade: não configure novos checkouts por ela. Os registros e o processamento de notificações de cobranças anteriores foram preservados.
 
 ## Supabase e PostgreSQL
 
@@ -71,12 +61,12 @@ Crie um projeto Next.js no [Sentry](https://sentry.io/), abra **Project Settings
 ## URLs e Vercel
 
 - `NEXT_PUBLIC_APP_URL`: `http://localhost:3000` no desenvolvimento e o domínio HTTPS definitivo em produção.
-- `CRON_SECRET`, chaves Secret do Supabase, tokens Nuvemshop, Redis, OpenRouter e Resend devem existir somente no servidor.
+- `CRON_SECRET`, chaves Secret do Supabase, tokens do Asaas, Redis, OpenRouter e Resend devem existir somente no servidor.
 - Na Vercel, abra **Project > Settings > Environment Variables**, cole os valores e faça um novo deploy para que alterações sejam aplicadas.
 
 ## Conferência final
 
-O desenvolvimento local pode iniciar sem Nuvemshop, Sentry público ou checkout. Esses recursos aparecerão como não configurados até você preencher as variáveis.
+O desenvolvimento local pode iniciar sem pagamentos e sem Sentry público.
 
 ```powershell
 npm run env:prepare
@@ -87,5 +77,4 @@ Antes de vender:
 
 ```powershell
 npm run commercial:check
-npm run nuvemshop:webhooks
 ```
