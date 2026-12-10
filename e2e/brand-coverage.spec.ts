@@ -1,0 +1,74 @@
+import { expect, test } from '@playwright/test'
+
+const publicPages = [
+  '/', '/precos', '/termos', '/privacidade', '/exemplo', '/sign-in', '/sign-up', '/esqueci-senha',
+  '/redefinir-senha', '/verificar-email', '/esta-pagina-nao-existe',
+]
+const privatePages = [
+  '/dashboard', '/dashboard/assinatura', '/dashboard/caderno-erros', '/dashboard/editais',
+  '/dashboard/hoje', '/dashboard/materiais', '/dashboard/materias', '/dashboard/novo', '/dashboard/perfil',
+  '/dashboard/planos', '/dashboard/questoes', '/dashboard/relatorios', '/dashboard/simulado/fixture',
+  '/dashboard/simulado/fixture/editar', '/dashboard/admin/curadoria', '/dashboard/admin/financeiro',
+  '/dashboard/admin/usuarios',
+]
+
+for (const path of publicPages) {
+  test('Marca-página em largura de celular: ' + path, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 820 })
+    await page.goto(path, { waitUntil: 'domcontentloaded' })
+    const heading = page.getByRole('heading', { level: 1 }).first()
+    await expect(heading).toBeVisible()
+    expect(await heading.evaluate(element => getComputedStyle(element).fontFamily)).toContain('Manrope')
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  })
+}
+
+test('as fontes da marca são públicas antes do login', async ({ request }) => {
+  for (const file of ['manrope.woff2', 'source.woff2']) {
+    const response = await request.get('/fonts/' + file, { maxRedirects: 0 })
+    expect(response.status()).toBe(200)
+    expect(response.headers()['content-type']).toMatch(/font|woff2/)
+    expect((await response.body()).subarray(0, 4).toString()).toBe('wOF2')
+  }
+})
+
+test('as rotas do painel continuam protegidas para visitantes', async ({ request }) => {
+  for (const path of privatePages) {
+    await test.step(path, async () => {
+      const response = await request.get(path, { maxRedirects: 0 })
+      expect(response.status()).toBe(307)
+      const redirect = new URL(response.headers().location, response.url())
+      expect(redirect.pathname).toBe('/sign-in')
+      expect(redirect.searchParams.get('redirect')).toBe(path)
+    })
+  }
+})
+
+const fixturePath = process.env.E2E_BRAND_ROUTE_FIXTURE_PATH
+const panels = ['dashboard', 'hoje', 'novo', 'materiais', 'materias', 'questoes', 'relatorios', 'planos', 'caderno-erros', 'editais', 'perfil', 'simulado', 'editar', 'curadoria', 'usuarios', 'aviso-pro']
+
+for (const panel of panels) {
+  test('Interface autenticada sintética em modo escuro: ' + panel, async ({ page }) => {
+    test.skip(!fixturePath, 'A fixture de interface só existe no ambiente local de teste.')
+    await page.setViewportSize({ width: 390, height: 820 })
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.route('**/api/**', async route => {
+      const path = new URL(route.request().url()).pathname
+      if (path.endsWith('/auth/me')) await route.fulfill({ json: { user: { id: 'fixture', email: 'fixture@example.com', name: 'Estudante teste', isAdmin: true } } })
+      else if (path === '/api/admin/users') await route.fulfill({ json: { users: [], invites: [], pagination: { total: 0, pages: 1 } } })
+      else await route.fulfill({ json: { success: true, items: [], users: [], invites: [], materials: [], notices: [], providers: [], remaining: 2, progress: null, active: null } })
+    })
+    await page.goto(fixturePath + '?panel=' + panel, { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/)
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+    await expect(page.getByRole('img', { name: 'Avanço Simulados' }).first()).toHaveAttribute('src', /avanco-logo\.png/)
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+    if (panel === 'dashboard') {
+      await page.getByRole('button', { name: 'Abrir menu' }).click()
+      await expect(page.getByRole('navigation', { name: 'Menu móvel' })).toBeVisible()
+      await expect(page.getByRole('link', { name: 'Gerenciar usuários' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('navigation', { name: 'Menu móvel' })).toBeHidden()
+    }
+  })
+}

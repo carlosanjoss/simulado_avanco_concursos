@@ -1,13 +1,17 @@
 import Link from 'next/link'
+import { BrandLogo } from '@/components/shared/BrandLogo'
+import { ThemeToggle } from '@/components/ThemeToggle'
 
 export default function NotFound() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6 text-[#06183d]">
-      <section className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-        <p className="text-xs font-bold uppercase tracking-[.2em] text-blue-700">Erro 404</p>
-        <h1 className="mt-3 text-3xl font-black">Página não encontrada</h1>
-        <p className="mt-3 text-slate-600">O endereço pode ter mudado ou não existe.</p>
-        <Link href="/" className="mt-6 inline-flex rounded-xl bg-blue-700 px-5 py-3 font-bold text-white">Voltar para o início</Link>
+    <main className="brand-page grid place-items-center px-4 py-12">
+      <div className="absolute right-4 top-4 sm:right-6 sm:top-6"><ThemeToggle /></div>
+      <section className="brand-card w-full max-w-lg !p-6 sm:!p-10">
+        <Link href="/" aria-label="Página inicial"><BrandLogo /></Link>
+        <p className="brand-kicker mt-6">ERRO 404</p>
+        <h1 className="brand-section-title">Página não encontrada</h1>
+        <p className="brand-muted mt-4">O endereço pode ter mudado ou não existe.</p>
+        <Link href="/" className="brand-cta mt-6">Voltar para o início</Link>
       </section>
     </main>
   )

@@ -124,35 +124,34 @@ export default function ReportsClient({ data }: { data: ReportData }) {
   const resetFilters = () => { setPeriod('90'); setFromDate(''); setToDate(''); setMaterial('Todos'); setTheme('Todos'); setDifficulty('Todas') }
   const level = average >= 80 ? 'Excelente' : average >= 65 ? 'Bom ritmo' : average >= 45 ? 'Em evolução' : answered ? 'Precisa de atenção' : 'Sem dados'
 
-  return <div className="mx-auto max-w-7xl p-4 pb-12 sm:p-6 lg:p-8 print:max-w-none print:p-0">
-    <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#031b43] via-[#07347d] to-[#0867df] p-6 text-white shadow-xl sm:p-8 print:bg-white print:text-black print:shadow-none">
-      <div className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[#ffc400]/15 blur-3xl print:hidden" />
+  return <div className="brand-study mx-auto max-w-7xl p-4 pb-12 sm:p-6 lg:p-8 print:max-w-none print:p-0">
+    <section className="brand-card !border-l-4 !border-l-[var(--av-blue)] print:shadow-none">
       <div className="relative flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-2xl">
-          <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[.18em] text-blue-200"><TrendingUp className="h-4 w-4 text-[#ffc400]" /> Central de desempenho</p>
-          <h1 className="mt-3 text-3xl font-black sm:text-4xl">Entenda seu progresso</h1>
-          <p className="mt-3 max-w-xl leading-relaxed text-blue-100">Veja o que evoluiu, identifique lacunas e transforme seus resultados em próximas ações de estudo.</p>
+          <p className="brand-kicker">Central de desempenho</p>
+          <h1 className="brand-section-title">Entenda seu progresso</h1>
+          <p className="mt-3 max-w-xl leading-relaxed brand-muted">Veja o que evoluiu, identifique lacunas e transforme seus resultados em próximas ações de estudo.</p>
         </div>
-        <div className="flex items-center gap-5 rounded-3xl border border-white/15 bg-white/10 p-5 backdrop-blur-sm">
-          <div className="flex h-20 w-20 items-center justify-center rounded-full border-[7px] border-[#ffc400] bg-[#061b46] text-2xl font-black">{average}%</div>
-          <div><p className="text-xs font-bold uppercase tracking-wider text-blue-200">Aproveitamento</p><p className="mt-1 text-xl font-black">{level}</p><p className="mt-1 text-sm text-blue-100">{answered} questões analisadas</p></div>
+        <div className="flex items-center gap-5 min-w-0 rounded-2xl border border-[var(--av-line)] bg-[var(--av-soft)] p-4 sm:p-5">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 border-[var(--av-emphasis)] bg-[var(--av-surface)] text-xl font-black sm:h-20 sm:w-20 sm:text-2xl">{average}%</div>
+          <div><p className="text-xs font-bold uppercase tracking-wider text-[var(--av-blue)]">Aproveitamento</p><p className="mt-1 text-xl font-black">{level}</p><p className="mt-1 text-sm brand-muted">{answered} questões analisadas</p></div>
         </div>
       </div>
     </section>
 
-    <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-[#0d192b] sm:flex-row sm:items-center sm:justify-between print:hidden">
+    <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-[var(--av-line)] bg-[var(--av-surface)] p-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
       <div className="grid grid-cols-3 gap-1" role="tablist" aria-label="Áreas de desempenho">
-        {views.map((item) => <button key={item.id} type="button" role="tab" aria-selected={view === item.id} onClick={() => setView(item.id)} className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-black transition ${view === item.id ? 'bg-blue-700 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'}`}><item.icon className="h-4 w-4" /><span className="hidden sm:inline">{item.label}</span><span className="sm:hidden">{item.shortLabel}</span></button>)}
+        {views.map((item) => <button key={item.id} type="button" role="tab" aria-selected={view === item.id} onClick={() => setView(item.id)} className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-black transition ${view === item.id ? 'bg-[var(--av-action)] text-white' : 'brand-muted hover:bg-[var(--av-soft)]'}`}><item.icon className="h-4 w-4" /><span className="hidden sm:inline">{item.label}</span><span className="sm:hidden">{item.shortLabel}</span></button>)}
       </div>
-      <button onClick={() => window.print()} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-black transition hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"><Printer className="h-4 w-4" /> Imprimir relatório</button>
+      <button onClick={() => window.print()} className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--av-line)] px-4 py-2.5 text-sm font-black transition hover:bg-[var(--av-paper)] dark:hover:bg-slate-800"><Printer className="h-4 w-4" /> Imprimir relatório</button>
     </div>
 
-    <details className="group mt-5 rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0d192b] print:hidden">
+    <details className="group mt-5 rounded-2xl border border-[var(--av-line)] bg-[var(--av-surface)] print:hidden">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-4 sm:px-5">
-        <span className="flex items-center gap-3 font-black"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"><Filter className="h-4 w-4" /></span>Filtros do relatório {activeFilters > 0 && <span className="rounded-full bg-blue-700 px-2.5 py-1 text-xs text-white">{activeFilters}</span>}</span>
-        <span className="text-xs font-bold text-slate-500 group-open:hidden">Abrir filtros</span>
+        <span className="flex items-center gap-3 font-black"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--av-soft)] text-[var(--av-blue)] dark:bg-blue-950/50 dark:text-blue-300"><Filter className="h-4 w-4" /></span>Filtros do relatório {activeFilters > 0 && <span className="rounded-full bg-[var(--av-action)] px-2.5 py-1 text-xs text-white">{activeFilters}</span>}</span>
+        <span className="text-xs font-bold brand-muted group-open:hidden">Abrir filtros</span>
       </summary>
-      <div className="border-t border-slate-100 p-4 dark:border-slate-800 sm:p-5">
+      <div className="border-t border-[var(--av-line)] p-4 sm:p-5">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
           <Field label="Período"><select value={period} onChange={(event) => { setPeriod(event.target.value); setFromDate('') }}><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="180">Últimos 180 dias</option><option value="ALL">Todo o histórico</option></select></Field>
           <Field label="Material"><select value={material} onChange={(event) => setMaterial(event.target.value)}><option>Todos</option>{materials.map((item) => <option key={item}>{item}</option>)}</select></Field>
@@ -161,7 +160,7 @@ export default function ReportsClient({ data }: { data: ReportData }) {
           <Field label="De"><input type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} /></Field>
           <Field label="Até"><input type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} /></Field>
         </div>
-        <button type="button" onClick={resetFilters} className="mt-4 inline-flex items-center gap-2 text-sm font-black text-blue-700 dark:text-blue-300"><RotateCcw className="h-4 w-4" />Limpar filtros</button>
+        <button type="button" onClick={resetFilters} className="mt-4 inline-flex items-center gap-2 text-sm font-black text-[var(--av-blue)] dark:text-blue-300"><RotateCcw className="h-4 w-4" />Limpar filtros</button>
       </div>
     </details>
 
@@ -181,7 +180,7 @@ export default function ReportsClient({ data }: { data: ReportData }) {
         <Card title="Metas de estudo" description="Seu ritmo de execução do plano.">
           <Goal label="Meta semanal" completed={data.goals.weeklyCompleted} target={data.goals.weeklyTarget} />
           <Goal label="Meta mensal" completed={data.goals.monthlyCompleted} target={data.goals.monthlyTarget} />
-          <Link href="/dashboard/planos" className="mt-5 inline-flex items-center gap-2 text-sm font-black text-blue-700 dark:text-blue-300">Ajustar metas <ArrowRight className="h-4 w-4" /></Link>
+          <Link href="/dashboard/planos" className="mt-5 inline-flex items-center gap-2 text-sm font-black text-[var(--av-blue)] dark:text-blue-300">Ajustar metas <ArrowRight className="h-4 w-4" /></Link>
         </Card>
       </div>
 
@@ -196,34 +195,34 @@ export default function ReportsClient({ data }: { data: ReportData }) {
         <div className="mt-6 h-80">{themeEvolution.rows.length > 1 ? <ResponsiveContainer width="100%" height="100%"><LineChart data={themeEvolution.rows}><CartesianGrid stroke={chartGrid} strokeDasharray="3 3" /><XAxis dataKey="month" tick={{ fill: chartText, fontSize: 12 }} /><YAxis domain={[0, 100]} tick={{ fill: chartText, fontSize: 12 }} tickFormatter={(value) => `${value}%`} /><Tooltip contentStyle={tooltipStyle} formatter={(value) => `${value}%`} /><Legend />{themeEvolution.themes.map((item, index) => <Line key={item} type="monotone" dataKey={item} stroke={colors[index % colors.length]} strokeWidth={3} dot={{ r: 3 }} connectNulls />)}</LineChart></ResponsiveContainer> : <Empty text="Conclua simulados em pelo menos dois meses para visualizar a evolução." />}</div>
       </Card>
       <Card className="mt-5" title="Atividade recente" description="Seus últimos simulados concluídos no período.">
-        <div className="mt-5 grid gap-3 md:grid-cols-2">{recentCompleted.length ? recentCompleted.map((record) => <Link key={record.id} href={`/dashboard/simulado/${record.simuladoId}`} className="flex items-center justify-between gap-4 rounded-2xl border border-slate-200 p-4 transition hover:border-blue-300 hover:bg-blue-50/40 dark:border-slate-700 dark:hover:bg-slate-800"><div className="min-w-0"><p className="truncate font-black">{record.title}</p><p className="mt-1 text-xs text-slate-500">{new Date(record.date).toLocaleDateString('pt-BR')} · {record.answered} questões · {formatDuration(record.durationSeconds)}</p></div><span className={`shrink-0 rounded-xl px-3 py-2 font-black ${record.percent >= 70 ? 'bg-emerald-50 text-emerald-700 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:text-amber-300'}`}>{Math.round(record.percent)}%</span></Link>) : <Empty text="Nenhum simulado concluído nos filtros atuais." />}</div>
+        <div className="mt-5 grid gap-3 md:grid-cols-2">{recentCompleted.length ? recentCompleted.map((record) => <Link key={record.id} href={`/dashboard/simulado/${record.simuladoId}`} className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--av-line)] p-4 transition hover:border-blue-300 hover:bg-blue-50/40 dark:hover:bg-slate-800"><div className="min-w-0"><p className="truncate font-black">{record.title}</p><p className="mt-1 text-xs brand-muted">{new Date(record.date).toLocaleDateString('pt-BR')} · {record.answered} questões · {formatDuration(record.durationSeconds)}</p></div><span className={`shrink-0 rounded-xl px-3 py-2 font-black ${record.percent >= 70 ? 'bg-emerald-50 text-emerald-700 dark:text-emerald-300' : 'bg-amber-50 text-amber-700 dark:text-amber-300'}`}>{Math.round(record.percent)}%</span></Link>) : <Empty text="Nenhum simulado concluído nos filtros atuais." />}</div>
       </Card>
     </div>}
 
     {view === 'attention' && <div role="tabpanel" className="animate-in">
       <div className="mt-5 grid gap-5 lg:grid-cols-[1.15fr_.85fr]">
         <Card title="Questões mais erradas" description="Priorize os conteúdos que continuam causando dúvida.">
-          <div className="mt-5 space-y-3">{mostWrong.length ? mostWrong.map((item, index) => <article key={`${item.statement}:${index}`} className="rounded-2xl border border-rose-100 bg-rose-50/50 p-4 dark:border-rose-900/50"><div className="flex justify-between gap-4"><div><p className="text-xs font-black uppercase tracking-wider text-rose-700 dark:text-rose-300">{item.theme}</p><p className="mt-1 text-sm font-bold leading-relaxed">{item.statement}</p></div><span className="shrink-0 rounded-lg bg-white px-2.5 py-1 text-sm font-black text-rose-700 dark:bg-slate-900 dark:text-rose-300">{item.wrong} erro(s)</span></div></article>) : <Empty text="Nenhum erro encontrado nos filtros atuais." />}</div>
+          <div className="mt-5 space-y-3">{mostWrong.length ? mostWrong.map((item, index) => <article key={`${item.statement}:${index}`} className="rounded-2xl border border-rose-100 bg-rose-50/50 p-4 dark:border-rose-900/50"><div className="flex justify-between gap-4"><div><p className="text-xs font-black uppercase tracking-wider text-rose-700 dark:text-rose-300">{item.theme}</p><p className="mt-1 text-sm font-bold leading-relaxed">{item.statement}</p></div><span className="shrink-0 rounded-lg bg-[var(--av-surface)] px-2.5 py-1 text-sm font-black text-rose-700 dark:text-rose-300">{item.wrong} erro(s)</span></div></article>) : <Empty text="Nenhum erro encontrado nos filtros atuais." />}</div>
         </Card>
         <Card title="Próximas ações" description="Recomendações baseadas no seu histórico.">
-          <div className="mt-5 space-y-3">{weakThemes.map((item) => <Link key={item.label} href={`/dashboard/novo?focus=${encodeURIComponent(item.label)}`} className="block rounded-2xl border border-amber-200 bg-amber-50 p-4 transition hover:border-amber-400 dark:border-amber-900/60"><div className="flex items-start gap-3"><Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" /><div><p className="font-black text-amber-950 dark:text-amber-200">Praticar {item.label}</p><p className="mt-1 text-sm text-amber-900 dark:text-amber-300">{item.percent}% de aproveitamento em {item.total} questões.</p><span className="mt-2 inline-flex items-center gap-1 text-sm font-black text-blue-700 dark:text-blue-300">Criar simulado focado <ArrowRight className="h-4 w-4" /></span></div></div></Link>)}{data.dueReviews > 0 && <Link href="/dashboard/caderno-erros" className="block rounded-2xl border border-blue-200 bg-blue-50 p-4 font-bold text-blue-900 dark:border-blue-900 dark:text-blue-200">Você tem {data.dueReviews} revisão(ões) vencida(s). Revisar agora.</Link>}{!weakThemes.length && data.dueReviews === 0 && <Empty text="Nenhuma recomendação urgente neste período." />}</div>
-          <Link href="/dashboard/planos" className="mt-5 inline-flex items-center gap-2 font-black text-blue-700 dark:text-blue-300"><CalendarCheck2 className="h-4 w-4" />Abrir plano de estudos</Link>
+          <div className="mt-5 space-y-3">{weakThemes.map((item) => <Link key={item.label} href={`/dashboard/novo?focus=${encodeURIComponent(item.label)}`} className="block rounded-2xl border border-amber-200 bg-amber-50 p-4 transition hover:border-amber-400 dark:border-amber-900/60"><div className="flex items-start gap-3"><Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" /><div><p className="font-black text-amber-950 dark:text-amber-200">Praticar {item.label}</p><p className="mt-1 text-sm text-amber-900 dark:text-amber-300">{item.percent}% de aproveitamento em {item.total} questões.</p><span className="mt-2 inline-flex items-center gap-1 text-sm font-black text-[var(--av-blue)] dark:text-blue-300">Criar simulado focado <ArrowRight className="h-4 w-4" /></span></div></div></Link>)}{data.dueReviews > 0 && <Link href="/dashboard/caderno-erros" className="block rounded-2xl border border-blue-200 bg-[var(--av-soft)] p-4 font-bold text-blue-900 dark:border-blue-900 dark:text-blue-200">Você tem {data.dueReviews} revisão(ões) vencida(s). Revisar agora.</Link>}{!weakThemes.length && data.dueReviews === 0 && <Empty text="Nenhuma recomendação urgente neste período." />}</div>
+          <Link href="/dashboard/planos" className="mt-5 inline-flex items-center gap-2 font-black text-[var(--av-blue)] dark:text-blue-300"><CalendarCheck2 className="h-4 w-4" />Abrir plano de estudos</Link>
         </Card>
       </div>
 
       <Card className="mt-5" title="Comparação anônima" description="Exibida apenas com volume suficiente para preservar a privacidade." icon={Users}>
-        {data.benchmark.available ? <div className="mt-5 grid gap-4 sm:grid-cols-3"><Comparison label="Seu resultado" value={average} featured /><Comparison label="Média anônima" value={data.benchmark.average} /><div className="rounded-2xl bg-slate-50 p-5 dark:bg-slate-800"><p className="text-3xl font-black">{data.benchmark.users}</p><p className="mt-1 text-sm text-slate-500">estudantes na amostra</p></div></div> : <p className="mt-5 rounded-2xl bg-slate-50 p-5 text-sm leading-relaxed text-slate-600 dark:bg-slate-800 dark:text-slate-300">Ainda não há volume suficiente para uma comparação confiável. Amostra atual: {data.benchmark.users} estudantes e {data.benchmark.attempts} tentativas.</p>}
+        {data.benchmark.available ? <div className="mt-5 grid gap-4 sm:grid-cols-3"><Comparison label="Seu resultado" value={average} featured /><Comparison label="Média anônima" value={data.benchmark.average} /><div className="rounded-2xl bg-[var(--av-paper)] p-5"><p className="text-3xl font-black">{data.benchmark.users}</p><p className="mt-1 text-sm brand-muted">estudantes na amostra</p></div></div> : <p className="mt-5 rounded-2xl bg-[var(--av-paper)] p-5 text-sm leading-relaxed brand-muted dark:text-slate-300">Ainda não há volume suficiente para uma comparação confiável. Amostra atual: {data.benchmark.users} estudantes e {data.benchmark.attempts} tentativas.</p>}
       </Card>
     </div>}
   </div>
 }
 
 function Field({ label, children }: { label: string; children: React.ReactElement<{ className?: string }> }) {
-  return <label className="text-xs font-black uppercase tracking-wider text-slate-500">{label}{children && <span className="mt-1 block [&>*]:w-full [&>*]:rounded-xl [&>*]:border [&>*]:border-slate-300 [&>*]:px-3 [&>*]:py-2.5 [&>*]:text-sm [&>*]:font-semibold [&>*]:normal-case [&>*]:tracking-normal dark:[&>*]:border-slate-700">{children}</span>}</label>
+  return <label className="text-xs font-black uppercase tracking-wider brand-muted">{label}{children && <span className="mt-1 block [&>*]:w-full [&>*]:rounded-xl [&>*]:border [&>*]:border-[var(--av-line)] [&>*]:px-3 [&>*]:py-2.5 [&>*]:text-sm [&>*]:font-semibold [&>*]:normal-case [&>*]:tracking-normal dark:[&>*]:border-slate-700">{children}</span>}</label>
 }
 
 function Card({ title, description, children, className = '', icon: Icon }: { title: string; description: string; children: React.ReactNode; className?: string; icon?: ComponentType<{ className?: string }> }) {
-  return <section className={`rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0d192b] sm:p-6 ${className}`}><div className="flex items-start gap-3">{Icon && <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"><Icon className="h-5 w-5" /></span>}<div><h2 className="text-xl font-black">{title}</h2><p className="mt-1 text-sm text-slate-500">{description}</p></div></div>{children}</section>
+  return <section className={`rounded-2xl border border-[var(--av-line)] bg-[var(--av-surface)] p-5 sm:p-6 ${className}`}><div className="flex items-start gap-3">{Icon && <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--av-soft)] text-[var(--av-blue)] dark:bg-blue-950/50 dark:text-blue-300"><Icon className="h-5 w-5" /></span>}<div><h2 className="text-xl font-black">{title}</h2><p className="mt-1 text-sm brand-muted">{description}</p></div></div>{children}</section>
 }
 
 const metricTones = {
@@ -235,16 +234,16 @@ const metricTones = {
 }
 
 function Metric({ icon: Icon, label, value, note, tone }: { icon: ComponentType<{ className?: string }>; label: string; value: string | number; note: string; tone: keyof typeof metricTones }) {
-  return <article className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0d192b]"><span className={`flex h-10 w-10 items-center justify-center rounded-xl ${metricTones[tone]}`}><Icon className="h-5 w-5" /></span><p className="mt-4 text-3xl font-black">{value}</p><p className="mt-1 font-bold">{label}</p><p className="mt-1 text-xs text-slate-500">{note}</p></article>
+  return <article className="rounded-2xl border border-[var(--av-line)] bg-[var(--av-surface)] p-5"><span className={`flex h-10 w-10 items-center justify-center rounded-xl ${metricTones[tone]}`}><Icon className="h-5 w-5" /></span><p className="mt-4 text-3xl font-black">{value}</p><p className="mt-1 font-bold">{label}</p><p className="mt-1 text-xs brand-muted">{note}</p></article>
 }
 
 function Comparison({ label, value, featured = false }: { label: string; value: number | null; featured?: boolean }) {
-  return <div className={`rounded-2xl p-5 ${featured ? 'bg-blue-700 text-white' : 'bg-slate-50 dark:bg-slate-800'}`}><p className={`text-sm ${featured ? 'text-blue-100' : 'text-slate-500'}`}>{label}</p><p className="mt-1 text-3xl font-black">{value === null ? '—' : `${value}%`}</p></div>
+  return <div className={`rounded-2xl p-5 ${featured ? 'bg-[var(--av-action)] text-white' : 'bg-[var(--av-paper)]'}`}><p className={`text-sm ${featured ? 'text-blue-100' : 'brand-muted'}`}>{label}</p><p className="mt-1 text-3xl font-black">{value === null ? '—' : `${value}%`}</p></div>
 }
 
 function Goal({ label, completed, target }: { label: string; completed: number; target: number }) {
   const percent = Math.min(100, target ? completed / target * 100 : 0)
-  return <div className="mt-5"><div className="flex justify-between text-sm"><span className="font-bold">{label}</span><strong>{completed}/{target}</strong></div><div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"><div className="h-full rounded-full bg-gradient-to-r from-blue-700 to-cyan-400" style={{ width: `${percent}%` }} /></div></div>
+  return <div className="mt-5"><div className="flex justify-between text-sm"><span className="font-bold">{label}</span><strong>{completed}/{target}</strong></div><div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[var(--av-soft)]"><div className="h-full rounded-full bg-gradient-to-r from-blue-700 to-cyan-400" style={{ width: `${percent}%` }} /></div></div>
 }
 
 function GroupChart({ title, groups }: { title: string; groups: Group[] }) {
@@ -254,8 +253,8 @@ function GroupChart({ title, groups }: { title: string; groups: Group[] }) {
     <div className="mt-5" style={{ height: chartHeight }}>
       {shown.length ? <ResponsiveContainer width="100%" height="100%">
         <BarChart data={shown} layout="vertical" margin={{ left: 8, right: 14, top: 4, bottom: 4 }}>
-          <CartesianGrid stroke="currentColor" className="text-slate-200 dark:text-slate-700" strokeDasharray="3 3" horizontal={false} />
-          <XAxis type="number" domain={[0, 100]} tick={{ fill: 'currentColor', fontSize: 11 }} className="text-slate-500 dark:text-slate-400" tickFormatter={(value) => `${value}%`} />
+          <CartesianGrid stroke="var(--av-line)" strokeDasharray="3 3" horizontal={false} />
+          <XAxis type="number" domain={[0, 100]} tick={{ fill: 'currentColor', fontSize: 11 }} className="brand-muted dark:text-slate-400" tickFormatter={(value) => `${value}%`} />
           <YAxis type="category" dataKey="label" width={174} interval={0} tickLine={false} axisLine={false} tick={<GroupAxisTick />} />
           <Tooltip formatter={(value, _name, item) => [`${value}% (${item.payload.correct}/${item.payload.total})`, item.payload.label]} contentStyle={{ borderRadius: 12 }} />
           <Bar dataKey="percent" radius={[0, 6, 6, 0]} maxBarSize={24}>{shown.map((group) => <Cell key={group.label} fill={colorFor(group.percent)} />)}</Bar>
@@ -274,7 +273,7 @@ function GroupAxisTick({ x = 0, y = 0, payload }: { x?: number; y?: number; payl
   </g>
 }
 
-function Empty({ text }: { text: string }) { return <div className="flex min-h-32 items-center justify-center rounded-2xl bg-slate-50 p-6 text-center text-sm text-slate-500 dark:bg-slate-800">{text}</div> }
+function Empty({ text }: { text: string }) { return <div className="flex min-h-32 items-center justify-center rounded-2xl bg-[var(--av-paper)] p-6 text-center text-sm brand-muted">{text}</div> }
 function makeGroups(outcomes: Outcome[], label: (outcome: Outcome) => string): Group[] { const map = new Map<string, { correct: number; total: number }>(); for (const outcome of outcomes) { const key = label(outcome); const item = map.get(key) || { correct: 0, total: 0 }; item.total += 1; if (outcome.correct) item.correct += 1; map.set(key, item) } return [...map.entries()].map(([name, item]) => ({ label: name, ...item, percent: Math.round(item.correct / item.total * 100) })).sort((a, b) => b.total - a.total) }
 function colorFor(percent: number) { return percent >= 80 ? '#10b981' : percent >= 60 ? '#f59e0b' : '#f43f5e' }
 function formatDuration(seconds: number) { if (!seconds) return '—'; return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s` }

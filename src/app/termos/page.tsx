@@ -12,6 +12,6 @@ export default function TermsPage() {
     <LegalSection title="5. Uso aceitável"><p>Não é permitido automatizar requisições abusivas, compartilhar acesso comercialmente, contornar limites, testar vulnerabilidades sem autorização ou usar o serviço para produzir fraude acadêmica, conteúdo ilegal ou dano a terceiros.</p></LegalSection>
     <LegalSection title="6. Disponibilidade e alterações"><p>Podemos realizar manutenção, corrigir falhas, substituir provedores e modificar funcionalidades. Alterações relevantes destes termos serão comunicadas e terão uma nova data de vigência.</p></LegalSection>
     <LegalSection title="7. Encerramento e dados"><p>O usuário pode exportar seus dados e solicitar a exclusão da conta pelo perfil. Uma assinatura ativa deve ser cancelada antes da exclusão definitiva para evitar cobranças posteriores e perda de acesso.</p></LegalSection>
-    <LegalSection title="8. Contato"><p>Dúvidas, cancelamentos e solicitações podem ser encaminhados para: <a className="font-bold underline" href={'mailto:' + supportEmail}>{supportEmail}</a>.</p></LegalSection>
+    <LegalSection title="8. Contato"><p>Dúvidas, cancelamentos e solicitações podem ser encaminhados para: <a className="brand-link" href={'mailto:' + supportEmail}>{supportEmail}</a>.</p></LegalSection>
   </LegalPage>
 }

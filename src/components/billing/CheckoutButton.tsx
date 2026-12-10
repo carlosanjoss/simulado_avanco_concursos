@@ -115,16 +115,15 @@ export function CheckoutButton({
         role="dialog"
         aria-modal="true"
         aria-labelledby={`checkout-title-${interval}`}
-        className="max-h-[92vh] w-full overflow-y-auto rounded-t-[2rem] bg-white shadow-2xl sm:max-w-xl sm:rounded-[2rem]"
+        className="brand-surface max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl border shadow-2xl sm:max-w-xl sm:rounded-2xl"
       >
-        <div className="relative overflow-hidden rounded-t-[2rem] bg-gradient-to-br from-[#031b43] via-[#07347d] to-[#0867df] px-6 pb-7 pt-6 text-white sm:px-8">
-          <div className="absolute -right-16 -top-20 h-52 w-52 rounded-full bg-[#ffc400]/15 blur-2xl" />
+        <div className="brand-dark-strip px-6 pb-6 pt-6 sm:px-8">
           <div className="relative flex items-start justify-between gap-5">
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-black uppercase tracking-[.16em] text-blue-100">
-                <ShieldCheck className="h-4 w-4 text-[#ffc400]" /> Pagamento protegido
+              <span className="brand-label gap-2">
+                <ShieldCheck className="h-4 w-4" /> Pagamento protegido
               </span>
-              <h2 id={`checkout-title-${interval}`} className="mt-5 text-2xl font-black sm:text-3xl">Confirme seu upgrade</h2>
+              <h2 id={`checkout-title-${interval}`} className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">Confirme seu upgrade</h2>
               <p className="mt-2 text-sm leading-relaxed text-blue-100">Revise o plano antes de seguir para o ambiente seguro da Avanço Concursos.</p>
             </div>
             <button type="button" onClick={() => setOpen(false)} disabled={loading} aria-label="Fechar" className="rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20 disabled:opacity-50">
@@ -134,7 +133,7 @@ export function CheckoutButton({
         </div>
 
         <div className="p-6 sm:p-8">
-          <div className="flex items-center justify-between gap-5 rounded-2xl border border-blue-100 bg-blue-50/70 p-5">
+          <div className="brand-inset flex flex-wrap items-center justify-between gap-3 p-4">
             <div>
               <p className="text-xs font-black uppercase tracking-[.14em] text-blue-700">Plano selecionado</p>
               <p className="mt-1 text-xl font-black text-[#06183d]">{intervalLabel}</p>
@@ -149,7 +148,7 @@ export function CheckoutButton({
             <p className="flex items-start gap-3"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />A página de assinatura continuará acompanhando o status do pagamento.</p>
           </div>
 
-          <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+          <div className="brand-status-warning mt-5 text-sm">
             <p className="font-black">Use o mesmo e-mail da sua conta</p>
             <p className="mt-1 break-all">{user?.email || 'Entre na sua conta antes de continuar.'}</p>
           </div>
@@ -160,12 +159,12 @@ export function CheckoutButton({
               type="button"
               onClick={startCheckout}
               disabled={loading || authLoading}
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#ffc400] px-5 py-3 font-black text-[#06183d] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#ffd22e] disabled:cursor-wait disabled:opacity-70 disabled:hover:translate-y-0"
+              className="brand-cta gap-2 disabled:cursor-wait"
             >
               {loading || authLoading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : user ? <ExternalLink className="h-4 w-4" /> : <LockKeyhole className="h-4 w-4" />}
               {authLoading ? 'Verificando conta...' : loading ? 'Abrindo pagamento...' : user ? 'Ir para pagamento seguro' : 'Entrar para assinar'}
             </button>
-            <button type="button" onClick={() => setOpen(false)} disabled={loading} className="min-h-12 rounded-xl px-5 py-3 font-bold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50">Agora não</button>
+            <button type="button" onClick={() => setOpen(false)} disabled={loading} className="brand-cta brand-secondary">Agora não</button>
           </div>
           <p className="mt-4 text-center text-xs leading-relaxed text-slate-500">O pagamento abre em uma nova aba da loja Avanço Concursos. Esta página permanece aberta para confirmar a ativação.</p>
         </div>

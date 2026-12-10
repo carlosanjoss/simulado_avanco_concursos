@@ -113,26 +113,36 @@
 
   /* Compatibilidade de tema para as telas existentes. Mantém os destaques da
      marca e converte superfícies neutras sem exigir duplicação em cada página. */
-  .dark body { background: #071120; color: #e7eef9; }
-  .dark .bg-white { background-color: #0d192b; }
-  .dark [class*="bg-slate-50"],
-  .dark [class*="bg-slate-100"] { background-color: #111f33; }
-  .dark [class*="bg-[#f"] { background-color: #071120; }
+  .dark .bg-white { background-color: var(--av-surface); }
+  .dark .bg-slate-50,
+  .dark .bg-slate-100 { background-color: var(--av-neutral); }
   .dark [class*="text-[#06183d]"] { color: #eef5ff; }
   .dark .text-slate-900,
   .dark .text-slate-800,
   .dark .text-slate-700 { color: #dce7f7; }
-  .dark .text-slate-600 { color: #b9c6d8; }
+  .dark .text-slate-600 { color: var(--av-muted); }
   .dark .text-slate-500,
   .dark .text-slate-400 { color: #8fa0b7; }
   .dark .border-slate-100,
   .dark .border-slate-200,
-  .dark .border-slate-300 { border-color: #26364c; }
-  .dark [class*="bg-blue-50"] { background-color: rgba(30, 64, 175, .18); }
-  .dark [class*="bg-emerald-50"] { background-color: rgba(5, 150, 105, .15); }
-  .dark [class*="bg-amber-50"] { background-color: rgba(217, 119, 6, .15); }
-  .dark [class*="bg-rose-50"],
-  .dark [class*="bg-red-50"] { background-color: rgba(225, 29, 72, .13); }
+  .dark .border-slate-300 { border-color: var(--av-line); }
+  .dark .bg-blue-50 { background-color: var(--av-soft); }
+  .dark .bg-emerald-50 { background-color: var(--av-ok-bg); }
+  .dark .bg-amber-50 { background-color: var(--av-warn-bg); }
+  .dark .bg-rose-50,
+  .dark .bg-red-50 { background-color: var(--av-danger-bg); }
+  .dark .text-blue-700:not([class*="dark:text-"]),
+  .dark .text-blue-800:not([class*="dark:text-"]),
+  .dark .text-blue-900:not([class*="dark:text-"]) { color: var(--av-blue); }
+  .dark .text-emerald-700:not([class*="dark:text-"]),
+  .dark .text-emerald-800:not([class*="dark:text-"]),
+  .dark .text-emerald-950:not([class*="dark:text-"]) { color: var(--av-ok); }
+  .dark .text-amber-700:not([class*="dark:text-"]),
+  .dark .text-amber-900:not([class*="dark:text-"]),
+  .dark .text-amber-950:not([class*="dark:text-"]) { color: var(--av-warn); }
+  .dark .text-red-600:not([class*="dark:text-"]),
+  .dark .text-red-700:not([class*="dark:text-"]),
+  .dark .text-red-950:not([class*="dark:text-"]) { color: var(--av-danger); }
   .dark input,
   .dark select,
   .dark textarea { background-color: #0b1728; color: #e7eef9; border-color: #33445c; }

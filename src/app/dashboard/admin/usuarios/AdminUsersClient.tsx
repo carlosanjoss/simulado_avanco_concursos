@@ -147,27 +147,27 @@ export default function AdminUsersClient() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl p-4 pb-10 sm:p-6 lg:p-7">
+    <div className="brand-study mx-auto max-w-7xl p-4 pb-10 sm:p-6 lg:p-7">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-          <p className="text-blue-700 font-bold uppercase tracking-widest text-xs">Administração</p>
-          <h1 className="mt-2 text-2xl font-black sm:text-3xl">Usuários</h1>
-          <p className="text-slate-500 mt-1">Controle acessos, funções, consumo e exclusão de contas.</p>
+          <p className="brand-kicker">Administração</p>
+          <h1 className="brand-section-title !text-[clamp(1.9rem,4vw,2.8rem)]">Usuários</h1>
+          <p className="brand-muted mt-1">Controle acessos, funções, consumo e exclusão de contas.</p>
         </div>
         <label className="relative block w-full lg:w-96">
           <Search className="absolute left-4 top-3.5 w-5 h-5 text-slate-400" />
-          <input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} placeholder="Buscar por nome ou e-mail" className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-11 pr-4 outline-none focus:ring-2 focus:ring-blue-600" />
+          <input aria-label="Buscar por nome ou e-mail" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} placeholder="Buscar por nome ou e-mail" className="w-full rounded-xl border border-[var(--av-line)] bg-[var(--av-surface)] py-3 pl-11 pr-4 outline-none focus:ring-2 focus:ring-blue-600" />
         </label>
       </div>
 
-      <section className="mt-7 bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm">
-        <div className="px-6 py-5 border-b border-slate-200">
-          <h2 className="text-xl font-black">Contas cadastradas</h2>
-          <p className="text-sm text-slate-500">{total} usuário{total === 1 ? '' : 's'} no total</p>
+      <section className="brand-card mt-7 overflow-hidden !p-0">
+        <div className="px-6 py-5 border-b border-[var(--av-line)]">
+          <h2 className="text-xl font-extrabold tracking-tight">Contas cadastradas</h2>
+          <p className="text-sm brand-muted">{total} usuário{total === 1 ? '' : 's'} no total</p>
         </div>
-        <div className="dashboard-scrollbar max-h-[min(52vh,560px)] overflow-auto">
-          <table className="w-full min-w-[1050px] text-sm">
-            <thead className="sticky top-0 z-10 bg-slate-50 text-left text-slate-600">
+        <div role="region" aria-label="Tabela de contas cadastradas" tabIndex={0} className="dashboard-scrollbar max-h-[min(52vh,560px)] overflow-auto">
+          <table className="w-full min-w-[1050px] text-sm"><caption className="sr-only">Contas cadastradas e ações administrativas</caption>
+            <thead className="sticky top-0 z-10 bg-[var(--av-soft)] text-left brand-muted">
               <tr>
                 <th className="px-5 py-3">Usuário</th>
                 <th className="px-5 py-3">Acesso</th>
@@ -177,37 +177,37 @@ export default function AdminUsersClient() {
                 <th className="px-5 py-3 text-right">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[var(--av-line)]">
               {loading ? (
-                <tr><td colSpan={6} className="px-5 py-12 text-center text-slate-500">Carregando usuários...</td></tr>
+                <tr><td colSpan={6} className="px-5 py-12 text-center brand-muted">Carregando usuários...</td></tr>
               ) : users.length === 0 ? (
-                <tr><td colSpan={6} className="px-5 py-12 text-center text-slate-500">Nenhum usuário encontrado.</td></tr>
+                <tr><td colSpan={6} className="px-5 py-12 text-center brand-muted">Nenhum usuário encontrado.</td></tr>
               ) : (
                 users.map((user) => {
                   const disabled = busyId === user.id
                   const isSelf = currentUser?.id === user.id
                   return (
-                    <tr key={user.id} className="align-top hover:bg-slate-50/70">
+                    <tr key={user.id} className="align-top hover:bg-[var(--av-paper)]">
                       <td className="px-5 py-4">
-                        <p className="font-bold">{user.name || 'Sem nome'} {isSelf && <span className="text-xs text-blue-700">(você)</span>}</p>
-                        <p className="text-xs text-slate-500">{user.email}</p>
+                        <p className="font-bold">{user.name || 'Sem nome'} {isSelf && <span className="text-xs text-[var(--av-blue)]">(você)</span>}</p>
+                        <p className="text-xs brand-muted">{user.email}</p>
                       </td>
                       <td className="px-5 py-4">
                         <div className="flex gap-2">
                           <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${user.accountStatus === 'ACTIVE' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
                             {user.accountStatus === 'ACTIVE' ? 'Ativo' : 'Suspenso'}
                           </span>
-                          {user.isAdmin && <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700">Admin</span>}
+                          {user.isAdmin && <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-[var(--av-blue)]">Admin</span>}
                         </div>
                       </td>
                       <td className="px-5 py-4"><strong>{user.monthlyUsage}</strong> gerações no mês</td>
                       <td className="px-5 py-4">
                         <p>{user._count.simulados} simulados</p>
-                        <p className="text-xs text-slate-500">{user._count.tentativas} tentativas</p>
+                        <p className="text-xs brand-muted">{user._count.tentativas} tentativas</p>
                       </td>
                       <td className="px-5 py-4">
                         <p>{new Date(user.createdAt).toLocaleDateString('pt-BR')}</p>
-                        <p className="text-xs text-slate-500">Último acesso: {user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString('pt-BR') : 'nunca'}</p>
+                        <p className="text-xs brand-muted">Último acesso: {user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString('pt-BR') : 'nunca'}</p>
                       </td>
                       <td className="px-5 py-4">
                         <div className="flex flex-wrap justify-end gap-2">
@@ -225,28 +225,28 @@ export default function AdminUsersClient() {
                                 </tbody>
           </table>
         </div>
-        <div className="px-5 py-4 border-t border-slate-200 flex items-center justify-between">
-          <button disabled={page <= 1} onClick={() => setPage((value) => value - 1)} className="rounded-lg border px-4 py-2 font-bold disabled:opacity-40">Anterior</button>
-          <span className="text-sm text-slate-500">Página {page} de {pages}</span>
-          <button disabled={page >= pages} onClick={() => setPage((value) => value + 1)} className="rounded-lg border px-4 py-2 font-bold disabled:opacity-40">Próxima</button>
+        <div className="px-5 py-4 border-t border-[var(--av-line)] flex items-center justify-between">
+          <button disabled={page <= 1} onClick={() => setPage((value) => value - 1)} className="brand-cta brand-secondary !px-2 sm:!px-4">Anterior</button>
+          <span className="text-sm brand-muted">Página {page} de {pages}</span>
+          <button disabled={page >= pages} onClick={() => setPage((value) => value + 1)} className="brand-cta brand-secondary !px-2 sm:!px-4">Próxima</button>
         </div>
       </section>
 
-      <section className="mt-6 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-200 px-6 py-5">
-          <h2 className="text-xl font-black">Convites pendentes</h2>
-          <p className="text-sm text-slate-500">{invites.length} link{invites.length === 1 ? '' : 's'} ativo{invites.length === 1 ? '' : 's'} que ainda não foram utilizados</p>
+      <section className="brand-card mt-6 overflow-hidden !p-0">
+        <div className="border-b border-[var(--av-line)] px-6 py-5">
+          <h2 className="text-xl font-extrabold tracking-tight">Convites pendentes</h2>
+          <p className="text-sm brand-muted">{invites.length} link{invites.length === 1 ? '' : 's'} ativo{invites.length === 1 ? '' : 's'} que ainda não foram utilizados</p>
         </div>
         {invites.length === 0 ? (
-          <p className="p-8 text-center text-slate-500">Nenhum convite pendente.</p>
+          <p className="p-8 text-center brand-muted">Nenhum convite pendente.</p>
         ) : (
           <>
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[var(--av-line)]">
               {visibleInvites.map((invite) => (
                 <div key={invite.id} className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex-1">
                     <p className="font-bold">{invite.name || 'Sem nome'}</p>
-                    <p className="text-sm text-slate-500">
+                    <p className="text-sm brand-muted">
                       {invite.email} · {formatDaysRemaining(invite.expiresAt)}
                     </p>
                   </div>
@@ -254,7 +254,7 @@ export default function AdminUsersClient() {
                     <button
                       disabled={busyId === invite.id}
                       onClick={() => resendInvite(invite)}
-                      className="inline-flex items-center gap-2 rounded-lg border border-blue-200 px-4 py-2 text-sm font-bold text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+                      className="inline-flex items-center gap-2 rounded-lg border border-[var(--av-line)] px-4 py-2 text-sm font-bold text-[var(--av-blue)] hover:bg-blue-50 disabled:opacity-50"
                     >
                       <RotateCcw className="h-4 w-4" /> Reenviar
                     </button>
@@ -270,23 +270,23 @@ export default function AdminUsersClient() {
               ))}
             </div>
             {invitePageCount > 1 && (
-              <div className="flex items-center justify-center gap-3 border-t border-slate-200 bg-slate-50 px-4 py-4">
+              <div className="flex items-center justify-center gap-3 border-t border-[var(--av-line)] bg-[var(--av-paper)] px-4 py-4">
                 <button
                   type="button"
                   onClick={() => setInvitePage((value) => Math.max(1, value - 1))}
                   disabled={currentInvitePage === 1}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] px-3 py-2 text-sm font-bold disabled:opacity-40"
                 >
                   <ChevronLeft className="h-4 w-4" /> Anterior
                 </button>
-                <span className="text-sm font-bold text-slate-600">
+                <span className="text-sm font-bold brand-muted">
                   {currentInvitePage} de {invitePageCount}
                 </span>
                 <button
                   type="button"
                   onClick={() => setInvitePage((value) => Math.min(invitePageCount, value + 1))}
                   disabled={currentInvitePage === invitePageCount}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-bold disabled:opacity-40"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] px-3 py-2 text-sm font-bold disabled:opacity-40"
                 >
                   Próxima <ChevronRight className="h-4 w-4" />
                 </button>
@@ -306,11 +306,11 @@ export default function AdminUsersClient() {
           align-items: center;
           justify-content: center;
           border-radius: 0.6rem;
-          border: 1px solid #cbd5e1;
-          background: #fff;
+          border: 1px solid var(--av-line);
+          background: var(--av-surface);
         }
         .admin-action:hover {
-          background: #f1f5f9;
+          background: var(--av-soft);
         }
         .admin-action:disabled {
           opacity: 0.35;

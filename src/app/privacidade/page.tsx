@@ -12,6 +12,6 @@ export default function PrivacyPage() {
     <LegalSection title="5. Retenção e segurança"><p>Dados da conta permanecem enquanto ela estiver ativa ou enquanto forem necessários para obrigações legais e defesa de direitos. Tokens de acesso e documentos temporários possuem prazo reduzido. Aplicamos controle de acesso, hash de senhas, cookies protegidos, limitação de requisições, logs administrativos e criptografia em trânsito.</p></LegalSection>
     <LegalSection title="6. Direitos do titular"><p>O titular pode solicitar confirmação do tratamento, acesso, correção, informação, portabilidade quando aplicável e exclusão nos limites legais. O perfil permite exportar dados e iniciar a exclusão da conta.</p></LegalSection>
     <LegalSection title="7. Cookies"><p>Usamos cookie essencial de autenticação e preferências locais de interface. Não utilizamos cookies publicitários por padrão. Caso ferramentas não essenciais sejam adicionadas, esta política e o mecanismo de consentimento serão atualizados.</p></LegalSection>
-    <LegalSection title="8. Contato"><p>Solicitações relacionadas à privacidade podem ser enviadas para: <a className="font-bold underline" href={'mailto:' + privacyEmail}>{privacyEmail}</a>.</p></LegalSection>
+    <LegalSection title="8. Contato"><p>Solicitações relacionadas à privacidade podem ser enviadas para: <a className="brand-link" href={'mailto:' + privacyEmail}>{privacyEmail}</a>.</p></LegalSection>
   </LegalPage>
 }

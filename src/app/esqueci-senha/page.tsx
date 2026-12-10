@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { BrandLogo } from '@/components/shared/BrandLogo'
+import { ThemeToggle } from '@/components/ThemeToggle'
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -20,5 +21,24 @@ export default function ForgotPasswordPage() {
       setMessage('Se a conta existir, enviaremos as instruções por e-mail.')
     } finally { setLoading(false) }
   }
-  return <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4"><div className="w-full max-w-md"><div className="text-center mb-7"><Link href="/"><BrandLogo /></Link><h1 className="text-3xl font-black mt-7">Recuperar senha</h1><p className="text-slate-600 mt-2">Enviaremos um link válido por uma hora.</p></div><form onSubmit={submit} className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm space-y-5">{message && <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{message}</p>}<div><label htmlFor="recovery-email" className="block text-sm font-bold mb-2">E-mail</label><input id="recovery-email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-blue-600" /></div><button disabled={loading || !ready} className="w-full rounded-xl bg-blue-700 px-5 py-3 font-bold text-white disabled:opacity-50">{loading ? 'Enviando...' : 'Enviar instruções'}</button><Link href="/sign-in" className="block text-center text-sm font-bold text-blue-700">Voltar ao login</Link></form></div></main>
+  return (
+    <main className="brand-page grid place-items-center px-4 py-12">
+      <div className="absolute right-4 top-4"><ThemeToggle /></div>
+      <section className="brand-card w-full max-w-md !p-6 sm:!p-8" aria-labelledby="recovery-title">
+        <Link href="/" aria-label="Página inicial"><BrandLogo /></Link>
+        <p className="brand-kicker mt-6">ACESSO À CONTA</p>
+        <h1 id="recovery-title" className="brand-section-title">Recuperar senha</h1>
+        <p className="brand-muted mt-3">Enviaremos um link válido por uma hora.</p>
+        <form onSubmit={submit} className="mt-6 space-y-4">
+          {message && <p role="status" className="brand-feedback">{message}</p>}
+          <div>
+            <label htmlFor="recovery-email" className="mb-2 block text-sm font-bold">E-mail</label>
+            <input id="recovery-email" type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className="min-h-11 w-full rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] px-4 py-2 text-[var(--av-ink)]" />
+          </div>
+          <button disabled={loading || !ready} className="brand-cta w-full">{loading ? 'Enviando...' : 'Enviar instruções'}</button>
+          <Link href="/sign-in" className="brand-link inline-flex min-h-11 items-center">Voltar ao login</Link>
+        </form>
+      </section>
+    </main>
+  )
 }

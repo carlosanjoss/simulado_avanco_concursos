@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { BrandLogo } from '@/components/shared/BrandLogo'
+import { ThemeToggle } from '@/components/ThemeToggle'
 
 export default function VerifyEmailPage() {
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading')
@@ -14,5 +15,16 @@ export default function VerifyEmailPage() {
       .then(({ ok, data }) => { setStatus(ok ? 'success' : 'error'); setMessage(ok ? 'E-mail confirmado. Sua conta está pronta.' : data.error || 'Não foi possível confirmar o e-mail.') })
       .catch(() => { setStatus('error'); setMessage('Não foi possível confirmar o e-mail.') })
   }, [])
-  return <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4"><div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm"><BrandLogo /><h1 className="text-2xl font-black mt-7">Verificação de e-mail</h1><p className={`mt-4 rounded-xl p-4 text-sm ${status === 'error' ? 'bg-red-50 text-red-700' : status === 'success' ? 'bg-emerald-50 text-emerald-800' : 'bg-blue-50 text-blue-800'}`}>{message}</p>{status === 'success' && <Link href="/sign-in" className="mt-6 inline-flex rounded-xl bg-blue-700 px-5 py-3 font-bold text-white">Entrar</Link>}</div></main>
+  return (
+    <main className="brand-page grid place-items-center px-4 py-12">
+      <div className="absolute right-4 top-4"><ThemeToggle /></div>
+      <section className="brand-card w-full max-w-md !p-6 sm:!p-8" aria-labelledby="verification-title">
+        <Link href="/" aria-label="Página inicial"><BrandLogo /></Link>
+        <p className="brand-kicker mt-6">ACESSO À CONTA</p>
+        <h1 id="verification-title" className="brand-section-title">Verificação de e-mail</h1>
+        <p role="status" aria-live="polite" className={status === 'loading' ? 'brand-muted mt-4' : 'brand-feedback mt-4'} data-correct={status !== 'error'}>{message}</p>
+        {status === 'success' && <Link href="/sign-in" className="brand-cta mt-4">Entrar</Link>}
+      </section>
+    </main>
+  )
 }

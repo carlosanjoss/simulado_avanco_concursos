@@ -51,10 +51,69 @@ export default function ProfilePage() {
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Não foi possível excluir a conta') } finally { setDeleting(false) }
   }
 
-  return <DashboardShell><div className="mx-auto max-w-3xl p-4 pb-10 sm:p-6 lg:p-7"><p className="text-blue-700 font-bold uppercase tracking-widest text-xs">Sua conta</p><h1 className="mt-2 text-2xl font-black sm:text-3xl">Perfil</h1><p className="text-slate-500 mt-1">Atualize seus dados e sua senha de acesso.</p>
-    <form onSubmit={updateName} className="mt-7 bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-5"><h2 className="text-xl font-black">Dados pessoais</h2><div><label className="block text-sm font-bold mb-2" htmlFor="profile-name">Nome</label><input id="profile-name" value={name} onChange={(event) => setName(event.target.value)} minLength={2} maxLength={100} required className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-blue-600" /></div><div><label className="block text-sm font-bold mb-2">E-mail</label><input value={user?.email || ''} readOnly className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-500" /></div><button disabled={saving} className="rounded-xl bg-blue-700 px-5 py-3 font-bold text-white disabled:opacity-50">Salvar dados</button></form>
-    <form onSubmit={changePassword} className="mt-6 bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-5"><h2 className="text-xl font-black">Alterar senha</h2><input type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} placeholder="Senha atual" required autoComplete="current-password" className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-blue-600" /><input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder="Nova senha (mínimo de 8 caracteres)" minLength={8} required autoComplete="new-password" className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-blue-600" /><input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Confirmar nova senha" minLength={8} required autoComplete="new-password" className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-blue-600" /><button disabled={saving} className="rounded-xl bg-[#06183d] px-5 py-3 font-bold text-white disabled:opacity-50">Alterar senha</button></form>
-    <section className="mt-6 bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm"><h2 className="text-xl font-black">Seus dados</h2><p className="mt-2 text-sm text-slate-600">Baixe uma cópia em JSON dos dados da sua conta, simulados, tentativas e histórico de uso.</p><a href="/api/account/export" className="mt-5 inline-flex rounded-xl border border-blue-700 px-5 py-3 font-bold text-blue-700">Exportar meus dados</a></section>
-    <form onSubmit={deleteAccount} className="mt-6 rounded-3xl border border-red-200 bg-red-50 p-6 sm:p-8 space-y-5"><div><h2 className="text-xl font-black text-red-900">Excluir conta</h2><p className="mt-2 text-sm text-red-800">A exclusão é permanente. Assinaturas ativas precisam ser canceladas antes pelo suporte.</p></div><input type="email" value={deleteEmail} onChange={(event) => setDeleteEmail(event.target.value)} placeholder={`Digite ${user?.email || 'seu e-mail'} para confirmar`} required className="w-full rounded-xl border border-red-300 bg-white px-4 py-3 outline-none focus:ring-2 focus:ring-red-500" /><input type="password" value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} placeholder="Senha atual" required autoComplete="current-password" className="w-full rounded-xl border border-red-300 bg-white px-4 py-3 outline-none focus:ring-2 focus:ring-red-500" /><button disabled={deleting} className="rounded-xl bg-red-700 px-5 py-3 font-bold text-white disabled:opacity-50">{deleting ? 'Excluindo...' : 'Excluir minha conta definitivamente'}</button></form>
-  </div></DashboardShell>
+  const fieldClass = 'min-h-11 w-full rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] px-4 py-2 text-[var(--av-ink)]'
+  return (
+    <DashboardShell>
+      <div className="brand-study mx-auto max-w-5xl p-4 pb-12 sm:p-6 lg:p-8">
+        <header className="mb-6">
+          <p className="brand-kicker">SUA CONTA</p>
+          <h1 className="brand-section-title">Perfil</h1>
+          <p className="brand-muted mt-3 text-lg">Atualize seus dados e sua senha de acesso.</p>
+        </header>
+        <div className="grid items-start gap-5 md:grid-cols-2">
+          <form onSubmit={updateName} className="brand-card space-y-4 !shadow-none">
+            <h2 className="text-xl font-extrabold">Dados pessoais</h2>
+            <div>
+              <label className="mb-2 block text-sm font-bold" htmlFor="profile-name">Nome</label>
+              <input id="profile-name" value={name} onChange={(event) => setName(event.target.value)} minLength={2} maxLength={100} required className={fieldClass} />
+            </div>
+            <div>
+              <label className="mb-2 block text-sm font-bold" htmlFor="profile-email">E-mail</label>
+              <input id="profile-email" value={user?.email || ''} readOnly className={fieldClass + ' opacity-75'} />
+            </div>
+            <button disabled={saving} className="brand-cta">Salvar dados</button>
+          </form>
+
+          <form onSubmit={changePassword} className="brand-card space-y-4 !shadow-none">
+            <h2 className="text-xl font-extrabold">Alterar senha</h2>
+            <div>
+              <label className="mb-2 block text-sm font-bold" htmlFor="profile-current-password">Senha atual</label>
+              <input id="profile-current-password" type="password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} placeholder="Senha atual" required autoComplete="current-password" className={fieldClass} />
+            </div>
+            <div>
+              <label className="mb-2 block text-sm font-bold" htmlFor="profile-new-password">Nova senha</label>
+              <input id="profile-new-password" type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} placeholder="Nova senha (mínimo de 8 caracteres)" minLength={8} required autoComplete="new-password" className={fieldClass} />
+            </div>
+            <div>
+              <label className="mb-2 block text-sm font-bold" htmlFor="profile-confirm-password">Confirmar nova senha</label>
+              <input id="profile-confirm-password" type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Confirmar nova senha" minLength={8} required autoComplete="new-password" className={fieldClass} />
+            </div>
+            <button disabled={saving} className="brand-cta brand-secondary">Alterar senha</button>
+          </form>
+
+          <section className="brand-card !shadow-none">
+            <h2 className="text-xl font-extrabold">Seus dados</h2>
+            <p className="brand-muted mt-2 text-base">Baixe uma cópia em JSON dos dados da sua conta, simulados, tentativas e histórico de uso.</p>
+            <a href="/api/account/export" className="brand-cta brand-secondary mt-4">Exportar meus dados</a>
+          </section>
+
+          <form onSubmit={deleteAccount} className="brand-card space-y-4 !border-red-300 !shadow-none dark:!border-red-400">
+            <div>
+              <h2 className="text-xl font-extrabold text-red-800 dark:text-red-300">Excluir conta</h2>
+              <p className="brand-muted mt-2 text-base">A exclusão é permanente. Assinaturas ativas precisam ser canceladas antes pelo suporte.</p>
+            </div>
+            <div>
+              <label className="mb-2 block text-sm font-bold" htmlFor="profile-delete-email">Confirme seu e-mail</label>
+              <input id="profile-delete-email" type="email" value={deleteEmail} onChange={(event) => setDeleteEmail(event.target.value)} placeholder={'Digite ' + (user?.email || 'seu e-mail') + ' para confirmar'} required className={fieldClass} />
+            </div>
+            <div>
+              <label className="mb-2 block text-sm font-bold" htmlFor="profile-delete-password">Senha atual para exclusão</label>
+              <input id="profile-delete-password" type="password" value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} placeholder="Senha atual" required autoComplete="current-password" className={fieldClass} />
+            </div>
+            <button disabled={deleting} className="inline-flex min-h-11 items-center rounded-lg bg-red-700 px-4 py-2 text-left font-bold text-white hover:bg-red-800 disabled:opacity-50">{deleting ? 'Excluindo...' : 'Excluir minha conta definitivamente'}</button>
+          </form>
+        </div>
+      </div>
+    </DashboardShell>
+  )
 }

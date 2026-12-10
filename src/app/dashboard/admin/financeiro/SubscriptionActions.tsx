@@ -17,7 +17,7 @@ export default function SubscriptionActions({ id, status }: { id: string; status
       router.refresh()
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Falha ao atualizar assinatura') } finally { setLoading(false) }
   }
-  if (status === 'ACTIVE') return <button disabled={loading} onClick={() => update('mark-canceled')} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50">Marcar cancelada</button>
-  if (status === 'CANCELED') return <button disabled={loading} onClick={() => update('reactivate')} className="rounded-lg border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-700 disabled:opacity-50">Reativar</button>
-  return <span className="text-xs text-slate-400">Sem ação manual</span>
+  if (status === 'ACTIVE') return <button disabled={loading} onClick={() => update('mark-canceled')} className="brand-cta brand-secondary !min-h-9 !px-3 !py-2 !text-xs">Marcar cancelada</button>
+  if (status === 'CANCELED') return <button disabled={loading} onClick={() => update('reactivate')} className="brand-cta brand-secondary !min-h-9 !px-3 !py-2 !text-xs">Reativar</button>
+  return <span className="brand-muted text-xs">Sem ação manual</span>
 }

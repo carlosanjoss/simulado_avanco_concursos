@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { BrandLogo } from '@/components/shared/BrandLogo'
+import { ThemeToggle } from '@/components/ThemeToggle'
 
 export default function ResetPasswordPage() {
   const [token, setToken] = useState('')
@@ -22,5 +23,31 @@ export default function ResetPasswordPage() {
       setMessage('Senha alterada. Todas as sessões anteriores foram encerradas.')
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível redefinir a senha.') } finally { setLoading(false) }
   }
-  return <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4"><div className="w-full max-w-md"><div className="text-center mb-7"><Link href="/"><BrandLogo /></Link><h1 className="text-3xl font-black mt-7">Criar nova senha</h1></div><form onSubmit={submit} className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm space-y-5">{error && <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}{message ? <><p className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{message}</p><Link href="/sign-in" className="block rounded-xl bg-blue-700 px-5 py-3 text-center font-bold text-white">Entrar</Link></> : <><input type="password" minLength={8} maxLength={200} required autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Nova senha (mínimo de 8 caracteres)" className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-blue-600" /><input type="password" minLength={8} required autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} placeholder="Confirmar nova senha" className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:ring-2 focus:ring-blue-600" /><button disabled={loading || !token} className="w-full rounded-xl bg-blue-700 px-5 py-3 font-bold text-white disabled:opacity-50">{loading ? 'Salvando...' : 'Salvar nova senha'}</button></>}</form></div></main>
+  return (
+    <main className="brand-page grid place-items-center px-4 py-12">
+      <div className="absolute right-4 top-4"><ThemeToggle /></div>
+      <section className="brand-card w-full max-w-md !p-6 sm:!p-8" aria-labelledby="reset-title">
+        <Link href="/" aria-label="Página inicial"><BrandLogo /></Link>
+        <p className="brand-kicker mt-6">ACESSO À CONTA</p>
+        <h1 id="reset-title" className="brand-section-title">Criar nova senha</h1>
+        <form onSubmit={submit} className="mt-6 space-y-4">
+          {error && <p role="alert" className="brand-feedback" data-correct="false">{error}</p>}
+          {message ? <>
+            <p role="status" className="brand-feedback">{message}</p>
+            <Link href="/sign-in" className="brand-cta w-full">Entrar</Link>
+          </> : <>
+            <div>
+              <label htmlFor="reset-password" className="mb-2 block text-sm font-bold">Nova senha</label>
+              <input id="reset-password" type="password" minLength={8} maxLength={200} required autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Nova senha (mínimo de 8 caracteres)" className="min-h-11 w-full rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] px-4 py-2 text-[var(--av-ink)]" />
+            </div>
+            <div>
+              <label htmlFor="reset-confirmation" className="mb-2 block text-sm font-bold">Confirmar nova senha</label>
+              <input id="reset-confirmation" type="password" minLength={8} required autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} placeholder="Confirmar nova senha" className="min-h-11 w-full rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] px-4 py-2 text-[var(--av-ink)]" />
+            </div>
+            <button disabled={loading || !token} className="brand-cta w-full">{loading ? 'Salvando...' : 'Salvar nova senha'}</button>
+          </>}
+        </form>
+      </section>
+    </main>
+  )
 }

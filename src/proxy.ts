@@ -27,7 +27,7 @@ const publicRoutes = [
   '/pdf.worker.min.mjs',
 ]
 
-const publicPrefixes = ['/_next', '/images', '/favicon.ico']
+const publicPrefixes = ['/_next', '/images', '/fonts', '/favicon.ico']
 
 function isPublicRoute(pathname: string): boolean {
   return publicRoutes.some((route) => pathname === route || pathname.startsWith(route + '/'))
