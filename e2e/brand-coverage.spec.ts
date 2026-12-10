@@ -61,10 +61,16 @@ for (const panel of panels) {
     await page.goto(fixturePath + '?panel=' + panel, { waitUntil: 'domcontentloaded' })
     await expect(page.locator('html')).toHaveClass(/\bdark\b/)
     await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
-    await expect(page.getByRole('img', { name: 'Avanço Simulados' }).first()).toHaveAttribute('src', /avanco-logo\.png/)
+    const menuButton = page.getByRole('button', { name: 'Abrir menu' })
+    const hasMenu = await menuButton.isVisible()
+    if (hasMenu) await menuButton.click()
+    const logo = hasMenu
+      ? page.getByRole('dialog').getByRole('img', { name: 'Avanço Simulados' })
+      : page.getByRole('img', { name: 'Avanço Simulados' }).first()
+    await expect(logo).toBeVisible()
+    await expect(logo).toHaveAttribute('src', /avanco-logo\.png/)
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
     if (panel === 'dashboard') {
-      await page.getByRole('button', { name: 'Abrir menu' }).click()
       await expect(page.getByRole('navigation', { name: 'Menu móvel' })).toBeVisible()
       await expect(page.getByRole('link', { name: 'Gerenciar usuários' })).toBeVisible()
       await page.keyboard.press('Escape')
