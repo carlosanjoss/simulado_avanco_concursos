@@ -86,10 +86,7 @@ describe('Asaas sandbox through the billing and webhook entry points', () => {
       expect(input.origin).toBe('https://api-sandbox.asaas.com')
       if (input.pathname === '/v3/checkouts') return json({ id: 'checkout_fixture', link: 'https://live.invalid' })
       if (input.pathname === '/v3/subscriptions/sub_fixture') return json({ id: 'sub_fixture', status: canonicalSub })
-      if (input.pathname === '/v3/payments') {
-        expect(input.searchParams.get('checkoutSession')).toBe('checkout_fixture')
-        return json({ data: [...canonical.values()].filter((p) => p.checkoutSession === 'checkout_fixture') })
-      }
+      if (input.pathname === '/v3/payments') throw new Error('Payment listing unavailable')
       const row = canonical.get(input.pathname.split('/').at(-1)!)
       return row ? json(row) : json({}, 404)
     })
@@ -153,19 +150,27 @@ describe('Asaas sandbox through the billing and webhook entry points', () => {
     expect((await webhook(webhookReq({ id: 'evt_bad', event: 'CHECKOUT_PAID', checkout: { id: 'checkout_fixture' } }, 'wrong'))).status).toBe(401)
     state.payments[0].providerOrderId = 'checkout_fixture'
     canonical.set('pay_one', sample('pay_one', '2026-12-10', 'CONFIRMED', { value: 1, checkoutSession: 'checkout_fixture' }))
-    expect((await webhook(webhookReq({ id: 'evt_1', event: 'CHECKOUT_PAID', checkout: { id: 'checkout_fixture' } }))).status).toBe(200)
+    expect((await webhook(webhookReq({ id: 'evt_1', event: 'PAYMENT_CONFIRMED', payment: { id: 'pay_one' } }))).status).toBe(200)
     expect(state.subscriptions).toHaveLength(0)
   })
 
   it('only unlocks canonical card payments, deduplicates cross-events and preserves paid cancellation', async () => {
     expect((await start()).status).toBe(201)
     const checkoutEvent = { id: 'evt_37260be8159d4472b4458d3de13efc2d&15370', event: 'CHECKOUT_PAID', checkout: { id: 'checkout_fixture' } }
-    expect((await webhook(webhookReq(checkoutEvent))).status).toBe(503)
+    expect((await webhook(webhookReq(checkoutEvent))).status).toBe(200)
+    expect(state.fetch).toHaveBeenCalledTimes(1)
+    expect(state.subscriptions).toHaveLength(0)
+    expect(state.payments.filter((r) => r.eventType === 'CHECKOUT_PAID')).toEqual([
+      expect.objectContaining({ userId, status: 'PROCESSED', providerOrderId: 'checkout_fixture' }),
+    ])
     canonical.set('pay_one', sample('pay_one', '2026-12-10', 'CONFIRMED', { checkoutSession: 'checkout_fixture', email: 'other@example.test' }))
     expect((await webhook(webhookReq(checkoutEvent))).status).toBe(200)
-    expect((await webhook(webhookReq(checkoutEvent))).status).toBe(200)
+    expect(state.subscriptions).toHaveLength(0)
     expect((await webhook(webhookReq({ id: 'evt_2', event: 'PAYMENT_RECEIVED', payment: { id: 'pay_one' } }))).status).toBe(200)
-    expect(state.subscriptions[0]).toMatchObject({ userId, status: 'ACTIVE', currentPeriodEnd: new Date('2027-01-10T03:00:00Z') })
+    const originalPaidAt = state.subscriptions[0].lastPaidAt
+    expect((await webhook(webhookReq(checkoutEvent))).status).toBe(200)
+    expect(state.payments.filter((r) => r.eventType === 'CHECKOUT_PAID')).toHaveLength(1)
+    expect(state.subscriptions[0]).toMatchObject({ userId, status: 'ACTIVE', lastPaidAt: originalPaidAt, currentPeriodEnd: new Date('2027-01-10T03:00:00Z') })
     expect(state.payments.filter((r) => r.eventType === 'asaas:payment')).toHaveLength(1)
     canonical.set('pay_renewal', sample('pay_renewal', '2027-01-10'))
     expect((await webhook(webhookReq({ id: 'evt_3', event: 'PAYMENT_CONFIRMED', payment: { id: 'pay_renewal' } }))).status).toBe(200)
@@ -182,6 +187,32 @@ describe('Asaas sandbox through the billing and webhook entry points', () => {
     canonical.set('pay_one', sample('pay_one', '2026-12-10', 'REFUNDED'))
     expect((await webhook(webhookReq({ id: 'evt_7', event: 'PAYMENT_REFUNDED', payment: { id: 'pay_one' } }))).status).toBe(200)
     expect(state.subscriptions[0].currentPeriodEnd).toEqual(new Date(0))
+  })
+
+  it('rejects a missing checkout ID and ignores a valid event for an unrelated checkout', async () => {
+    expect((await start()).status).toBe(201)
+    expect((await webhook(webhookReq({ id: 'evt_missing_checkout', event: 'CHECKOUT_PAID' }))).status).toBe(400)
+    expect((await webhook(webhookReq({ id: 'evt_other_checkout', event: 'CHECKOUT_PAID', checkout: { id: 'checkout_other' } }))).status).toBe(200)
+    expect(state.payments.filter((r) => r.eventType === 'CHECKOUT_PAID')).toHaveLength(0)
+    expect(state.subscriptions).toHaveLength(0)
+    expect(state.fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps an actual payment failure retryable after a checkout ACK', async () => {
+    expect((await start()).status).toBe(201)
+    const event = { id: 'evt_checkout_first', event: 'CHECKOUT_PAID', checkout: { id: 'checkout_fixture' } }
+    const paid = { id: 'evt_delayed_payment', event: 'PAYMENT_CONFIRMED', payment: { id: 'pay_delayed' } }
+    expect((await webhook(webhookReq(event))).status).toBe(200)
+    canonical.set('pay_delayed', sample('pay_delayed', '2026-12-10', 'PENDING', { checkoutSession: 'checkout_fixture' }))
+    const failed = await webhook(webhookReq(paid))
+    expect(failed.status).toBe(503)
+    expect(failed.headers.get('Retry-After')).toBe('30')
+    expect(state.subscriptions).toHaveLength(0)
+    canonical.set('pay_delayed', sample('pay_delayed', '2026-12-10', 'CONFIRMED', { checkoutSession: 'checkout_fixture' }))
+    expect((await webhook(webhookReq(paid))).status).toBe(200)
+    expect((await webhook(webhookReq(paid))).status).toBe(200)
+    expect(state.subscriptions).toHaveLength(1)
+    expect(state.payments.filter((r) => r.eventType === 'asaas:payment')).toHaveLength(1)
   })
 
   it('never alters an existing Nuvemshop subscription', async () => {

@@ -110,8 +110,3 @@ export async function readAsaasPayment(config: AsaasSandboxConfig, id: string) {
   return result
 }
 
-export async function readAsaasCheckoutPayments(config: AsaasSandboxConfig, checkoutId: string) {
-  const query = new URLSearchParams({ checkoutSession: asaasId.parse(checkoutId), limit: '20' })
-  return z.object({ data: z.array(paymentSchema).max(20), hasMore: z.boolean().optional() })
-    .parse(await callAsaas(config, `/v3/payments?${query}`))
-}

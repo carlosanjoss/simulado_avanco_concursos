@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import {
-  ASAAS_SANDBOX, AsaasApiError, asaasId, callAsaas, readAsaasCheckoutPayments, readAsaasPayment,
+  ASAAS_SANDBOX, AsaasApiError, asaasId, callAsaas, readAsaasPayment,
   type AsaasPayment, type AsaasSandboxConfig,
 } from '@/lib/asaas-sandbox'
 import { INTENT } from '@/lib/asaas-sandbox-checkout'
@@ -19,7 +19,7 @@ const subscriptionEvents = new Set(['SUBSCRIPTION_UPDATED', 'SUBSCRIPTION_INACTI
 const obj = z.object({ id: asaasId })
 export const asaasNotification = z.object({
   id: z.string().regex(/^[A-Za-z0-9_&.:-]{1,196}$/), event: z.string().max(80), checkout: obj.optional(), payment: obj.optional(), subscription: obj.optional(),
-})
+}).refine((notification) => notification.event !== 'CHECKOUT_PAID' || Boolean(notification.checkout))
 type Notification = z.infer<typeof asaasNotification>
 
 const periodSchema = z.object({ subscriptionId: asaasId, starts: z.string(), ends: z.string() })
@@ -52,7 +52,7 @@ async function subscriptionState(config: AsaasSandboxConfig, id: string, deleted
   }
 }
 
-async function applyPayment(tx: Prisma.TransactionClient, config: AsaasSandboxConfig, payment: AsaasPayment, checkoutId?: string,
+async function applyPayment(tx: Prisma.TransactionClient, config: AsaasSandboxConfig, payment: AsaasPayment,
   initialState: 'ACTIVE' | 'CANCELED' = 'ACTIVE') {
   if (!payment.subscription || !payment.customer || payment.billingType !== 'CREDIT_CARD'
     || Math.round(payment.value * 100) !== config.priceCents) return false
@@ -61,8 +61,8 @@ async function applyPayment(tx: Prisma.TransactionClient, config: AsaasSandboxCo
   const same = current?.providerSubscriptionId === payment.subscription
   if (same && current?.providerCustomerId !== payment.customer) return false
   if (!same) {
-    const origin = checkoutId ?? payment.checkoutSession
-    if (!origin || (checkoutId && payment.checkoutSession && payment.checkoutSession !== checkoutId)) return false
+    const origin = payment.checkoutSession
+    if (!origin) return false
     const intent = await tx.paymentEvent.findFirst({ where: {
       provider: ASAAS_SANDBOX, eventType: INTENT, userId: config.userId, providerOrderId: origin,
     } })
@@ -115,25 +115,33 @@ export async function processAsaasNotification(config: AsaasSandboxConfig, event
   await assertAsaasLedgerProtected()
   const key = `asaas:event:${event.id}`
   if (await prisma.paymentEvent.findUnique({ where: { eventKey: key } })) return
+  // Checkout completion is a delivery to record, not proof of a settled charge.
+  // Asaas may emit it before PAYMENT_CONFIRMED or PAYMENT_RECEIVED arrives.
+  // Accept it after a durable write; only the payment path may grant access.
+  if (event.event === 'CHECKOUT_PAID') {
+    const checkoutId = event.checkout?.id
+    if (!checkoutId) return
+    const intent = await prisma.paymentEvent.findFirst({
+      where: { userId: config.userId, provider: ASAAS_SANDBOX, eventType: INTENT, providerOrderId: checkoutId },
+    })
+    if (!intent) return
+    await prisma.paymentEvent.upsert({
+      where: { eventKey: key },
+      create: {
+        provider: ASAAS_SANDBOX, eventKey: key, eventType: event.event, status: 'PROCESSED',
+        processedAt: new Date(), userId: config.userId, providerOrderId: checkoutId,
+      },
+      update: {},
+    })
+    return
+  }
+
   let payments: AsaasPayment[] = []
-  let checkoutId: string | undefined
   let status: 'ACTIVE' | 'CANCELED' | undefined
   let initialState: 'ACTIVE' | 'CANCELED' | undefined
   let subscriptionVersion: Date | undefined
 
-  if (event.event === 'CHECKOUT_PAID' && event.checkout) {
-    checkoutId = event.checkout.id
-    const known = await prisma.paymentEvent.findFirst({ where: { userId: config.userId, provider: ASAAS_SANDBOX, eventType: INTENT, providerOrderId: checkoutId } })
-    if (!known) {
-      const unresolved = await prisma.paymentEvent.findFirst({ where: { userId: config.userId, provider: ASAAS_SANDBOX, eventType: INTENT, status: 'PROCESSING' } })
-      if (unresolved) throw new Error('ASAAS_CHECKOUT_LINK_PENDING')
-      return
-    }
-    const listed = await readAsaasCheckoutPayments(config, checkoutId)
-    if (listed.hasMore) throw new Error('ASAAS_CHECKOUT_UNEXPECTED_PAGINATION')
-    payments = listed.data.filter((payment) => PAID.has(payment.status) || REVERSED.has(payment.status))
-    if (!payments.length) throw new Error('ASAAS_CHECKOUT_PAYMENT_PENDING')
-  } else if (paymentEvents.has(event.event) && event.payment) {
+  if (paymentEvents.has(event.event) && event.payment) {
     const canonical = await readAsaasPayment(config, event.payment.id)
     if (canonical.status === 'PENDING' && (event.event === 'PAYMENT_CONFIRMED' || event.event === 'PAYMENT_RECEIVED')) {
       throw new Error('ASAAS_PAYMENT_STATUS_PENDING')
@@ -149,7 +157,7 @@ export async function processAsaasNotification(config: AsaasSandboxConfig, event
   }
 
   const candidate = payments.find((payment) => payment.subscription && PAID.has(payment.status))
-  if (candidate?.subscription && (checkoutId || candidate.checkoutSession)) {
+  if (candidate?.subscription && candidate.checkoutSession) {
     const current = await prisma.subscription.findUnique({ where: { userId: config.userId } })
     if (current?.providerSubscriptionId !== candidate.subscription) {
       initialState = await subscriptionState(config, candidate.subscription)
@@ -159,7 +167,7 @@ export async function processAsaasNotification(config: AsaasSandboxConfig, event
   await prisma.$transaction(async (tx) => {
     if (await tx.paymentEvent.findUnique({ where: { eventKey: key } })) return
     let linked = false
-    for (const payment of payments) linked = await applyPayment(tx, config, payment, checkoutId, initialState) || linked
+    for (const payment of payments) linked = await applyPayment(tx, config, payment, initialState) || linked
     if (status && event.subscription) {
       const matching = await tx.subscription.updateMany({
         where: { userId: config.userId, provider: ASAAS_SANDBOX, providerSubscriptionId: event.subscription.id, updatedAt: subscriptionVersion },
@@ -168,11 +176,11 @@ export async function processAsaasNotification(config: AsaasSandboxConfig, event
       if (!matching.count) throw new Error('ASAAS_SUBSCRIPTION_CHANGED')
       linked = true
     }
-    // Leave an initially unlinked payment eligible for a later retry / CHECKOUT_PAID event.
+    // Don't mark a payment as processed when it doesn't match the isolated pilot.
     if (!linked && payments.length) return
     await tx.paymentEvent.create({ data: {
       provider: ASAAS_SANDBOX, eventKey: key, eventType: event.event, status: 'PROCESSED', processedAt: new Date(),
-      userId: linked ? config.userId : null, providerOrderId: event.payment?.id ?? checkoutId ?? event.subscription?.id,
+      userId: linked ? config.userId : null, providerOrderId: event.payment?.id ?? event.subscription?.id,
     } })
   }, { isolationLevel: 'Serializable' })
 }

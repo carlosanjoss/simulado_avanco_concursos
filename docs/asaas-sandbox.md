@@ -23,10 +23,10 @@ No Asaas Sandbox, configure POST para `/api/webhooks/asaas`, com o token acima (
 ## Verificação da integração
 
 1. Acesse `/dashboard/assinatura` como a conta sintética permitida. O botão **Testar checkout Asaas** abre a confirmação de checkout, depois uma página no domínio Sandbox.
-2. O retorno de sucesso mostra **pendente**. Só cobrança de cartão canônica e confirmada na API Sandbox pode conceder acesso. Uma confirmação de checkout busca as cobranças pela sessão; renovações só atualizam a conta já ligada à assinatura Asaas.
+2. O retorno de sucesso mostra **pendente**. Só cobrança de cartão canônica e confirmada na API Sandbox pode conceder acesso. `CHECKOUT_PAID` registra apenas a etapa do checkout no banco, sem consultar listagem ou ativar o Pro. `PAYMENT_CONFIRMED` e `PAYMENT_RECEIVED` consultam a cobrança canônica por ID na API Sandbox, conferem a sessão e podem ativar o acesso. Renovações só atualizam a conta já ligada à assinatura Asaas.
 3. Em homologação, verifique a primeira cobrança, uma renovação, mensagens repetidas, cancelamento e depois estorno. A renovação não soma meses por entrega: cada pagamento tem seu ciclo (mesmo ID não concede mais prazo; dois eventos de confirmação do mesmo pagamento não duplicam).
 4. Cancelamento da assinatura mantém o período efetivamente pago. Estorno total pode deixar apenas um período anterior válido; estorno parcial não revoga automaticamente. Disputa/reversão tira a cobertura do pagamento disputado; eventual vitória não restaura automaticamente nesta versão de teste. Intervenção futura deve reconciliar pela fonte canônica.
-5. A sessão dura 20 minutos. Resposta de criação incerta, como timeout, não abre outro checkout: tente depois que a janela da sessão expirar. A primeira entrega antes da gravação da sessão pode ser repetida pelo Asaas.
+5. A sessão dura 20 minutos. Resposta de criação incerta, como timeout, não abre outro checkout: tente depois que a janela da sessão expirar. Reentregas da confirmação do checkout e da cobrança são idempotentes.
 
 `PaymentEvent` guarda, separadamente, as chaves da intenção, da cobrança e da entrega, e `Subscription` guarda a projeção do acesso da conta. Não há migração, relaxamento de RLS, retenção de dados de cartão ou registro de payloads/segredos em logs. O painel financeiro legado fica limitado ao provedor Nuvemshop; ações administrativas manuais da Nuvemshop não alteram registros Asaas.
 
@@ -34,6 +34,6 @@ No Asaas Sandbox, configure POST para `/api/webhooks/asaas`, com o token acima (
 
 - [Checkout com assinatura](https://docs.asaas.com/docs/checkout-com-assinatura-recorrente)
 - [Eventos de checkout](https://docs.asaas.com/docs/eventos-para-checkout)
-- [Filtro canônico de pagamentos por checkout](https://docs.asaas.com/reference/listar-cobrancas)
+- [Recuperar a cobrança canônica por ID](https://docs.asaas.com/reference/recuperar-uma-unica-cobranca)
 - [Cobranças](https://docs.asaas.com/docs/webhook-para-cobrancas) e [assinaturas](https://docs.asaas.com/docs/eventos-para-assinaturas)
 - [Autenticação do webhook](https://docs.asaas.com/docs/receba-eventos-do-asaas-no-seu-endpoint-de-webhook)
