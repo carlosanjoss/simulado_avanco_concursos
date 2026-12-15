@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import './public-storefront.css'
 import { ShieldCheck } from 'lucide-react'
 import { BrandLogo } from '@/components/shared/BrandLogo'
 import { PRO_MONTHLY_QUIZ_LIMIT } from '@/lib/plans'
@@ -21,9 +22,10 @@ const comparison = [
 
 export default function PricingPage() {
   return <div className="brand-page pricing-page">
-    <header className="brand-top">
+    <header className="brand-top storefront-header">
+      <p className="storefront-strip">Avanço Concursos · Área de simulados</p>
       <div className="brand-wrap brand-header">
-        <Link href="/" aria-label="Voltar para a página inicial"><BrandLogo /></Link>
+        <Link href="/" aria-label="Voltar para a página inicial"><BrandLogo light /></Link>
         <div className="brand-header-actions">
           <ThemeToggle />
           <Link href="/" className="brand-link hidden sm:inline-flex sm:px-3">Início</Link>
@@ -33,7 +35,7 @@ export default function PricingPage() {
     </header>
 
     <main>
-      <section className="brand-wrap brand-section !pb-6" aria-labelledby="pricing-title">
+      <section className="brand-wrap brand-section storefront-pricing-intro !pb-6" aria-labelledby="pricing-title">
         <div className="max-w-3xl">
           <p className="brand-kicker">PLANOS PARA CONCURSOS</p>
           <h1 id="pricing-title" className="brand-section-title">Escolha seu plano</h1>

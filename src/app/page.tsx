@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
+import './public-storefront.css'
 import { Check, ChevronDown, ShieldCheck } from 'lucide-react'
 import { BrandLogo } from '@/components/shared/BrandLogo'
 import { QuizExample } from '@/components/shared/QuizExample'
@@ -31,9 +33,10 @@ export default function LandingPage() {
   return (
     <div className="brand-page cover-page">
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:rounded focus:bg-white focus:p-3 focus:text-slate-900">Ir para o conteúdo</a>
-      <header className="brand-top">
+      <header className="brand-top storefront-header">
+        <p className="storefront-strip">Avanço Concursos · Área de simulados</p>
         <div className="brand-wrap brand-header">
-          <Link href="/" aria-label="Página inicial"><BrandLogo /></Link>
+          <Link href="/" aria-label="Página inicial"><BrandLogo light /></Link>
           <nav aria-label="Navegação principal">
             <a href="#como-funciona">Como funciona</a>
             <a href="#recursos">Demonstração</a>
@@ -46,7 +49,7 @@ export default function LandingPage() {
         </div>
       </header>
       <main id="conteudo" tabIndex={-1}>
-        <section className="brand-wrap brand-hero cover-hero" id="inicio" aria-labelledby="hero-title">
+        <div className="storefront-hero-band"><section className="brand-wrap brand-hero cover-hero" id="inicio" aria-labelledby="hero-title">
           <div>
             <p className="brand-kicker">PREPARAÇÃO PARA CONCURSOS</p>
             <h1 id="hero-title">Estude com seu PDF. <em>Pratique com um simulado.</em></h1>
@@ -57,19 +60,21 @@ export default function LandingPage() {
             </div>
             <p className="brand-microcopy"><Check aria-hidden="true" className="mr-1 inline h-4 w-4 align-text-bottom" /> Teste a questão sem criar conta. Sua resposta não é salva.</p>
           </div>
-          <div id="recursos" className="min-w-0 scroll-mt-24" aria-labelledby="demo-title">
-            <p className="brand-kicker mb-2">Demonstração sem cadastro</p>
-            <h2 id="demo-title" className="mb-3 text-xl font-extrabold tracking-tight">Experimente a correção</h2>
-            <QuizExample />
-            <Link href="/exemplo" className="brand-link mt-2 inline-flex min-h-11 items-center">Abrir demonstração em tela cheia</Link>
-          </div>
-        </section>
+          <Image className="storefront-art" src="/images/hero-study.png" alt="Livros, agenda e notebook com o Avanço Simulados" width={1000} height={820} sizes="(max-width: 760px) 92vw, 48vw" priority />
+        </section></div>
 
-        <section className="brand-band" id="como-funciona" aria-labelledby="flow-title">
+        <section className="brand-band storefront-workflow" id="como-funciona" aria-labelledby="flow-title">
           <div className="brand-wrap brand-flow">
             <div><p className="brand-kicker">COMO FUNCIONA</p><h2 id="flow-title">Envie, pratique e revise.</h2></div>
             <ol>{steps.map(([title, description]) => <li key={title}><b>{title}</b><p>{description}</p></li>)}</ol>
           </div>
+        </section>
+
+        <section id="recursos" tabIndex={-1} className="brand-wrap brand-section storefront-demo scroll-mt-24" aria-labelledby="demo-title">
+            <p className="brand-kicker mb-2">Demonstração sem cadastro</p>
+            <h2 id="demo-title" className="mb-3 text-xl font-extrabold tracking-tight">Experimente a correção</h2>
+            <QuizExample />
+            <Link href="/exemplo" className="brand-link mt-2 inline-flex min-h-11 items-center">Abrir demonstração em tela cheia</Link>
         </section>
 
         <section id="planos" className="brand-section brand-band" aria-labelledby="plans-title">

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { BrandLogo } from '@/components/shared/BrandLogo'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import './access-specific.css'
+import '@/app/public-storefront.css'
 
 const copy = {
   enter: ['Retome seus estudos.', 'Seus materiais, simulados e revisões continuam no mesmo lugar.'],
@@ -15,8 +16,9 @@ export function PublicAccessFrame({ variant, children }: { variant: keyof typeof
   const [headline, description] = copy[variant]
   return (
     <main className="account-page">
-      <header className="account-top">
-        <Link href="/" className="account-home"><BrandLogo /></Link>
+      <p className="storefront-strip">Avanço Concursos · Área de simulados</p>
+      <header className="account-top storefront-header">
+        <Link href="/" className="account-home"><BrandLogo light /></Link>
         <ThemeToggle />
       </header>
       <div className="account-layout">
