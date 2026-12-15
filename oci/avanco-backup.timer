@@ -1,0 +1,8 @@
+[Unit]
+Description=Avanco backup
+[Timer]
+OnCalendar=*-*-* 02:00:00 UTC
+Unit=avanco@backup.service
+Persistent=true
+[Install]
+WantedBy=timers.target

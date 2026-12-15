@@ -104,6 +104,15 @@ describe('Asaas sandbox through the billing and webhook entry points', () => {
     expect(state.fetch).not.toHaveBeenCalled()
   })
 
+  it('only allows the isolated OCI sandbox with a matching origin', () => {
+    const sandbox = { ...environment, NODE_ENV: 'production' as const, OCI_STAGE: 'sandbox',
+      NEXT_PUBLIC_APP_URL: environment.ASAAS_SANDBOX_APP_ORIGIN,
+      DATABASE_URL: 'postgresql://avanco_app@sandbox-db:5432/postgres' }
+    expect(getAsaasSandboxConfig(sandbox)?.priceCents).toBe(2490)
+    expect(getAsaasSandboxConfig({ ...sandbox, OCI_STAGE: 'production' })).toBeNull()
+    expect(getAsaasSandboxConfig({ ...sandbox, NEXT_PUBLIC_APP_URL: 'https://other.test' })).toBeNull()
+    expect(getAsaasSandboxConfig({ ...sandbox, DATABASE_URL: sandbox.DATABASE_URL.replace('sandbox-db', 'db') })).toBeNull()
+  })
   it('requires an isolated database even for previews', () => {
     const prod = { ...environment, NODE_ENV: 'production' as const, VERCEL_ENV: 'production' }
     const preview = { ...prod, VERCEL_ENV: 'preview', ASAAS_SANDBOX_DATABASE_PROJECT_REF: 'xgcktasesgsdederinjp' }

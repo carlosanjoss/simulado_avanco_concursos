@@ -1,0 +1,10 @@
+name: avanco-sandbox
+services:
+  db:
+    networks:
+      default:
+        aliases: [sandbox-db]
+  app:
+    environment:
+      OCI_STAGE: sandbox
+      DATABASE_URL: postgresql://avanco_app:${APP_PASSWORD}@sandbox-db:5432/postgres

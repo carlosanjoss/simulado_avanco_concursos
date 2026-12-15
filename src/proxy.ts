@@ -37,6 +37,12 @@ function isPublicRoute(pathname: string): boolean {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
+  // The internal scheduler uses the route's Bearer authentication, not a browser session.
+  if (process.env.OCI_INTERNAL_CRON === '1' && pathname === '/api/cron/cleanup'
+    && request.method === 'GET' && process.env.CRON_SECRET
+    && request.headers.get('authorization') === `Bearer ${process.env.CRON_SECRET}`) {
+    return NextResponse.next()
+  }
   if (isPublicRoute(pathname)) return NextResponse.next()
 
   const payload = await verifyToken(getTokenFromCookie(request.headers.get('cookie')))
