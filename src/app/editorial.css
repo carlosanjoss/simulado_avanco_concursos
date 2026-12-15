@@ -71,5 +71,5 @@ body { font-family: var(--av-body); }
 .study-jumps a:hover { text-decoration:underline; }
 .work-generator-index ol { counter-reset:steps; display:grid; gap:.1rem; }
 .work-generator-index li { counter-increment:steps; }
-.work-generator-index a::before { content:counter(steps) "."; margin-inline-end:.5rem; color:var(--av-muted); font-variant-numeric:tabular-nums; }
+.work-generator-index a::before { content:counter(steps) "."; margin-inline-end:.5rem; color:inherit; font-variant-numeric:tabular-nums; }
 .quiz-result-sheet { border-block-start:4px solid var(--av-blue); }
