@@ -1,29 +1,23 @@
 import Link from 'next/link'
-import { Check, LockKeyhole, ShieldCheck, Zap } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import { BrandLogo } from '@/components/shared/BrandLogo'
 import { PRO_MONTHLY_QUIZ_LIMIT } from '@/lib/plans'
 import { ThemeToggle } from '@/components/ThemeToggle'
 
 
-const freeFeatures = [
-  '2 gerações por mês',
-  'Até 20 questões por simulado',
-  'Dificuldade configurável',
-  'Histórico básico de desempenho',
-  'Até 3 materiais ativos',
-  'Um material por simulado',
-]
-
-const proFeatures = [
-  'Até 50 questões por simulado',
-  'OCR para PDFs digitalizados',
-  'Editor e regeneração de questões',
-  'Relatórios avançados',
-  'Plano de estudos sincronizado',
-  'Caderno de erros e revisão espaçada',
-  'Múltiplos materiais por simulado',
-  'Banco privado das suas questões',
-]
+const comparison = [
+  ['Gerações por mês', '2', String(PRO_MONTHLY_QUIZ_LIMIT)],
+  ['Questões por simulado', 'Até 20', 'Até 50'],
+  ['Dificuldade configurável', 'Incluída', 'Incluída'],
+  ['Materiais por simulado', '1', 'Vários'],
+  ['Biblioteca de materiais', 'Até 3 ativos', 'Incluída'],
+  ['Histórico e desempenho', 'Histórico básico', 'Relatórios avançados'],
+  ['OCR para PDFs digitalizados', 'Não incluído', 'Incluído'],
+  ['Editor e regeneração de questões', 'Não incluídos', 'Incluídos'],
+  ['Plano de estudos sincronizado', 'Não incluído', 'Incluído'],
+  ['Caderno de erros e revisão espaçada', 'Não incluídos', 'Incluídos'],
+  ['Banco privado de questões', 'Não incluído', 'Incluído'],
+] as const
 
 export default function PricingPage() {
   return <div className="brand-page pricing-page">
@@ -44,35 +38,37 @@ export default function PricingPage() {
           <p className="brand-kicker">PLANOS PARA CONCURSOS</p>
           <h1 id="pricing-title" className="brand-section-title">Escolha seu plano</h1>
           <p className="brand-lead !max-w-2xl">Crie seus primeiros simulados com o plano Grátis. As assinaturas Pro ainda não estão abertas.</p>
-          <div className="brand-muted mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
-            <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-[var(--av-ok)]" aria-hidden="true" />Pagamento protegido</span>
-            <span className="inline-flex items-center gap-1.5"><Zap className="h-4 w-4 text-[var(--av-blue)]" aria-hidden="true" />Ativação automática</span>
-            <span className="inline-flex items-center gap-1.5"><LockKeyhole className="h-4 w-4 text-[var(--av-blue)]" aria-hidden="true" />Sem dados de cartão no Avanço</span>
-          </div>
         </div>
       </section>
 
-      <section className="brand-wrap pricing-plans grid gap-5 pb-10 lg:grid-cols-2" aria-label="Compare os planos">
-        <PlanCard
-          name="Grátis"
-          eyebrow="Para começar"
-          price="R$ 0"
-          description="Conheça a plataforma e crie seus primeiros simulados."
-          features={freeFeatures}
-          action={<div className="grid gap-3">
-            <Link href="/sign-up" className="brand-cta brand-secondary w-full">Criar conta grátis</Link>
-            <Link href="/exemplo" className="brand-link inline-flex min-h-11 items-center justify-center text-base">Ver simulado de exemplo</Link>
-          </div>}
-        />
-        <PlanCard
-          featured
-          name="Pro"
-          eyebrow="Para acelerar"
-          price="Contratação em breve"
-          description={`Até ${PRO_MONTHLY_QUIZ_LIMIT} gerações por mês e todos os recursos avançados.`}
-          features={proFeatures}
-          action={<p role="status" className="brand-muted rounded-md border border-[var(--av-line)] bg-[var(--av-paper)] px-4 py-3 text-base">Novas assinaturas ainda não estão disponíveis.</p>}
-        />
+      <section className="brand-wrap pb-10" aria-labelledby="comparar-planos">
+        <h2 id="comparar-planos" className="mb-3 text-xl font-extrabold">Compare os recursos</h2>
+        <div className="brand-card !overflow-hidden !p-0 !shadow-none">
+          <table className="w-full table-fixed border-collapse text-left text-sm sm:text-base">
+            <caption className="sr-only">Recursos incluídos nos planos Grátis e Pro</caption>
+            <thead className="bg-[var(--av-soft)]">
+              <tr>
+                <th scope="col" className="w-[42%] p-2.5 sm:p-4">Recurso</th>
+                <th scope="col" className="p-2.5 sm:p-4"><h3>Grátis</h3><span className="brand-muted font-normal">R$ 0</span></th>
+                <th scope="col" className="p-2.5 sm:p-4"><h3>Pro</h3><span className="brand-muted font-normal">Em breve</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {comparison.map(([label, free, pro]) => (
+                <tr key={label} className="border-t border-[var(--av-line)] align-top">
+                  <th scope="row" className="p-2.5 font-semibold sm:p-4">{label}</th>
+                  <td className="brand-muted break-words p-2.5 sm:p-4">{free}</td>
+                  <td className="break-words p-2.5 sm:p-4">{pro}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[var(--av-line)] p-4">
+            <Link href="/sign-up" className="brand-cta">Criar conta grátis</Link>
+            <Link href="/exemplo" className="brand-link inline-flex min-h-11 items-center">Ver simulado de exemplo</Link>
+            <p role="status" className="brand-muted basis-full text-sm">Novas assinaturas ainda não estão disponíveis.</p>
+          </div>
+        </div>
       </section>
 
       <section className="brand-wrap pb-16">
@@ -92,22 +88,4 @@ export default function PricingPage() {
       </section>
     </main>
   </div>
-}
-
-function PlanCard({ name, eyebrow, price, description, features, action, featured = false }: { name: string; eyebrow: string; price: string; description: string; features: string[]; action: React.ReactNode; featured?: boolean }) {
-  return (
-    <article className="brand-card flex h-full flex-col !shadow-none">
-      <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
-        <p className="brand-kicker">{eyebrow}</p>
-        {featured && <span className="brand-muted text-sm font-semibold">Plano completo</span>}
-      </div>
-      <h2 className="mt-2 text-3xl font-extrabold">{name}</h2>
-      <p className="brand-heading mt-4 text-4xl font-extrabold tracking-tight">{price}</p>
-      <p className="brand-muted mt-2 text-base leading-relaxed">{description}</p>
-      <ul className="my-6 grid gap-2 sm:grid-cols-2">
-        {features.map((feature) => <li key={feature} className="flex items-start gap-2.5 text-base"><span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[var(--av-ok-bg)] text-[var(--av-ok)]"><Check className="h-3.5 w-3.5" aria-hidden="true" /></span>{feature}</li>)}
-      </ul>
-      <div className="mt-auto">{action}</div>
-    </article>
-  )
 }

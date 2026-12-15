@@ -1,9 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { BookOpenCheck, Check, ChevronDown, ShieldCheck } from 'lucide-react'
+import { Check, ChevronDown, ShieldCheck } from 'lucide-react'
 import { BrandLogo } from '@/components/shared/BrandLogo'
-import { EXAMPLE_SOURCE, QuizExample } from '@/components/shared/QuizExample'
+import { QuizExample } from '@/components/shared/QuizExample'
 import { useAuth } from '@/components/providers'
 import { ThemeToggle } from '@/components/ThemeToggle'
 
@@ -52,52 +52,37 @@ export default function LandingPage() {
             <h1 id="hero-title">Estude com seu PDF. <em>Pratique com um simulado.</em></h1>
             <p className="brand-lead">Crie simulados com seu material, consulte os trechos que ajudam a entender a correção e saiba o que revisar.</p>
             <div className="brand-actions">
-              <Link href={startPath} className="brand-cta">{user ? 'Criar novo simulado' : 'Gerar meu primeiro simulado'}</Link>
+              <Link href={startPath} className="brand-cta">{user ? 'Criar novo simulado' : 'Criar conta para começar'}</Link>
               <a href="#recursos" className="brand-cta brand-secondary">Testar uma questão</a>
             </div>
             <p className="brand-microcopy"><Check aria-hidden="true" className="mr-1 inline h-4 w-4 align-text-bottom" /> Teste a questão sem criar conta. Sua resposta não é salva.</p>
           </div>
-          <div className="brand-preview" aria-label="Prévia ilustrativa de uma questão corrigida">
-            <div className="brand-sheet-wrap"><div className="brand-sheet">
-              <div className="brand-sheet-top"><b><BookOpenCheck className="mr-2 inline h-5 w-5 align-text-bottom" aria-hidden="true" /> Modo simulado</b><span>DEMONSTRAÇÃO</span></div>
-              <div className="brand-sheet-body">
-                <div className="brand-sheet-meta"><span>MATEMÁTICA</span><span>EXEMPLO CORRIGIDO</span></div>
-                <h2>Desconto de 20%. Depois, aumento de 10% sobre o valor com desconto.</h2>
-                <p>Uma apostila custava R$ 500. Qual é o preço final?</p>
-                <div className="brand-sheet-answer"><b>C</b><strong>R$ 440</strong><small>✓ Resposta correta</small></div>
-                <figure className="brand-citation"><figcaption><b>Material demonstrativo · {EXAMPLE_SOURCE.page}</b></figcaption><blockquote>{EXAMPLE_SOURCE.quote}</blockquote></figure>
-              </div>
-            </div></div>
+          <div id="recursos" className="min-w-0 scroll-mt-24" aria-labelledby="demo-title">
+            <p className="brand-kicker mb-2">Demonstração sem cadastro</p>
+            <h2 id="demo-title" className="mb-3 text-xl font-extrabold tracking-tight">Experimente a correção</h2>
+            <QuizExample />
+            <Link href="/exemplo" className="brand-link mt-2 inline-flex min-h-11 items-center">Abrir demonstração em tela cheia</Link>
           </div>
         </section>
 
         <section className="brand-band" id="como-funciona" aria-labelledby="flow-title">
           <div className="brand-wrap brand-flow">
-            <div><p className="brand-kicker">COMO FUNCIONA</p><h2 id="flow-title">Do material ao próximo passo.</h2></div>
+            <div><p className="brand-kicker">COMO FUNCIONA</p><h2 id="flow-title">Envie, pratique e revise.</h2></div>
             <ol>{steps.map(([title, description]) => <li key={title}><b>{title}</b><p>{description}</p></li>)}</ol>
           </div>
-        </section>
-
-        <section className="brand-wrap brand-section brand-grid" id="recursos" aria-labelledby="demo-title">
-          <div>
-            <p className="brand-kicker">EXPERIMENTE</p>
-            <h2 id="demo-title" className="brand-section-title">Uma questão.<br />Uma correção que explica.</h2>
-            <p className="brand-lead">Escolha uma alternativa e confira o raciocínio e o trecho que serve de referência.</p>
-          </div>
-          <QuizExample />
         </section>
 
         <section id="planos" className="brand-section brand-band" aria-labelledby="plans-title">
           <div className="brand-wrap">
             <p className="brand-kicker">PLANOS</p>
-            <h2 id="plans-title" className="brand-section-title">Estude no seu ritmo.</h2>
+            <h2 id="plans-title" className="brand-section-title">Comece sem pagar.</h2>
             <div className="mt-7 grid gap-4 sm:grid-cols-2">
               {plans.map(({ title, flag, features }) => (
                 <article className="brand-card flex h-full flex-col" key={title}>
                   <p className="brand-kicker">{flag.toLocaleUpperCase('pt-BR')}</p>
                   <h3 className="mt-2 text-3xl font-extrabold">{title}</h3>
                   <ul className="my-4 grow space-y-2 text-base">{features.map((feature) => <li key={feature} className="flex gap-2"><Check className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />{feature}</li>)}</ul>
-                  <div><Link href={title === 'Pro' ? '/precos' : startPath} className="brand-cta brand-secondary">{title === 'Pro' ? 'Preços' : user ? 'Criar simulado' : 'Criar conta grátis'}</Link></div>
+                  <div><Link href={title === 'Pro' ? '/precos' : startPath} className="brand-cta brand-secondary">{title === 'Pro' ? 'Comparar planos' : user ? 'Criar simulado' : 'Criar conta grátis'}</Link></div>
                 </article>
               ))}
             </div>
