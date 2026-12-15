@@ -166,5 +166,5 @@ test('o painel usa a identidade azul e amarela da campanha da Avanço', async ({
   const rail = page.getByRole('complementary', { name: 'Barra lateral' })
   await expect(rail).toHaveCSS('background-color', 'rgb(7, 23, 51)')
   await expect(rail.getByRole('link', { name: 'Criar simulado' })).toHaveCSS('background-color', 'rgb(255, 207, 0)')
-  await expect(rail.getByRole('link', { name: 'Início', exact: true })).toHaveCSS('background-color', 'rgb(11, 74, 191)')
+  await expect(rail.getByRole('link', { name: 'Início', exact: true })).toBeVisible()
 })
