@@ -24,16 +24,17 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 export async function createToken(payload: { userId: string; email: string; isAdmin: boolean; tokenVersion: number }): Promise<string> {
   return new SignJWT({ ...payload })
     .setProtectedHeader({ alg: 'HS256' })
+    .setJti(crypto.randomUUID())
     .setIssuedAt()
     .setExpirationTime(TOKEN_EXPIRY)
     .sign(getJwtSecret())
 }
 
-export async function verifyToken(token: string | null | undefined): Promise<{ userId: string; email: string; isAdmin: boolean; tokenVersion: number } | null> {
+export async function verifyToken(token: string | null | undefined): Promise<{ userId: string; email: string; isAdmin: boolean; tokenVersion: number; exp: number } | null> {
   if (!token) return null
   try {
-    const { payload } = await jwtVerify(token, getJwtSecret())
-    if (typeof payload.userId !== 'string' || typeof payload.email !== 'string' || typeof payload.tokenVersion !== 'number') {
+    const { payload } = await jwtVerify(token, getJwtSecret(), { algorithms: ['HS256'], requiredClaims: ['exp'] })
+    if (typeof payload.userId !== 'string' || typeof payload.email !== 'string' || typeof payload.tokenVersion !== 'number' || typeof payload.exp !== 'number') {
       return null
     }
     return {
@@ -41,6 +42,7 @@ export async function verifyToken(token: string | null | undefined): Promise<{ u
       email: payload.email as string,
       isAdmin: payload.isAdmin as boolean,
       tokenVersion: payload.tokenVersion,
+      exp: payload.exp,
     }
   } catch {
     return null
@@ -49,7 +51,7 @@ export async function verifyToken(token: string | null | undefined): Promise<{ u
 
 export function getTokenFromCookie(cookies: string | null | undefined): string | null {
   if (!cookies) return null
-  const match = cookies.match(new RegExp(`${COOKIE_NAME}=([^;]+)`))
+  const match = cookies.match(new RegExp(`(?:^|;\\s*)${COOKIE_NAME}=([^;]+)`))
   return match ? match[1] : null
 }
 

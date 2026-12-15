@@ -1,6 +1,7 @@
 import 'server-only'
 import type { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { hashAccountToken } from '@/lib/account-tokens'
 import { getTokenFromCookie, verifyToken } from '@/lib/auth'
 
 export async function getAuthenticatedUser(request: NextRequest) {
@@ -10,10 +11,13 @@ export async function getAuthenticatedUser(request: NextRequest) {
 export async function getAuthenticatedUserFromCookie(cookie: string | null | undefined) {
   const token = getTokenFromCookie(cookie)
   const payload = await verifyToken(token)
-  if (!payload) return null
+  if (!payload || !token) return null
 
   const user = await prisma.user.findUnique({
-    where: { id: payload.userId },
+    where: {
+      id: payload.userId,
+      authTokens: { none: { tokenHash: hashAccountToken(token), purpose: 'REVOKED_SESSION' } },
+    },
     select: {
       id: true,
       email: true,
