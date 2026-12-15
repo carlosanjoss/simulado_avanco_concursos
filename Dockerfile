@@ -22,10 +22,11 @@ ENV NODE_ENV=production
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/.next ./.next
 COPY --from=build /app/public ./public
-COPY package.json next.config.js ./
-COPY oci/probe.mjs ./oci/probe.mjs
-COPY src/lib/oci-redis.mjs ./oci/oci-redis.mjs
+COPY --chmod=0644 package.json next.config.js ./
+COPY --chmod=0644 oci/probe.mjs ./oci/probe.mjs
+COPY --chmod=0644 src/lib/oci-redis.mjs ./oci/oci-redis.mjs
 RUN mkdir -p .cache .next/cache && chown -R node:node .cache .next/cache && node -e "for (const m of ['@prisma/client','@napi-rs/canvas','onnxruntime-node','sharp']) require(m)"
 USER node
+RUN node -e "for (const file of ['package.json', 'next.config.js', 'oci/probe.mjs', 'oci/oci-redis.mjs']) require('node:fs').accessSync(file, require('node:fs').constants.R_OK)"
 EXPOSE 3000
 CMD ["node","node_modules/next/dist/bin/next","start","-H","0.0.0.0"]
