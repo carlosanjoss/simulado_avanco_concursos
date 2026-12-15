@@ -195,7 +195,7 @@ async function requestOpenRouter(options: {
             schema: getQuizBatchJsonSchema(options.startId, options.count, options.answerFormat),
           },
         },
-        provider: { require_parameters: true, allow_fallbacks: true },
+        provider: { require_parameters: true, allow_fallbacks: true, data_collection: 'deny', zdr: true },
       }),
       signal: AbortSignal.timeout(options.timeoutMs ?? OPENROUTER_TIMEOUT_MS),
     });

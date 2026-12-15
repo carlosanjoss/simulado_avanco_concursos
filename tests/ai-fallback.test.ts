@@ -72,7 +72,7 @@ describe('AI provider request', () => {
     expect(body.response_format.json_schema.schema.properties.questoes.items.properties.id).toEqual({
       type: 'integer', minimum: 7, maximum: 7,
     });
-    expect(body.provider).toEqual({ require_parameters: true, allow_fallbacks: true });
+    expect(body.provider).toEqual({ require_parameters: true, allow_fallbacks: true, data_collection: 'deny', zdr: true });
     expect(body.reasoning_effort).toBe('none');
     expect(body.max_tokens).toBe(getMaxTokensForBatch(1, 1));
   });
