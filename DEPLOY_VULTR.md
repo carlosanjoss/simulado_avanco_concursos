@@ -1,6 +1,6 @@
 # Avanço Simulados: homologação Vultr
 
-> Estado deste commit: configuração preparada. Não é evidência de implantação nem autorização de produção.
+> Homologação acessível desde 15/12/2026 em `https://155.138.223.44/`, sem DNS e sem mudança na produção. Veja o registro operacional abaixo.
 
 ## Escopo e isolamento
 
@@ -34,3 +34,11 @@ Referências: [Docker Ubuntu](https://docs.docker.com/engine/install/ubuntu/), [
 - ESLint e compilação Next.js/TypeScript concluídos. Vitest: 182 testes aprovados em 39 arquivos. Suites Node de vínculos e relay Asaas: 6 testes aprovados. YAML e sintaxe Bash verificados. O build sem segredos emitiu avisos esperados do SDK de Redis; falta comprovar a ponte Redis no destino.
 - Sem conexão SSH da máquina de execução com a instância nesta verificação. Não houve implantação, medição no host, emissão de TLS, checkout real, ativação de CI/CD, configuração de backup externo ou ensaio de recuperação na Vultr.
 - O painel mostrou uma instância ativa, US$ 249,86 em crédito restante e US$ 0,14 de cobranças no mês no momento da consulta. [Referência pública de preço](https://agent.vultr.com/): cerca de US$ 40/mês para o plano regular de 4 vCPU/8 GB, sem extras, impostos ou consumo externo. Confirme validade do crédito e franquias na conta antes da publicação.
+
+## Registro operacional: Vultr, 15/12/2026
+
+- Checkout executado: `c302b1f8f416540226ccac2fca897ef4986dd860`, branch `dev-vultr`, imagem `avanco:ip-hml`. Docker 29.1.3 e Compose 2.40.3 instalados via Ubuntu. Serviços de dados em rede Docker privada; app publicado internamente só em `127.0.0.1:3101`. Migrações aplicadas em volumes novos, sem importar produção.
+- Nginx ativo com configuração específica do IP. UFW passou a aceitar TCP 80/443 e preservou as regras de SSH anteriores. HTTPS válido da Let's Encrypt, Certbot 5.11 via Snap; emissão com perfil `shortlived`, webroot `/var/www/html`. Timer ativo, teste de renovação com hook de reload do Nginx aprovado. O certificado inicial expira em 22/12/2026.
+- HTTP 200 pela internet para a página inicial, o exemplo e `/api/health`. Verificação externa negativa: `/api/cron/cleanup` devolveu 404. PostgreSQL, Supabase e autenticação responderam nas verificações; o probe do contêiner cobre Redis, leitura vetorial e lista de buckets.
+- As únicas variáveis copiadas do arquivo local autorizado foram as duas chaves de homologação e o remetente. A transferência foi por SSH com verificação de host e arquivo protegido; não houve cópia de segredos da Vercel, do banco ou de pagamentos. OpenRouter aceitou a autenticação sem geração. O cadastro sintético retornou HTTP 200, com confirmação pedida e envio de verificação aceito pelo Resend no endereço oficial de simulação. Não se testou entrega para uma caixa real nem geração completa. Asaas desligado.
+- Medição pontual após o primeiro start, sem carga: cerca de 1,1 GiB de RAM em uso; não é teste de capacidade. Ainda faltam carga/concorrência no host, backup externo e restauração isolada, alerta externo, ensaio de rollback, automação de CI/CD e revisão do acesso administrativo. Não usar esta homologação como autorização para virar a produção.
