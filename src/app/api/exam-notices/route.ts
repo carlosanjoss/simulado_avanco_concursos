@@ -37,7 +37,7 @@ const storedQuestion = z.object({
   resposta_correta: z.string(), justificativa: z.string(),
   dificuldade: z.enum(['Fácil', 'Médio', 'Avançado']),
 })
-const savedAnswers = z.record(z.string())
+const savedAnswers = z.record(z.string(), z.string())
 
 function readJson(value: string): unknown {
   try { return JSON.parse(value) } catch { return null }

@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
-const answerMapSchema = z.record(
+const answerMapSchema = z.record(z.string(),
   z.string().trim().min(1).max(10_000),
 ).refine((answers) => Object.keys(answers).length <= 50, 'Máximo de 50 respostas.');
 
-const draftAnswerMapSchema = z.record(z.string().max(10_000))
+const draftAnswerMapSchema = z.record(z.string(), z.string().max(10_000))
   .refine((answers) => Object.keys(answers).length <= 50, 'Máximo de 50 respostas.');
 
 export const answerSubmissionSchema = z.object({

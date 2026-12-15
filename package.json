@@ -34,7 +34,7 @@
     "@huggingface/transformers": "^4.3.1",
     "@napi-rs/canvas": "^1.0.10",
     "@prisma/client": "^5.14.0",
-    "@sentry/nextjs": "^11.4.0",
+    "@sentry/nextjs": "11.27.0",
     "@supabase/supabase-js": "^2.117.2",
     "@upstash/ratelimit": "^2.2.0",
     "@upstash/redis": "^1.39.0",
@@ -45,7 +45,7 @@
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^1.52.0",
     "next": "16.4.6",
-    "nodemailer": "^10.0.15",
+    "nodemailer": "10.1.4",
     "onnxruntime-node": "1.30.0",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.3.289",
@@ -57,7 +57,7 @@
     "sonner": "^1.5.0",
     "tailwind-merge": "^2.3.0",
     "tesseract.js": "^7.0.0",
-    "zod": "^3.23.8"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.0",
