@@ -27,3 +27,10 @@
 - O host único não tem alta disponibilidade. Não declare pronta para produção sem HTTPS, métricas sob carga, validação de integrações, teste verificável de restore e aprovação separada para qualquer mudança de tráfego real.
 
 Referências: [Docker Ubuntu](https://docs.docker.com/engine/install/ubuntu/), [Supabase Docker](https://supabase.com/docs/guides/self-hosting/docker), [Vercel por branch](https://vercel.com/docs/project-configuration/git-configuration).
+
+## Evidência desta preparação, 15/12/2026
+
+- Checkout isolado, Node 24 em Linux x86_64. A instalação padrão tentou baixar CUDA e falhou no proxy; com os complementos CUDA opcionais desativados, o módulo ONNX carregou. O modelo da aplicação permanece em CPU. O Dockerfile e o CI receberam a mesma opção.
+- ESLint e compilação Next.js/TypeScript concluídos. Vitest: 182 testes aprovados em 39 arquivos. Suites Node de vínculos e relay Asaas: 6 testes aprovados. YAML e sintaxe Bash verificados. O build sem segredos emitiu avisos esperados do SDK de Redis; falta comprovar a ponte Redis no destino.
+- Sem conexão SSH da máquina de execução com a instância nesta verificação. Não houve implantação, medição no host, emissão de TLS, checkout real, ativação de CI/CD, configuração de backup externo ou ensaio de recuperação na Vultr.
+- O painel mostrou uma instância ativa, US$ 249,86 em crédito restante e US$ 0,14 de cobranças no mês no momento da consulta. [Referência pública de preço](https://agent.vultr.com/): cerca de US$ 40/mês para o plano regular de 4 vCPU/8 GB, sem extras, impostos ou consumo externo. Confirme validade do crédito e franquias na conta antes da publicação.
