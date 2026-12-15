@@ -60,7 +60,7 @@ export default function LandingPage() {
             </div>
             <p className="brand-microcopy"><Check aria-hidden="true" className="mr-1 inline h-4 w-4 align-text-bottom" /> Teste a questão sem criar conta. Sua resposta não é salva.</p>
           </div>
-          <Image className="storefront-art" src="/images/hero-study.png" alt="Livros, agenda e notebook com o Avanço Simulados" width={1000} height={820} sizes="(max-width: 760px) 92vw, 48vw" priority />
+          <Image className="storefront-art" src="/images/hero-study.png" alt="Livros, agenda e notebook com o Avanço Simulados" width={1448} height={1086} sizes="(max-width: 760px) 92vw, 48vw" priority />
         </section></div>
 
         <section className="brand-band storefront-workflow" id="como-funciona" aria-labelledby="flow-title">
