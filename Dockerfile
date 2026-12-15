@@ -25,7 +25,7 @@ COPY --from=build /app/public ./public
 COPY --chmod=0644 package.json next.config.js ./
 COPY --chmod=0644 oci/probe.mjs ./oci/probe.mjs
 COPY --chmod=0644 src/lib/oci-redis.mjs ./oci/oci-redis.mjs
-RUN mkdir -p .cache .next/cache && chown -R node:node .cache .next/cache && node -e "for (const m of ['@prisma/client','@napi-rs/canvas','onnxruntime-node','sharp']) require(m)"
+RUN chmod 0755 /app/oci && chmod -R a+rX /app/public && mkdir -p .cache .next/cache && chown -R node:node .cache .next/cache && node -e "for (const m of ['@prisma/client','@napi-rs/canvas','onnxruntime-node','sharp']) require(m)"
 USER node
 RUN node -e "for (const file of ['package.json', 'next.config.js', 'oci/probe.mjs', 'oci/oci-redis.mjs']) require('node:fs').accessSync(file, require('node:fs').constants.R_OK)"
 EXPOSE 3000
