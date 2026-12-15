@@ -10,7 +10,7 @@ vi.mock('@/lib/prisma', () => ({
 
 describe('generation reservation lifecycle', () => {
   const tx = { $executeRaw: mocks.sql, simulado: { create: mocks.save }, monthlyUsage: { update: mocks.increment } };
-  const data = { userId: 'account', titulo: 'Simulado', totalQuestoes: 10, questoesJson: '[]' };
+  const data = { userId: 'account', titulo: 'Simulado', totalQuestoes: 10, pdfNome: 'teste.pdf', pdfHash: 'ficticio', questoesJson: '[]' };
 
   it('requires an unexpired isolated lease and commits usage only with the saved quiz', async () => {
     vi.clearAllMocks();
