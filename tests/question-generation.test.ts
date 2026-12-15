@@ -10,6 +10,7 @@ import {
   normalizeQuestionSourceCitation,
 } from '@/lib/question-generation'
 import type { Question } from '@/types/quiz'
+import { quizSchema } from '@/lib/validations/quiz'
 
 function question(id: number, enunciado: string): Question {
   return {
@@ -97,6 +98,44 @@ describe('question generation controls', () => {
     expect(normalized.justificativa).toBe('A fotossíntese depende da clorofila.')
     expect(getQuestionGroundingIssues(normalized)).toEqual(['justificativa sem trecho de apoio'])
   })
+
+
+  it.each([600, 601, 1750])('saves a source of %i characters without losing evidence near the end', (length) => {
+    const generated = question(1, 'Como são aplicadas taxas de juros sucessivas?')
+    const evidence = 'A segunda taxa de juros incide sobre o saldo atualizado.'
+    const prefix = 'Introdução sem vínculo. '.repeat(100)
+    const excerpt = prefix.slice(0, length - evidence.length - 1) + ' ' + evidence
+    generated.opcoes[0] = 'A) Saldo atualizado'
+    generated.justificativa = 'O saldo atualizado recebe a segunda taxa de juros. Página 8.'
+    const source = { chunkId: 'late-evidence', pageNumber: 8, excerpt, similarity: 0.91 }
+    generated.sources = [source]
+
+    const result = normalizeQuestionSourceCitation(generated)
+    const citation = result.sources?.[0]
+    expect(citation).toMatchObject({ chunkId: source.chunkId, pageNumber: 8, similarity: 0.91 })
+    expect(citation?.excerpt).toContain(evidence)
+    expect(citation?.excerpt.length).toBeLessThanOrEqual(600)
+    expect(excerpt).toContain(citation!.excerpt)
+    if (length === 600) expect(citation?.excerpt).toBe(excerpt)
+    expect(source.excerpt).toBe(excerpt)
+    expect(getQuestionGroundingIssues(result)).toEqual([])
+    const quiz = { titulo: 'Simulado de teste', total_questoes: 5, questoes: Array.from({ length: 5 }, (_, index) => ({ ...result, id: index + 1 })) }
+    expect(quizSchema.safeParse(quiz).success).toBe(true)
+  })
+
+  it('does not cite words from disconnected passages on the same page', () => {
+    const generated = question(1, 'Qual processo ocorre nos cloroplastos?')
+    generated.opcoes[0] = 'A) Cloroplastos realizam fotossíntese'
+    generated.justificativa = 'Cloroplastos fazem fotossíntese. Página 4.'
+    generated.sources = [{
+      chunkId: 'distant', pageNumber: 4, similarity: 0.93,
+      excerpt: 'Cloroplastos. ' + 'Divisória irrelevante. '.repeat(32) + 'Fotossíntese.',
+    }]
+    const result = normalizeQuestionSourceCitation(generated)
+    expect(result.justificativa).not.toContain('Página 4')
+    expect(getQuestionGroundingIssues(result)).toEqual(['justificativa sem trecho de apoio'])
+  })
+
 
   it('never exceeds the configured worker concurrency', async () => {
     let active = 0

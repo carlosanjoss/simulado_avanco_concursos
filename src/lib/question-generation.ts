@@ -1,4 +1,4 @@
-import type { Question, QuestionSource } from '@/types/quiz';
+import { QUESTION_SOURCE_EXCERPT_MAX_LENGTH, type Question, type QuestionSource } from '@/types/quiz';
 import { createHash } from 'node:crypto';
 
 export const QUESTION_GENERATION_CONCURRENCY = 4;
@@ -163,12 +163,42 @@ export function getQuestionGroundingIssues(question: Question): string[] {
   return [];
 }
 
+
+// The retrieval chunk stays intact for prompting and repair. Only the persisted
+// citation is bounded, and the same grounding check must pass on that excerpt.
+function bestCitationWindow(question: Question, source: QuestionSource) {
+  const excerpt = source.excerpt.trim();
+  if (excerpt.length <= QUESTION_SOURCE_EXCERPT_MAX_LENGTH) {
+    return { source: { ...source, excerpt }, score: sourceOverlap(question, { ...source, excerpt }) };
+  }
+
+  const words = Array.from(excerpt.matchAll(/\S+/g), (match) => ({
+    start: match.index,
+    end: match.index + match[0].length,
+  }));
+  let best = { source, score: 0 };
+  let right = 0;
+  for (let left = 0; left < words.length; left += 1) {
+    const start = words[left].start;
+    right = Math.max(left, right);
+    while (right < words.length && words[right].end - start <= QUESTION_SOURCE_EXCERPT_MAX_LENGTH) right += 1;
+    if (right === left) continue;
+
+    const window = { ...source, excerpt: excerpt.slice(start, words[right - 1].end) };
+    const score = sourceOverlap(question, window);
+    if (score > best.score || (score > 0 && score === best.score && window.excerpt.length > best.source.excerpt.length)) {
+      best = { source: window, score };
+    }
+  }
+  return best;
+}
+
 export function normalizeQuestionSourceCitation(question: Question): Question {
   if (!question.sources?.length) return { ...question, justificativa: removeCitationText(question.justificativa) };
 
   const candidates = question.sources
     .filter((source) => Number.isSafeInteger(source.pageNumber) && source.pageNumber > 0)
-    .map((source) => ({ source, score: sourceOverlap(question, source) }))
+    .map((source) => bestCitationWindow(question, source))
     .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score || b.source.similarity - a.source.similarity);
   const explicitPages = citedPageNumbers(question.justificativa);

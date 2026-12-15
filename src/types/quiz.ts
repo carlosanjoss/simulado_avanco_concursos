@@ -1,6 +1,8 @@
 export type QuestionType = 'multipla_escolha' | 'certo_errado' | 'discursiva';
 export type QuestionDifficulty = 'Fácil' | 'Médio' | 'Avançado';
 
+export const QUESTION_SOURCE_EXCERPT_MAX_LENGTH = 600;
+
 export interface QuestionSource {
   chunkId: string;
   documentId?: string;

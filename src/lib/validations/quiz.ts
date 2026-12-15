@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { QUESTION_SOURCE_EXCERPT_MAX_LENGTH } from '@/types/quiz';
 
 const baseQuestion = {
   id: z.number().int().min(1).max(50),
@@ -11,7 +12,7 @@ const baseQuestion = {
     documentId: z.string().uuid().optional(),
     documentName: z.string().min(1).max(255).optional(),
     pageNumber: z.number().int().positive(),
-    excerpt: z.string().min(1).max(600),
+    excerpt: z.string().min(1).max(QUESTION_SOURCE_EXCERPT_MAX_LENGTH),
     similarity: z.number().min(-1).max(1),
   })).max(12).optional(),
 };

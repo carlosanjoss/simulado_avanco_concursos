@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   release: vi.fn(),
   reserve: vi.fn(),
   access: vi.fn(),
+  contexts: vi.fn(),
 }));
 
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
@@ -28,6 +29,15 @@ vi.mock('@/lib/pdf-utils', () => ({
   },
   validatePDFBuffer: () => ({ valid: true }),
   validatePDFFile: () => ({ valid: true }),
+}));
+
+vi.mock('@/lib/document-vector-store', () => ({
+  getVectorDocument: async (id: string) => ({
+    id, status: 'ready', file_name: 'teste.pdf', file_hash: 'hash-ficticio', total_pages: 8, ocr_pages: 0,
+  }),
+  getDocumentQuestionContexts: mocks.contexts,
+  getVectorDocumentChunkCount: async () => 1,
+  markVectorMaterialUsed: async () => undefined,
 }));
 
 import { POST } from '@/app/api/gerador/route';
@@ -93,6 +103,43 @@ describe('generator recovery endpoint', () => {
       expect(mocks.release).not.toHaveBeenCalled();
     },
   );
+
+  it('keeps the whole retrieved chunk in the prompt and saves only grounded citations', async () => {
+    const documentId = '11111111-1111-4111-8111-111111111111';
+    const evidence = 'A justificativa demonstra o raciocínio com base nos dados da situação.';
+    const excerpt = 'Introdução sem vínculo. '.repeat(36) + evidence;
+    const source = { chunkId: 'long', documentId, pageNumber: 8, excerpt, similarity: 0.9 };
+    mocks.contexts.mockResolvedValue(new Map(Array.from({ length: 10 }, (_, index) => [
+      index + 1, { text: excerpt, sources: [source], pageWindow: { from: 8, to: 8 }, objective: 'análise de dados', domain: 'general' },
+    ])));
+    mocks.generate.mockImplementation(async (_system, prompt: string, startId: number, size: number) => {
+      expect(prompt).toContain(excerpt);
+      return { batch: {
+        titulo: 'Simulado de teste',
+        questoes: Array.from({ length: size }, (_, index) => makeQuestion(startId + index, 'FIVE_OPTIONS')),
+      }, providerUsed: 'mock' };
+    });
+
+    const body = new FormData();
+    body.set('documentId', documentId);
+    body.set('questionCount', '10');
+    body.set('examBoard', 'FGV');
+    body.set('answerFormat', 'FIVE_OPTIONS');
+    const response = await POST(new NextRequest('http://localhost/api/gerador', { method: 'POST', body }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ success: true, quizId: 'simulado-teste' });
+    expect(mocks.save).toHaveBeenCalledTimes(1);
+    const rows = JSON.parse(mocks.save.mock.calls[0][0].data.questoesJson) as Question[];
+    expect(rows).toHaveLength(10);
+    for (const q of rows) {
+      expect(q.sources?.[0]).toMatchObject({ chunkId: 'long', documentId, pageNumber: 8 });
+      expect(q.sources?.[0].excerpt).toContain(evidence);
+      expect(q.sources?.[0].excerpt.length).toBeLessThanOrEqual(600);
+    }
+    expect(source.excerpt).toBe(excerpt);
+    expect(mocks.release).not.toHaveBeenCalled();
+  });
+
 
   it('never saves an incomplete simulado and releases the reserved generation', async () => {
     mocks.generate.mockImplementation(async (_system, _user, startId: number, size: number) => ({
