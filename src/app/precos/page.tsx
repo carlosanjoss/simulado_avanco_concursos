@@ -42,8 +42,8 @@ export default function PricingPage() {
       <section className="brand-wrap brand-section !pb-6" aria-labelledby="pricing-title">
         <div className="max-w-3xl">
           <p className="brand-kicker">PLANOS PARA CONCURSOS</p>
-          <h1 id="pricing-title" className="brand-section-title">Estude no seu ritmo.<br />Avance quando precisar.</h1>
-          <p className="brand-lead !max-w-2xl">Comece gratuitamente. Escolha o Pro quando quiser mais gerações, ferramentas inteligentes e uma rotina de estudos completa.</p>
+          <h1 id="pricing-title" className="brand-section-title">Escolha seu plano</h1>
+          <p className="brand-lead !max-w-2xl">Crie seus primeiros simulados com o plano Grátis. As assinaturas Pro ainda não estão abertas.</p>
           <div className="brand-muted mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
             <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-[var(--av-ok)]" aria-hidden="true" />Pagamento protegido</span>
             <span className="inline-flex items-center gap-1.5"><Zap className="h-4 w-4 text-[var(--av-blue)]" aria-hidden="true" />Ativação automática</span>

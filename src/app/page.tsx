@@ -48,14 +48,14 @@ export default function LandingPage() {
       <main id="conteudo" tabIndex={-1}>
         <section className="brand-wrap brand-hero cover-hero" id="inicio" aria-labelledby="hero-title">
           <div>
-            <p className="brand-kicker">ESTUDO PARA CONCURSOS</p>
-            <h1 id="hero-title">Seu PDF vira <em>treino.</em></h1>
+            <p className="brand-kicker">PREPARAÇÃO PARA CONCURSOS</p>
+            <h1 id="hero-title">Estude com seu PDF. <em>Pratique com um simulado.</em></h1>
             <p className="brand-lead">Crie simulados com seu material, consulte os trechos que ajudam a entender a correção e saiba o que revisar.</p>
             <div className="brand-actions">
               <Link href={startPath} className="brand-cta">{user ? 'Criar novo simulado' : 'Gerar meu primeiro simulado'}</Link>
               <a href="#recursos" className="brand-cta brand-secondary">Testar uma questão</a>
             </div>
-            <p className="brand-microcopy"><Check aria-hidden="true" className="mr-1 inline h-4 w-4 align-text-bottom" /> Demonstração sem cadastro. A resposta de exemplo não é salva.</p>
+            <p className="brand-microcopy"><Check aria-hidden="true" className="mr-1 inline h-4 w-4 align-text-bottom" /> Teste a questão sem criar conta. Sua resposta não é salva.</p>
           </div>
           <div className="brand-preview" aria-label="Prévia ilustrativa de uma questão corrigida">
             <div className="brand-sheet-wrap"><div className="brand-sheet">

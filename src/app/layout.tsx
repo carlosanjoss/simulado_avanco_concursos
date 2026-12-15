@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import './brand.css';
 import './workspace.css';
+import './editorial.css';
 import { AuthProvider } from '@/components/providers';
 import { Toaster } from 'sonner';
 import { ThemeProvider } from '@/components/theme-provider';

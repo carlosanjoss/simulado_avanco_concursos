@@ -101,9 +101,10 @@ export default function AdminUsersClient() {
       <section className="brand-card mt-7 overflow-hidden !p-0">
         <div className="px-6 py-5 border-b border-[var(--av-line)]">
           <h2 className="text-xl font-extrabold tracking-tight">Contas cadastradas</h2>
+          <p id="account-table-note" className="admin-table-note">Deslize a tabela para ver as ações da conta.</p>
           <p className="text-sm brand-muted">{total} usuário{total === 1 ? '' : 's'} no total</p>
         </div>
-        <div role="region" aria-label="Tabela de contas cadastradas" tabIndex={0} className="dashboard-scrollbar max-h-[min(52vh,560px)] overflow-auto">
+        <div role="region" aria-label="Tabela de contas cadastradas" aria-describedby="account-table-note" tabIndex={0} className="dashboard-scrollbar max-h-[min(52vh,560px)] overflow-auto">
           <table className="w-full min-w-[1050px] text-sm"><caption className="sr-only">Contas cadastradas e ações administrativas</caption>
             <thead className="sticky top-0 z-10 bg-[var(--av-soft)] text-left brand-muted">
               <tr>

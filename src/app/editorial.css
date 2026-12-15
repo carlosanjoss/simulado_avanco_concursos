@@ -1,0 +1,68 @@
+/* Avanço: study notebook. Page structure and semantic color, not decoration. */
+:root {
+  --av-paper: #f6f5ef; --av-surface: #fffef9; --av-ink: #142c28;
+  --av-muted: #4b5b55; --av-blue: #215c4d; --av-action: #205848;
+  --av-soft: #e8f0e9; --av-line: #d6ded6; --av-control: #687d74;
+  --av-neutral: #eef0e8; --av-emphasis: #edbd63; --av-radius: 5px;
+  --work-navy: #18352e; --work-navy-deep: #112820; --work-gold: #edbd63;
+  --work-navy-muted: #c3d7ca; --work-lavender: #dbc7f5; --work-mint: #a2ddbf;
+}
+.dark {
+  --av-paper: #101e19; --av-surface: #192922; --av-ink: #eef5ee;
+  --av-muted: #b8cbbf; --av-blue: #a8dfbd; --av-action: #256653;
+  --av-soft: #213d31; --av-line: #3c5549; --av-control: #86a394;
+  --av-neutral: #23352c;
+}
+body { font-family: var(--av-body); }
+:is(.brand-page,.brand-study,.work-shell,.work-focus) :focus-visible { outline: 3px solid var(--av-blue); outline-offset: 3px; }
+:is(.work-rail,.work-drawer,.work-focus-top,.access-story,.cover-hero) :focus-visible { outline-color: var(--work-gold); }
+.brand-cta:hover:not(.brand-secondary):not(:disabled) { background-color: #174536; }
+.brand-card { box-shadow: none; }
+.brand-top { background: var(--av-surface); }
+.brand-page .brand-header { min-height: 4.4rem; }
+.cover-page .cover-hero {
+  background: var(--work-navy); color: var(--work-on-navy);
+  padding-block: clamp(2rem,6vw,5rem); border-radius: var(--av-radius-panel);
+}
+.cover-hero h1 { font-size: clamp(2.75rem,5.6vw,5.3rem); line-height: 1.03; letter-spacing: -.055em; }
+.cover-hero .brand-sheet { border-block-start: 4px solid var(--work-gold); }
+.brand-page :is(h1,h2,h3), .brand-study :is(h1,h2,h3) { overflow-wrap: anywhere; }
+.brand-page :is(.brand-lead,.brand-section-title) { text-wrap: pretty; }
+.access-story { background: var(--work-navy); }
+.access-form-area { background: var(--av-paper); }
+.access-form-area .brand-card { border-inline-start: 3px solid var(--av-blue); }
+.work-rail-head { padding-block-start: 1.3rem; }
+.work-nav-group,.work-rail-foot { border-color: #36564c; }
+.work-nav a:is(:hover,:focus-visible),.work-nav a[aria-current=page],.work-user > span:first-child,.work-exit:hover { background: #2e5144; }
+.work-nav a { min-height: 2.65rem; }
+.work-create { border-radius: var(--av-radius); }
+.work-toolbar { box-shadow: 0 1px 0 color-mix(in srgb,var(--av-line),transparent 20%); }
+.work-scroll :is(.work-page,.work-dashboard) { padding-block-end: max(2rem,env(safe-area-inset-bottom)); }
+.work-scroll .work-section-banner { min-height: 0; }
+.work-ledger { background: var(--av-surface); border-block: var(--av-rule); }
+.work-dashboard .brand-dashboard-next { border-inline-start-color: var(--av-blue); }
+.work-generator .dropzone { background: var(--av-soft); border-color: var(--av-control); }
+.work-generator .dropzone.active { border-color: var(--av-blue); }
+.work-quiz .work-quiz-map { background: var(--av-surface); border-block-start: 3px solid var(--av-blue); }
+.brand-study [data-filename],.work-curation article h2 { overflow-wrap:anywhere; }
+:is(.work-shell,.work-focus) :is(.overflow-auto,.overflow-x-auto):has(table) { max-inline-size: 100%; }
+:is(.work-shell,.work-focus) table th { font-weight: 750; }
+:is(.work-shell,.work-focus) table tbody tr:nth-child(even) { background: color-mix(in srgb,var(--av-soft),transparent 65%); }
+@media(max-width: 639px) {
+  .work-scroll { scrollbar-gutter: auto; }
+  .work-toolbar { padding-inline: .7rem; }
+  .work-toolbar .brand-icon-control,.work-mobile-create { min-height: 44px; }
+  .work-toolbar .brand-icon-control { min-width: 44px; }
+  .work-page .work-ledger > * { min-width: 0; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation-duration:.01ms!important; transition-duration:.01ms!important; scroll-behavior:auto!important; }
+}
+
+.account-page { --account-link:var(--av-blue); --account-focus:var(--av-blue); --account-input-line:var(--av-control); }
+.account-page .account-heading h1,.account-page .account-editorial-title { font-family:var(--av-display); }
+.account-page .account-action { background:var(--av-action); border-color:var(--av-action); color:white; }
+.account-page .account-action:hover:not(:disabled) { background:#174536; color:white; }
+.account-page .account-editorial { border-block-start-color:var(--av-emphasis); border-inline-start:1px solid var(--av-line); padding-inline-start:var(--av-space-5); }
+.admin-table-note { display:none; color:var(--av-muted); font-size:.9rem; margin-top:.25rem; }
+@media(max-width: 767px) { .admin-table-note { display:block; } }

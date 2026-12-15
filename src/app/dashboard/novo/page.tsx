@@ -201,7 +201,7 @@ export default function NovoSimuladoPage() {
         <button onClick={() => router.push('/dashboard')} className="inline-flex items-center gap-2 text-sm brand-muted hover:text-[var(--av-blue)] mb-5"><ArrowLeft className="w-4 h-4" /> Voltar para o dashboard</button>
         <header className="work-section-banner flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div><p className="brand-kicker">Caderno de estudos</p><h1 className="brand-section-title !text-[clamp(1.9rem,4vw,2.8rem)]">Criar simulado</h1><p className="brand-muted mt-1">Escolha o material, defina a prova e confira a configuração antes de gerar.</p></div>
-          <div className="flex flex-wrap gap-2" role="status"><span className={`px-3 py-2 rounded-xl text-xs font-bold ${aiAvailable ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>{aiAvailable === null ? 'Verificando IA...' : aiAvailable ? 'IA disponível' : 'IA não configurada'}</span><span className="px-3 py-2 rounded-xl bg-[var(--av-soft)] text-[var(--av-blue)] text-xs font-bold">{unlimited ? 'Gerações ilimitadas' : `${remaining ?? '—'} gerações neste mês`}</span></div>
+          <div className="flex flex-wrap gap-2" role="status"><span className={`px-3 py-2 rounded-xl text-xs font-bold ${aiAvailable ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}`}>{aiAvailable === null ? 'Verificando IA...' : aiAvailable ? 'IA disponível' : 'IA não configurada'}</span><span className="px-3 py-2 rounded-xl bg-[var(--av-soft)] text-[var(--av-blue)] text-xs font-bold">{unlimited ? 'Gerações ilimitadas' : `${remaining ?? '—'} ${remaining === 1 ? 'geração disponível' : 'gerações disponíveis'} neste mês`}</span></div>
         </header>
 
         <div className="work-generator-layout mt-7"><nav className="work-index" aria-label="Etapas do simulado"><p>Montar simulado</p><a href="#etapa-1">Material de estudo</a><a href="#etapa-2">Configuração</a><a href="#etapa-3">Revisão e geração</a></nav><div className="brand-card overflow-hidden !p-0">
@@ -214,7 +214,7 @@ export default function NovoSimuladoPage() {
               {pdfFile ? <div className="flex min-w-0 items-start gap-3 text-left">
                 <FileText className="mt-1 h-5 w-5 shrink-0 text-[var(--av-blue)]" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
-                  <p className="break-all font-semibold">{pdfFile.name}</p>
+                  <p data-filename className="min-w-0 font-semibold">{pdfFile.name}</p>
                   <p className="brand-muted text-sm">{(pdfFile.size / 1024 / 1024).toFixed(2)} MB · PDF selecionado</p>
                   <button type="button" onClick={openFilePicker} className="mt-2 min-h-10 text-sm font-semibold text-[var(--av-blue)] underline">Trocar arquivo</button>
                 </div>
