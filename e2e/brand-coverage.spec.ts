@@ -154,3 +154,17 @@ test('a marca e o menu permanecem acessíveis a 320 px', async ({ page }) => {
   await expect(open).toBeFocused()
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
+
+test('o painel usa a identidade azul e amarela da campanha da Avanço', async ({ page }) => {
+  test.skip(!fixturePath, 'O painel usa a fixture local de teste.')
+  await page.setViewportSize({ width: 1280, height: 830 })
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.route('**/api/auth/me', route => route.fulfill({ json: { user: {
+    id: 'fixture', email: 'fixture@example.test', name: 'Estudante de teste', isAdmin: false,
+  } } }))
+  await page.goto(fixturePath + '?panel=dashboard')
+  const rail = page.getByRole('complementary', { name: 'Barra lateral' })
+  await expect(rail).toHaveCSS('background-color', 'rgb(7, 23, 51)')
+  await expect(rail.getByRole('link', { name: 'Criar simulado' })).toHaveCSS('background-color', 'rgb(255, 207, 0)')
+  await expect(rail.getByRole('link', { name: 'Início', exact: true })).toHaveCSS('background-color', 'rgb(11, 74, 191)')
+})
