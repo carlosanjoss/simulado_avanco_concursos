@@ -6,6 +6,7 @@
 
 - Branch exclusiva `dev-vultr`, derivada de `dev` (base `9e07a32`). Reaproveita o Compose da `dev-oracle`; não foi encontrada `dev-kamatera`.
 - Destino: Ubuntu 24.04 x86_64, 4 vCPUs, 8 GB RAM, 160 GB SSD. Confira IP e UUID na conta antes de qualquer mudança. Não faça rollout em outro host.
+- O build x86_64 usa ONNX Runtime em CPU e não baixa os complementos CUDA opcionais.
 - Aplicação e APIs Next.js; extração de PDF/OCR/ONNX no fluxo existente; nenhum worker de fila independente no stack herdado. Supabase privado (PostgreSQL/pgvector, Auth, PostgREST, Storage), Redis local com adaptador HTTP compatível e Nginx. Mudanças preservam interface e regras de negócio.
 - Banco e volumes exclusivos e vazios; contas de teste, sem importar dados da produção. Sem mudança de DNS de produção, webhooks reais, nem desligamento de serviços. A branch não dispara o deploy automático da Vercel.
 - Preservar Asaas Sandbox (somente fixtures isoladas), OpenRouter e Resend com chaves de homologação. Não habilitar pagamentos reais. Não copiar .env de produção nem colocar chaves no Git.

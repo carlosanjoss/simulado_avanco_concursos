@@ -22,6 +22,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+        env:
+          ONNXRUNTIME_NODE_INSTALL: skip
       - run: npm run lint
       - run: npm test
       - run: node --test tests/production-bindings.node.mjs integrations/asaas-sandbox-relay/test.mjs

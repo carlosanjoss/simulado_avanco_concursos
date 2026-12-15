@@ -6,7 +6,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 FROM base AS build
 COPY package*.json ./
 COPY prisma/schema.prisma prisma/
-RUN npm ci --no-audit --no-fund
+RUN ONNXRUNTIME_NODE_INSTALL=skip npm ci --no-audit --no-fund
 COPY src ./src
 COPY public ./public
 COPY scripts/copy-pdf-worker.mjs ./scripts/
