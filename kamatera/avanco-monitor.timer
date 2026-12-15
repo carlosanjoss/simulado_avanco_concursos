@@ -1,0 +1,8 @@
+[Unit]
+Description=Avanco monitor
+[Timer]
+OnCalendar=*-*-* *:0/5:00 UTC
+Unit=avanco@monitor.service
+Persistent=true
+[Install]
+WantedBy=timers.target

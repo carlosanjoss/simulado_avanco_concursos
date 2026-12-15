@@ -1,0 +1,57 @@
+name: Kamatera homologacao
+on:
+  push:
+    branches: [dev-kamatera]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: avanco-kamatera
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/dev-kamatera' && vars.KAMATERA_CI_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: node --test tests/production-bindings.node.mjs integrations/asaas-sandbox-relay/test.mjs
+      - run: |
+          npx playwright install --with-deps chromium --only-shell
+          npx playwright test --workers=1
+      - name: AMD64 integration with synthetic database
+        run: |
+          test "$(uname -m)" = x86_64
+          python3 kamatera/init.py
+          printf 'OPENROUTER_API_KEY=offline-test-only\nRESEND_API_KEY=offline-test-only\n' > kamatera/app.env
+          bash kamatera/dc up -d --wait gateway srh
+          cat supabase/migrations/*.sql kamatera/grants.sql kamatera/verify.sql | bash kamatera/dc exec -T db psql -X -1 -v ON_ERROR_STOP=1 -U postgres -d postgres -f -
+          bash kamatera/dc up -d --build --wait app
+          bash kamatera/dc exec -T app node kamatera/probe.mjs cleanup
+          bash kamatera/dc exec -T app node --input-type=module < kamatera/integration.mjs
+  deploy:
+    needs: validate
+    if: vars.KAMATERA_DEPLOY_ENABLED == 'true'
+    environment: kamatera-staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Deploy reviewed commit
+        env:
+          KEY: ${{ secrets.KAMATERA_SSH_KEY }}
+          HOST: ${{ secrets.KAMATERA_HOST }}
+          KNOWN: ${{ secrets.KAMATERA_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/key"
+          printf '%s\n' "$KNOWN" > "$RUNNER_TEMP/known"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known" -i "$RUNNER_TEMP/key" "avanco@$HOST" "bash /opt/avanco/kamatera/deploy.sh $GITHUB_SHA"

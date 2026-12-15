@@ -1,5 +1,6 @@
 import { Ratelimit } from '@upstash/ratelimit'
 import { Redis } from '@upstash/redis'
+import { compatibleRedis } from './kamatera-redis.mjs'
 
 type Entry = { count: number; resetAt: number }
 
@@ -11,7 +12,7 @@ const localLimits = global.avancoAuthRateLimits ?? new Map<string, Entry>()
 if (process.env.NODE_ENV !== 'production') global.avancoAuthRateLimits = localLimits
 
 const redis = process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
-  ? new Redis({ url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN })
+  ? compatibleRedis(new Redis({ url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN }))
   : null
 
 const distributedLimiter = redis

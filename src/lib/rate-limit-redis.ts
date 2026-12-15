@@ -1,10 +1,11 @@
 import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
+import { compatibleRedis } from './kamatera-redis.mjs';
 
-export const redis = new Redis({
+export const redis = compatibleRedis(new Redis({
   url: process.env.UPSTASH_REDIS_REST_URL!,
   token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-});
+}));
 
 export const ipRateLimit = new Ratelimit({
   redis,

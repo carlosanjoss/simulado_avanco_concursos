@@ -11,8 +11,10 @@ const secret = z.string().trim().min(24).max(512)
 const productionProject = 'ytbyklrpopkwqpttcgap'
 
 export function getAsaasSandboxConfig(env: NodeJS.ProcessEnv = process.env) {
+  const kamateraSandbox = env.KAMATERA_STAGE === 'sandbox' && !env.VERCEL_ENV
+    && env.NEXT_PUBLIC_APP_URL === env.ASAAS_SANDBOX_APP_ORIGIN
   if (env.ASAAS_SANDBOX_ENABLED !== '1' || env.VERCEL_ENV === 'production'
-    || (env.NODE_ENV === 'production' && env.VERCEL_ENV !== 'preview')) return null
+    || (env.NODE_ENV === 'production' && env.VERCEL_ENV !== 'preview' && !kamateraSandbox)) return null
   const parsed = z.object({
     ASAAS_API_KEY: secret.refine((key) => key.startsWith('$aact_hmlg_')),
     ASAAS_SANDBOX_WEBHOOK_TOKEN: secret,
@@ -35,7 +37,10 @@ export function getAsaasSandboxConfig(env: NodeJS.ProcessEnv = process.env) {
     db.hostname === `db.${ref}.supabase.co`
     || (db.hostname.endsWith('.pooler.supabase.com') && db.username === `postgres.${ref}`)
   )
-  if (!local && !isolated) return null
+  if (kamateraSandbox) {
+    if (db.hostname !== 'sandbox-db' || db.username !== 'avanco_app'
+      || db.pathname !== '/postgres' || db.port !== '5432' || db.search || db.hash) return null
+  } else if (!local && !isolated) return null
   return {
     apiKey: v.ASAAS_API_KEY, webhookToken: v.ASAAS_SANDBOX_WEBHOOK_TOKEN,
     userId: v.ASAAS_SANDBOX_USER_ID, priceCents: v.ASAAS_SANDBOX_PRICE_CENTS,
@@ -109,4 +114,3 @@ export async function readAsaasPayment(config: AsaasSandboxConfig, id: string) {
   if (result.id !== id) throw new Error('ASAAS_SANDBOX_BAD_PAYMENT')
   return result
 }
-

@@ -35,3 +35,12 @@ next-env.d.ts
 public/pdf.worker.min.mjs
 
 .vercel
+
+# Kamatera runtime configuration and private exports
+kamatera/*.env
+kamatera/*.env.*
+!kamatera/*.env.example
+kamatera/private/
+*.dump
+*.pem
+*.key
