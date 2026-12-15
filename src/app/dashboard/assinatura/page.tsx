@@ -9,6 +9,7 @@ import { prisma } from '@/lib/prisma'
 import { getMonthlyUsage } from '@/lib/usage-limit'
 import { supportEmail } from '@/lib/public-contact'
 import { isSubscriptionActive } from '@/lib/plans'
+import { getUserPlanAccess } from '@/lib/plan-access'
 
 import { getAsaasSandboxConfig } from '@/lib/asaas-sandbox'
 
@@ -24,10 +25,11 @@ export default async function SubscriptionPage({ searchParams }: SubscriptionPag
   if (!user) redirect('/sign-in')
 
   const queryPromise: Promise<{ payment?: string; sandbox?: string }> = searchParams || Promise.resolve({})
-  const [subscription, usage, query] = await Promise.all([
+  const [subscription, usage, query, access] = await Promise.all([
     prisma.subscription.findUnique({ where: { userId: user.id } }),
     getMonthlyUsage(user.id, user.email),
     queryPromise,
+    getUserPlanAccess(user),
   ])
   const sandbox = getAsaasSandboxConfig()
   const sandboxPriceLabel = sandbox ? new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2 }).format(sandbox.priceCents / 100) : undefined
@@ -46,7 +48,7 @@ export default async function SubscriptionPage({ searchParams }: SubscriptionPag
           <h1 className="brand-section-title">Minha assinatura</h1>
           <p className="brand-muted mt-3 text-lg">Acompanhe seu plano e o consumo mensal. Compare os recursos Pro quando quiser avançar.</p>
         </div>
-        <span className="brand-muted text-sm font-bold">Plano atual: {active ? 'Pro' : 'Grátis'}</span>
+        <span className="brand-muted text-sm font-bold">Assinatura atual: {active ? 'Pro' : 'Grátis'}</span>
       </header>
       <PaymentStatusBanner initialState={query.payment} active={active} sandboxAsaas={sandbox?.userId === user.id && (query.sandbox === 'asaas' || subscription?.provider === 'ASAAS_SANDBOX')} />
 
@@ -62,6 +64,7 @@ export default async function SubscriptionPage({ searchParams }: SubscriptionPag
               </div>}
             </div>
           </div>
+          {!active && access.planCode === 'PRO' && <p className="mt-5 text-sm text-[var(--av-muted)]">Benefícios Pro concedidos à sua conta, sem assinatura paga. O limite de gerações acima continua válido.</p>}
           {renewalCanceled && <p className="mt-5 rounded-xl bg-[var(--av-warn-bg)] px-4 py-3 text-sm font-semibold text-[var(--av-warn)]">Seu acesso Pro permanece ativo até o fim do período já pago.</p>}
           {active && subscription?.currentPeriodEnd && <p className="mt-5 flex items-center gap-2 text-sm text-[var(--av-muted)]"><Clock3 className="h-4 w-4" />Acesso vigente até <strong>{subscription.currentPeriodEnd.toLocaleDateString('pt-BR')}</strong>.</p>}
         </section>

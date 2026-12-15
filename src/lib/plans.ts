@@ -1,7 +1,17 @@
 import 'server-only'
 
 export const FREE_MONTHLY_QUIZ_LIMIT = 2
-export const PRO_MONTHLY_QUIZ_LIMIT = Number(process.env.PRO_MONTHLY_QUIZ_LIMIT || 30)
+export function parseProMonthlyQuizLimit(value: string | undefined): number {
+  if (value === undefined) return 30;
+  if (!/^\d+$/.test(value)) throw new Error('Invalid PRO_MONTHLY_QUIZ_LIMIT: expected an integer from 1 to 2147483647');
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > 2_147_483_647) {
+    throw new Error('Invalid PRO_MONTHLY_QUIZ_LIMIT: expected an integer from 1 to 2147483647');
+  }
+  return parsed;
+}
+
+export const PRO_MONTHLY_QUIZ_LIMIT = parseProMonthlyQuizLimit(process.env.PRO_MONTHLY_QUIZ_LIMIT)
 export const FREE_MAX_QUESTIONS = 20
 export const PRO_MAX_QUESTIONS = 50
 export const FREE_MATERIAL_LIMIT = 3

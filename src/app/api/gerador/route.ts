@@ -21,7 +21,7 @@ import {
   normalizeQuestionSourceCitation,
 } from '@/lib/question-generation'
 import { checkIpRateLimit, getClientIp } from '@/lib/rate-limit'
-import { releaseMonthlyGeneration, reserveMonthlyGeneration } from '@/lib/usage-limit'
+import { releaseMonthlyGeneration, reserveMonthlyGeneration, saveReservedGeneration, type GenerationReservation } from '@/lib/usage-limit'
 import {
   getDocumentQuestionContexts,
   getVectorDocument,
@@ -121,8 +121,8 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
   const ipLimit = await checkIpRateLimit(getClientIp(request))
   if (!ipLimit.allowed) return errorResponse('AI_UNAVAILABLE', 'Muitas solicitações. Tente novamente mais tarde.', 429)
 
-  let reservedUsageMonth: string | null = null
-  let userEmail = user.email
+  let reservedUsage: GenerationReservation | null = null
+  const userEmail = user.email
   const generationMetrics = { requests: 0, retries: 0, truncations: 0, promptTokens: 0, completionTokens: 0, totalTokens: 0, duplicateRepairs: 0, groundingFailures: 0, qualityFailures: 0 }
 
   const collectMetrics = (metrics?: { requests: number; retries: number; truncations: number; promptTokens: number; completionTokens: number; totalTokens: number }) => {
@@ -242,8 +242,8 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
       pdfHash = createHash('sha256').update(uploadedBuffer).update(focusTopics || '').update(String(questionCount)).update(difficultyTarget).digest('hex')
     }
 
-    reservedUsageMonth = await reserveMonthlyGeneration(user.id, userEmail)
-    if (!reservedUsageMonth) return errorResponse('MONTHLY_LIMIT_REACHED', 'Você atingiu o limite mensal do seu plano.', 429)
+    reservedUsage = await reserveMonthlyGeneration(user.id, userEmail)
+    if (!reservedUsage) return errorResponse('MONTHLY_LIMIT_REACHED', 'Você atingiu o limite mensal do seu plano.', 429)
 
     if (vectorDocuments.length) {
       await reportProgress?.({
@@ -399,29 +399,28 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
       phase: 'saving', completed: questionCount, total: questionCount,
       failed: 0, attempt: 1, message: 'Salvando simulado e fontes utilizadas...',
     })
-    const saved = await prisma.simulado.create({
-      data: {
-        userId: user.id,
-        titulo: quiz.titulo,
-        totalQuestoes: questionCount,
-        temasFoco: focusTopics,
-        pdfNome: pdfName,
-        pdfHash,
-        questoesJson: JSON.stringify(quiz.questoes),
-        sourceDocumentId: documentIds[0],
-        materials: vectorDocuments.length ? { create: vectorDocuments.map((document) => ({ documentId: document.id, fileName: document.file_name })) } : undefined,
-        difficultyTarget: difficultyTarget.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''),
-        ocrUsed,
-        assessmentKind,
-        examBoard,
-        examMode,
-        scoringMode,
-        timeLimitMinutes,
-        pauseAllowed,
-        feedbackMode: examMode || assessmentKind === 'DIAGNOSTIC' ? 'DEFERRED' : 'IMMEDIATE',
-        examNoticeId,
-      },
+    const saved = await saveReservedGeneration(user.id, reservedUsage, {
+      userId: user.id,
+      titulo: quiz.titulo,
+      totalQuestoes: questionCount,
+      temasFoco: focusTopics,
+      pdfNome: pdfName,
+      pdfHash,
+      questoesJson: JSON.stringify(quiz.questoes),
+      sourceDocumentId: documentIds[0],
+      materials: vectorDocuments.length ? { create: vectorDocuments.map((document) => ({ documentId: document.id, fileName: document.file_name })) } : undefined,
+      difficultyTarget: difficultyTarget.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''),
+      ocrUsed,
+      assessmentKind,
+      examBoard,
+      examMode,
+      scoringMode,
+      timeLimitMinutes,
+      pauseAllowed,
+      feedbackMode: examMode || assessmentKind === 'DIAGNOSTIC' ? 'DEFERRED' : 'IMMEDIATE',
+      examNoticeId,
     })
+    reservedUsage = null
 
     await audit({
       userId: user.id,
@@ -433,8 +432,8 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
     })
     return NextResponse.json({ success: true, quizId: saved.id })
   } catch (error) {
-    if (reservedUsageMonth) {
-      try { await releaseMonthlyGeneration(user.id, reservedUsageMonth, userEmail) }
+    if (reservedUsage) {
+      try { await releaseMonthlyGeneration(user.id, reservedUsage) }
       catch (releaseError) { Sentry.captureException(releaseError) }
     }
     const message = error instanceof Error ? error.message : 'INTERNAL_ERROR'
@@ -450,6 +449,7 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
     })
 
     if (error instanceof BodyLimitError) return errorResponse('FILE_TOO_LARGE', 'A requisição excede o limite de tamanho.', 413)
+    if (message === 'GENERATION_RESERVATION_EXPIRED') return errorResponse('AI_UNAVAILABLE', 'A geração expirou. Tente novamente.', 503)
     if (message === 'EMPTY_PDF') return errorResponse('EMPTY_PDF', 'Não conseguimos extrair texto suficiente desse PDF.', 400)
     if (message === 'PDF_PARSE_ERROR') return errorResponse('PDF_PARSE_ERROR', 'O PDF está corrompido ou não pôde ser processado.', 400)
     if (message === 'PDF_TEXT_TOO_LARGE') return errorResponse('FILE_TOO_LARGE', 'O PDF possui texto demais para um único simulado.', 413)

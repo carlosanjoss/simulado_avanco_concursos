@@ -44,3 +44,11 @@ describe('dashboard subscription entry', () => {
     expect(renderToStaticMarkup(await SubscriptionPage({}))).not.toContain('Testar checkout Asaas')
   })
 })
+
+it('shows complimentary Pro privileges without claiming an active paid subscription', async () => {
+  mock.auth.mockResolvedValue({ id: 'staff', email: 'staff@example.test', isAdmin: true })
+  const markup = renderToStaticMarkup(await SubscriptionPage({}))
+  expect(markup).toContain('Assinatura atual: Grátis')
+  expect(markup).toContain('Benefícios Pro concedidos à sua conta, sem assinatura paga.')
+  expect(markup).toContain('0 de 2')
+})

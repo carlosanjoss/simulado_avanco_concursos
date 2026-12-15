@@ -1,3 +1,4 @@
+import { parseProMonthlyQuizLimit } from '@/lib/plans'
 import { describe, expect, it } from 'vitest'
 import { getPlanEntitlements } from '@/lib/plans'
 
@@ -19,4 +20,12 @@ describe('plan entitlements', () => {
       reviewNotebook: true, fullQuestionBank: true,
     })
   })
+})
+
+it('validates configured Pro quota rather than accepting zero, fraction, or overflow', () => {
+  expect(parseProMonthlyQuizLimit(undefined)).toBe(30)
+  expect(parseProMonthlyQuizLimit('50')).toBe(50)
+  for (const value of ['', '0', '-1', '4.2', 'oops', '2147483648']) {
+    expect(() => parseProMonthlyQuizLimit(value)).toThrow('Invalid PRO_MONTHLY_QUIZ_LIMIT')
+  }
 })
