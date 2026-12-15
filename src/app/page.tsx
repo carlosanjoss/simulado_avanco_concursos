@@ -52,7 +52,7 @@ export default function LandingPage() {
             <h1 id="hero-title">Estude com seu PDF. <em>Pratique com um simulado.</em></h1>
             <p className="brand-lead">Crie simulados com seu material, consulte os trechos que ajudam a entender a correção e saiba o que revisar.</p>
             <div className="brand-actions">
-              <Link href={startPath} className="brand-cta">{user ? 'Criar novo simulado' : 'Criar conta para começar'}</Link>
+              <Link href={startPath} className="brand-cta">{user ? 'Criar novo simulado' : 'Gerar meu primeiro simulado'}</Link>
               <a href="#recursos" className="brand-cta brand-secondary">Testar uma questão</a>
             </div>
             <p className="brand-microcopy"><Check aria-hidden="true" className="mr-1 inline h-4 w-4 align-text-bottom" /> Teste a questão sem criar conta. Sua resposta não é salva.</p>

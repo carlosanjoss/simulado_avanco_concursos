@@ -49,7 +49,7 @@ test('rótulo e botão do plano grátis têm contraste de texto AA no modo escur
   await page.getByRole('button', { name: 'Ativar modo escuro' }).click()
   await expect(page.locator('html')).toHaveClass(/\bdark\b/)
   for (const element of [
-    page.getByText('Para começar', { exact: true }),
+    page.getByRole('heading', { name: 'Grátis', exact: true }),
     page.getByRole('link', { name: 'Criar conta grátis' }),
   ]) {
     await expect.poll(() => element.evaluate(node => {

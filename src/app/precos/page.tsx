@@ -43,14 +43,14 @@ export default function PricingPage() {
 
       <section className="brand-wrap pb-10" aria-labelledby="comparar-planos">
         <h2 id="comparar-planos" className="mb-3 text-xl font-extrabold">Compare os recursos</h2>
-        <div className="brand-card !overflow-hidden !p-0 !shadow-none">
+        <article className="brand-card !overflow-hidden !p-0 !shadow-none">
           <table className="w-full table-fixed border-collapse text-left text-sm sm:text-base">
             <caption className="sr-only">Recursos incluídos nos planos Grátis e Pro</caption>
             <thead className="bg-[var(--av-soft)]">
               <tr>
                 <th scope="col" className="w-[42%] p-2.5 sm:p-4">Recurso</th>
                 <th scope="col" className="p-2.5 sm:p-4"><h3>Grátis</h3><span className="brand-muted font-normal">R$ 0</span></th>
-                <th scope="col" className="p-2.5 sm:p-4"><h3>Pro</h3><span className="brand-muted font-normal">Em breve</span></th>
+                <th scope="col" className="p-2.5 sm:p-4"><h3>Pro</h3><span className="brand-muted font-normal">Contratação em breve</span></th>
               </tr>
             </thead>
             <tbody>
@@ -68,7 +68,7 @@ export default function PricingPage() {
             <Link href="/exemplo" className="brand-link inline-flex min-h-11 items-center">Ver simulado de exemplo</Link>
             <p role="status" className="brand-muted basis-full text-sm">Novas assinaturas ainda não estão disponíveis.</p>
           </div>
-        </div>
+        </article>
       </section>
 
       <section className="brand-wrap pb-16">
