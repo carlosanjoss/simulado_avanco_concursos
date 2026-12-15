@@ -174,7 +174,7 @@ export default function AdminUsersClient() {
         </div>
       </section>
 
-      <AdminEngagementPanels />
+      <div id="admin-feedback"><AdminEngagementPanels /></div>
 
       <style jsx>{`
         .admin-action {
