@@ -1,39 +1,39 @@
-/* Avanço: study notebook. Page structure and semantic color, not decoration. */
+/* Avanço Concursos: preto, branco e amarelo na vitrine; azul e amarelo na plataforma. */
 :root {
-  --av-paper: #f6f5ef; --av-surface: #fffef9; --av-ink: #142c28;
-  --av-muted: #4b5b55; --av-blue: #215c4d; --av-action: #205848;
-  --av-soft: #e8f0e9; --av-line: #d6ded6; --av-control: #687d74;
-  --av-neutral: #eef0e8; --av-emphasis: #edbd63; --av-radius: 5px;
-  --work-navy: #18352e; --work-navy-deep: #112820; --work-gold: #edbd63;
-  --work-navy-muted: #c3d7ca; --work-lavender: #dbc7f5; --work-mint: #a2ddbf;
+  --av-paper: #f2f5fa; --av-surface: #ffffff; --av-ink: #091630;
+  --av-muted: #47536a; --av-blue: #1245a5; --av-action: #1245a5;
+  --av-soft: #e9f0fe; --av-line: #d6deed; --av-control: #65728a;
+  --av-neutral: #edf1f7; --av-emphasis: #ffcf00; --av-radius: 5px; --av-store-black: #000000; --av-store-yellow: #f1c40f;
+  --work-navy: #071733; --work-navy-deep: #040e23; --work-gold: #ffcf00;
+  --work-navy-muted: #cad6ea; --work-lavender: #d0dafa; --work-mint: #b0d0ff;
 }
 .dark {
-  --av-paper: #101e19; --av-surface: #192922; --av-ink: #eef5ee;
-  --av-muted: #b8cbbf; --av-blue: #a8dfbd; --av-action: #256653;
-  --av-soft: #213d31; --av-line: #3c5549; --av-control: #86a394;
-  --av-neutral: #23352c;
+  --av-paper: #0b1324; --av-surface: #111e34; --av-ink: #f1f5ff;
+  --av-muted: #bbc7dd; --av-blue: #a8c6ff; --av-action: #2959be;
+  --av-soft: #1b3155; --av-line: #33496c; --av-control: #8196b8;
+  --av-neutral: #202e46;
 }
 body { font-family: var(--av-body); }
 :is(.brand-page,.brand-study,.work-shell,.work-focus) :focus-visible { outline: 3px solid var(--av-blue); outline-offset: 3px; }
 :is(.work-rail,.work-drawer,.work-focus-top,.access-story,.cover-hero) :focus-visible { outline-color: var(--work-gold); }
-.brand-cta:hover:not(.brand-secondary):not(:disabled) { background-color: #174536; }
+.brand-cta:hover:not(.brand-secondary):not(:disabled) { background-color: #0a327e; }
 .brand-card { box-shadow: none; }
 .brand-top { background: var(--av-surface); }
 .brand-page .brand-header { min-height: 4.4rem; }
 .cover-page .cover-hero {
-  background: var(--work-navy); color: var(--work-on-navy);
+  background: var(--av-store-black); color: var(--work-on-navy);
   padding-block: clamp(2rem,6vw,5rem); border-radius: var(--av-radius-panel);
 }
 .cover-hero h1 { font-size: clamp(2.75rem,5.6vw,5.3rem); line-height: 1.03; letter-spacing: -.055em; }
 .cover-hero .brand-sheet { border-block-start: 4px solid var(--work-gold); }
 .brand-page :is(h1,h2,h3), .brand-study :is(h1,h2,h3) { overflow-wrap: anywhere; }
 .brand-page :is(.brand-lead,.brand-section-title) { text-wrap: pretty; }
-.access-story { background: var(--work-navy); }
+.access-story { background: var(--av-store-black); }
 .access-form-area { background: var(--av-paper); }
 .access-form-area .brand-card { border-inline-start: 3px solid var(--av-blue); }
 .work-rail-head { padding-block-start: 1.3rem; }
-.work-nav-group,.work-rail-foot { border-color: #36564c; }
-.work-nav a:is(:hover,:focus-visible),.work-nav a[aria-current=page],.work-user > span:first-child,.work-exit:hover { background: #2e5144; }
+.work-nav-group,.work-rail-foot { border-color: #273e67; }
+.work-nav a:is(:hover,:focus-visible),.work-nav a[aria-current=page],.work-user > span:first-child,.work-exit:hover { background: #183662; }
 .work-nav a { min-height: 2.65rem; }
 .work-create { border-radius: var(--av-radius); }
 .work-toolbar { box-shadow: 0 1px 0 color-mix(in srgb,var(--av-line),transparent 20%); }
@@ -62,7 +62,7 @@ body { font-family: var(--av-body); }
 .account-page { --account-link:var(--av-blue); --account-focus:var(--av-blue); --account-input-line:var(--av-control); }
 .account-page .account-heading h1,.account-page .account-editorial-title { font-family:var(--av-display); }
 .account-page .account-action { background:var(--av-action); border-color:var(--av-action); color:white; }
-.account-page .account-action:hover:not(:disabled) { background:#174536; color:white; }
+.account-page .account-action:hover:not(:disabled) { background:#0a327e; color:white; }
 .account-page .account-editorial { border-block-start-color:var(--av-emphasis); border-inline-start:1px solid var(--av-line); padding-inline-start:var(--av-space-5); }
 .admin-table-note { display:none; color:var(--av-muted); font-size:.9rem; margin-top:.25rem; }
 @media(max-width: 767px) { .admin-table-note { display:block; } }
@@ -73,3 +73,15 @@ body { font-family: var(--av-body); }
 .work-generator-index li { counter-increment:steps; }
 .work-generator-index a::before { content:counter(steps) "."; margin-inline-end:.5rem; color:inherit; font-variant-numeric:tabular-nums; }
 .quiz-result-sheet { border-block-start:4px solid var(--av-blue); }
+
+/* A vitrine oficial usa faixa amarela sobre preto; o produto da campanha usa navegação azul-escura. */
+.work-nav a[aria-current=page] { background:#0b4abf; border-inline-start-color:var(--work-gold); color:#fff; }
+.work-scroll .brand-dashboard-next { border-inline-start-color:var(--work-gold); }
+.work-scroll .brand-dashboard-next .brand-cta:not(.brand-secondary),
+.work-generator .brand-card button.brand-cta:not(.brand-secondary),
+.quiz-result-sheet .brand-cta:not(.brand-secondary) {
+  color:#091630; background:var(--work-gold); border-color:var(--work-gold);
+}
+.work-scroll .brand-dashboard-next .brand-cta:not(.brand-secondary):hover:not(:disabled),
+.work-generator .brand-card button.brand-cta:not(.brand-secondary):hover:not(:disabled),
+.quiz-result-sheet .brand-cta:not(.brand-secondary):hover:not(:disabled) { color:#091630; background:#f1c40f; border-color:#f1c40f; }
