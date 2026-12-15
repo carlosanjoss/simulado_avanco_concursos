@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 import { BrandLogo } from '@/components/shared/BrandLogo'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import './access-specific.css'
-import '@/app/public-storefront.css'
 
 const copy = {
   enter: ['Retome seus estudos.', 'Seus materiais, simulados e revisões continuam no mesmo lugar.'],

@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import './public-storefront.css'
 import { ShieldCheck } from 'lucide-react'
 import { BrandLogo } from '@/components/shared/BrandLogo'
 import { PRO_MONTHLY_QUIZ_LIMIT } from '@/lib/plans'

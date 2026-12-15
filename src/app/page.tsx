@@ -2,7 +2,6 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
-import './public-storefront.css'
 import { Check, ChevronDown, ShieldCheck } from 'lucide-react'
 import { BrandLogo } from '@/components/shared/BrandLogo'
 import { QuizExample } from '@/components/shared/QuizExample'
