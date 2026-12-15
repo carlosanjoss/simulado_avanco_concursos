@@ -13,7 +13,10 @@ export async function POST(request: NextRequest) {
     if (!parsed.success) return NextResponse.json({ error: 'Informe um e-mail e uma senha válidos' }, { status: 400 })
     const { email, password } = parsed.data
     const normalizedEmail = email.toLowerCase()
-    const allowed = await checkAuthRateLimit(`${getRequestIp(request)}:${normalizedEmail}`)
+    const ip = getRequestIp(request)
+    const allowed = await checkAuthRateLimit(`signin-ip:${ip}`)
+      && await checkAuthRateLimit(`signin-account:${normalizedEmail}`)
+      && await checkAuthRateLimit(`${ip}:${normalizedEmail}`)
     if (!allowed) {
       return NextResponse.json({ error: 'Muitas tentativas. Aguarde 15 minutos.' }, { status: 429 })
     }

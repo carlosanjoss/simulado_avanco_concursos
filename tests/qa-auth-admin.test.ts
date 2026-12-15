@@ -57,6 +57,13 @@ describe('auth: erros de serviço, tipos e limites', () => {
     expect(m.account).toHaveBeenCalledWith({ where: { email: 'user@example.com' } })
     expect(response.headers.has('set-cookie')).toBe(false)
   })
+  it('checks independent origin and account login budgets before authentication', async () => {
+    m.limit.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+    const response = await signIn(request('auth/signin', 'POST', JSON.stringify({ email: 'User@Example.com', password: 'fixture' })))
+    expect(response.status).toBe(429)
+    expect(m.limit.mock.calls).toEqual([['signin-ip:192.0.2.5'], ['signin-account:user@example.com']])
+    expect(m.account).not.toHaveBeenCalled()
+  })
   it('mede a senha nova em bytes, não em caracteres', async () => {
     const res = await reset(request('auth/reset-password', 'POST', JSON.stringify({ token: 'fixture-token-for-test', password: 'é'.repeat(37) })))
     expect(res.status).toBe(400)
