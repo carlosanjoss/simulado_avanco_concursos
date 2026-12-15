@@ -1,0 +1,8 @@
+[Unit]
+Description=Avanco cleanup
+[Timer]
+OnCalendar=*-*-* 04:00:00 UTC
+Unit=avanco@cleanup.service
+Persistent=true
+[Install]
+WantedBy=timers.target

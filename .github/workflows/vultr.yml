@@ -1,0 +1,57 @@
+name: Vultr homologacao
+on:
+  push:
+    branches: [dev-vultr]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: avanco-vultr
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/dev-vultr' && vars.VULTR_CI_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: node --test tests/production-bindings.node.mjs integrations/asaas-sandbox-relay/test.mjs
+      - run: |
+          npx playwright install --with-deps chromium --only-shell
+          npx playwright test --workers=1
+      - name: AMD64 integration with synthetic database
+        run: |
+          test "$(uname -m)" = x86_64
+          python3 oci/init.py
+          printf 'OPENROUTER_API_KEY=offline-test-only\nRESEND_API_KEY=offline-test-only\n' > oci/app.env
+          bash oci/dc up -d --wait gateway srh
+          cat supabase/migrations/*.sql oci/grants.sql oci/verify.sql | bash oci/dc exec -T db psql -X -1 -v ON_ERROR_STOP=1 -U postgres -d postgres -f -
+          bash oci/dc up -d --build --wait app
+          bash oci/dc exec -T app node oci/probe.mjs cleanup
+          bash oci/dc exec -T app node --input-type=module < oci/integration.mjs
+  deploy:
+    needs: validate
+    if: vars.VULTR_DEPLOY_ENABLED == 'true'
+    environment: vultr-staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Deploy reviewed commit
+        env:
+          KEY: ${{ secrets.VULTR_SSH_KEY }}
+          HOST: ${{ secrets.VULTR_HOST }}
+          KNOWN: ${{ secrets.VULTR_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/key"
+          printf '%s\n' "$KNOWN" > "$RUNNER_TEMP/known"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known" -i "$RUNNER_TEMP/key" "avanco@$HOST" "bash /opt/avanco/oci/deploy.sh $GITHUB_SHA"

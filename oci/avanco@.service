@@ -1,0 +1,11 @@
+[Unit]
+Description=Avanco %i
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/avanco
+ExecStart=/bin/bash oci/ops.sh %i
+TimeoutStartSec=2h
+StandardOutput=journal
+StandardError=journal

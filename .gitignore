@@ -35,3 +35,12 @@ next-env.d.ts
 public/pdf.worker.min.mjs
 
 .vercel
+
+# OCI runtime configuration and private exports
+oci/*.env
+oci/*.env.*
+!oci/*.env.example
+oci/private/
+*.dump
+*.pem
+*.key
