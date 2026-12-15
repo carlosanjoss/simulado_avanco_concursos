@@ -7,7 +7,7 @@ site=/etc/nginx/conf.d/avanco.conf
 mkdir -p /var/www/acme
 if [[ ! -e /etc/letsencrypt/live/$domain/fullchain.pem ]]; then
   [[ ! -e $site ]] || { echo "Inspecione $site antes de tentar novamente"; exit 1; }
-  sed -n '2,/^}/p' oci/nginx.conf | sed "s/DOMAIN/$domain/g" > "$site"
+  awk '/^server [\{]/{current++} current==1 {print}' oci/nginx.conf | sed "s/DOMAIN/$domain/g" > "$site"
   nginx -t && systemctl reload nginx
   certbot certonly --webroot -w /var/www/acme -d "$domain" -m "${1:?email}" --agree-tos -n
 fi
