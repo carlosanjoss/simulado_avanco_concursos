@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { toast } from 'sonner'
 import { usePathname, useRouter } from 'next/navigation'
 import { useAuth } from '@/components/providers'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -59,7 +60,11 @@ export default function DashboardShell({ children, focusMode = false }: { childr
 
   async function signOut() {
     dialog.current?.close()
-    await fetch('/api/auth/signout', { method: 'POST' })
+    const response = await fetch('/api/auth/signout', { method: 'POST' }).catch(() => null)
+    if (!response?.ok) {
+      toast.error('Não foi possível encerrar a sessão. Tente novamente.')
+      return
+    }
     await refresh()
     router.push('/')
     router.refresh()
