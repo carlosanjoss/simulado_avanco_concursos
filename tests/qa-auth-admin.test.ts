@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
-const m = vi.hoisted(() => ({ account: vi.fn(), session: vi.fn(), admin: vi.fn(), token: vi.fn(), limit: vi.fn(), list: vi.fn(), count: vi.fn(), invites: vi.fn(), deleteUser: vi.fn(), vector: vi.fn(), verify: vi.fn() }))
-vi.mock('@/lib/prisma', () => ({ prisma: { user: { findUnique: m.account, findMany: m.list, count: m.count, delete: m.deleteUser }, authToken: { findUnique: m.token }, pendingInvite: { findMany: m.invites } } }))
+const m = vi.hoisted(() => ({ transactionOptions: vi.fn(), account: vi.fn(), session: vi.fn(), admin: vi.fn(), token: vi.fn(), limit: vi.fn(), list: vi.fn(), count: vi.fn(), invites: vi.fn(), deleteUser: vi.fn(), vector: vi.fn(), verify: vi.fn() }))
+vi.mock('server-only', () => ({}))
+vi.mock('@/lib/prisma', () => {
+  const db = { user: { findUnique: m.account, findMany: m.list, count: m.count, delete: m.deleteUser }, authToken: { findUnique: m.token }, pendingInvite: { findMany: m.invites }, $executeRaw: m.vector }
+  return { prisma: { ...db, $transaction: (operation: (tx: typeof db) => unknown, options: unknown) => { m.transactionOptions(options); return operation(db) } } }
+})
 vi.mock('@/lib/server-auth', () => ({ getAuthenticatedUser: m.session, getAdminUser: m.admin }))
 vi.mock('@/lib/auth-rate-limit', () => ({ getRequestIp: () => '192.0.2.5', checkAuthRateLimit: m.limit }))
 vi.mock('@/lib/account-tokens', () => ({ hashAccountToken: () => 'fixture-digest' }))
@@ -98,7 +102,7 @@ describe('admin: contratos e dependências', () => {
   })
   it('não apaga a conta após uma falha simulada do serviço de materiais', async () => {
     m.session.mockResolvedValue({ id: 'fixture-user', email: 'test@example.com' })
-    m.account.mockResolvedValue({ id: 'fixture-user', password: 'dummy', isAdmin: false, subscription: null })
+    m.account.mockResolvedValue({ id: 'fixture-user', password: 'dummy', isAdmin: false, subscription: null, accountStatus: 'ACTIVE' })
     m.verify.mockResolvedValue(true)
     m.vector.mockRejectedValue(new Error('temporarily unavailable'))
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -106,6 +110,7 @@ describe('admin: contratos e dependências', () => {
       const response = await deleteAccount(request('account/delete', 'DELETE', '{"password":"dummy","confirmEmail":"test@example.com"}'))
       expect(response.status).toBe(503)
       expect(m.deleteUser).not.toHaveBeenCalled()
+      expect(m.transactionOptions).toHaveBeenCalledWith({ isolationLevel: 'Serializable' })
       expect(response.headers.has('set-cookie')).toBe(false)
     } finally { log.mockRestore() }
   })
