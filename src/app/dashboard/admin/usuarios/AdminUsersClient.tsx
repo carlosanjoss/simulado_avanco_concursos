@@ -102,10 +102,10 @@ export default function AdminUsersClient() {
       <section id="admin-accounts" className="brand-card mt-5 overflow-hidden !p-0">
         <div className="px-6 py-5 border-b border-[var(--av-line)]">
           <h2 className="text-xl font-extrabold tracking-tight">Contas cadastradas</h2>
-          <p id="account-table-note" className="admin-table-note">Deslize a tabela para ver as ações da conta.</p>
+          {users.length > 0 && <p id="account-table-note" className="admin-table-note">Deslize a tabela para ver as ações da conta.</p>}
           <p className="text-sm brand-muted">{total} usuário{total === 1 ? '' : 's'} no total</p>
         </div>
-        <div role="region" aria-label="Tabela de contas cadastradas" aria-describedby="account-table-note" tabIndex={0} className="dashboard-scrollbar max-h-[min(52vh,560px)] overflow-auto">
+        <div role="region" aria-label="Tabela de contas cadastradas" aria-describedby={users.length > 0 ? 'account-table-note' : undefined} tabIndex={0} className="dashboard-scrollbar max-h-[min(52vh,560px)] overflow-auto">
           <table className="w-full min-w-[1050px] text-sm"><caption className="sr-only">Contas cadastradas e ações administrativas</caption>
             <thead className="sticky top-0 z-10 bg-[var(--av-soft)] text-left brand-muted">
               <tr>
@@ -119,11 +119,11 @@ export default function AdminUsersClient() {
             </thead>
             <tbody className="divide-y divide-[var(--av-line)]">
               {loading ? (
-                <tr><td colSpan={6} className="px-5 py-12 text-center brand-muted">Carregando usuários...</td></tr>
+                <tr><td colSpan={6} className="px-5 py-12 text-start brand-muted">Carregando usuários...</td></tr>
               ) : loadError ? (
                 <tr><td colSpan={6} className="p-6"><p className="brand-ui-inline-error" role="alert">{loadError}</p><button type="button" className="brand-cta brand-secondary mt-3" onClick={() => void loadUsers()}>Tentar novamente</button></td></tr>
               ) : users.length === 0 ? (
-                <tr><td colSpan={6} className="px-5 py-12 text-center brand-muted">Nenhum usuário encontrado.</td></tr>
+                <tr><td colSpan={6} className="px-5 py-12 text-start brand-muted">Nenhum usuário encontrado.</td></tr>
               ) : (
                 users.map((user) => {
                   const disabled = busyId === user.id

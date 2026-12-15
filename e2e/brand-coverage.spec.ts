@@ -72,6 +72,11 @@ for (const panel of panels) {
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
     if (panel === 'usuarios') {
       await expect(page.getByRole('heading', { name: 'Contas cadastradas' })).toBeVisible()
+      const emptyAccountTable = page.getByText('Nenhum usuário encontrado.', { exact: true })
+      await expect(emptyAccountTable).toBeVisible()
+      await expect(emptyAccountTable).toBeInViewport()
+      expect(await emptyAccountTable.evaluate(element => getComputedStyle(element).textAlign)).toBe('start')
+      await expect(page.getByText('Deslize a tabela para ver as ações da conta.')).toHaveCount(0)
       await expect(page.getByRole('heading', { name: 'Feedbacks de questões' })).toBeVisible()
       await expect(page.getByRole('heading', { name: 'Convites pendentes' })).toHaveCount(0)
       await expect(page.getByRole('heading', { name: 'Convidar usuário' })).toHaveCount(0)
