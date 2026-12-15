@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { BodyLimitError, readBoundedJson, PDF_BATCH_JSON_BYTES } from '@/lib/bounded-request';
 import { getAuthenticatedUser } from '@/lib/server-auth';
 import { embedTexts } from '@/lib/embeddings';
 import {
@@ -8,7 +9,6 @@ import {
   MAX_BATCH_TEXT_LENGTH,
   PDF_PAGE_BATCH_SIZE,
   processVectorBatch,
-  storeOcrPageMetadata,
 } from '@/lib/document-vector-store';
 import { checkPdfBatchRateLimit, getClientIp } from '@/lib/rate-limit';
 import { isSupabaseVectorConfigured } from '@/lib/supabase-admin';
@@ -40,10 +40,20 @@ export async function POST(request: NextRequest) {
   if (!isSupabaseVectorConfigured()) {
     return NextResponse.json({ error: 'Processamento em lotes não configurado' }, { status: 503 });
   }
-  const ipLimit = await checkPdfBatchRateLimit(getClientIp(request));
-  if (!ipLimit.allowed) return NextResponse.json({ error: 'Muitas solicitações.' }, { status: 429 });
+  const limits = await Promise.all([
+    checkPdfBatchRateLimit('ip:' + getClientIp(request)),
+    checkPdfBatchRateLimit('user:' + userId),
+  ]).catch(() => null);
+  if (!limits) return NextResponse.json({ error: 'Processamento de PDF indisponível. Tente novamente.' }, { status: 503 });
+  if (limits.some(limit => !limit.allowed)) return NextResponse.json({ error: 'Muitas solicitações.' }, { status: 429 });
 
-  const parsed = batchSchema.safeParse(await request.json().catch(() => null));
+  let body: unknown;
+  try { body = await readBoundedJson(request, PDF_BATCH_JSON_BYTES); }
+  catch (error) {
+    if (error instanceof BodyLimitError) return NextResponse.json({ error: 'O corpo da requisição excede o limite.' }, { status: 413 });
+    return NextResponse.json({ error: 'Não foi possível ler a requisição.' }, { status: 400 });
+  }
+  const parsed = batchSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: 'Lote inválido' }, { status: 400 });
   const { documentId, batchIndex, pages } = parsed.data;
   if (pages.reduce((sum, page) => sum + page.text.length, 0) > MAX_BATCH_TEXT_LENGTH) {
@@ -78,11 +88,13 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await processVectorBatch({ document, batchIndex, pages, embedTexts });
-    await storeOcrPageMetadata({ documentId, userId, pages: pages.flatMap((page) => page.ocr ? [{ pageNumber: page.pageNumber, text: page.text, ...page.ocr }] : []) });
     return NextResponse.json({ success: true, batchIndex, ...result });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Erro desconhecido';
     console.error('PDF vector batch failed:', message);
+    if (message === 'PDF_PROCESSING_BUSY') return NextResponse.json({ error: 'Há outro lote em processamento. Aguarde e tente novamente.' }, { status: 429, headers: { 'Retry-After': '2' } });
+    if (message === 'PDF_SESSION_UNAVAILABLE') return NextResponse.json({ error: 'A sessão de processamento não está disponível.' }, { status: 409 });
+    if (message === 'PDF_OCR_LIMIT') return NextResponse.json({ error: 'O limite de OCR do material foi atingido.' }, { status: 413 });
     if (message === 'BATCH_TOO_DENSE') {
       return NextResponse.json({ error: 'O lote gerou trechos demais para processamento seguro.' }, { status: 413 });
     }

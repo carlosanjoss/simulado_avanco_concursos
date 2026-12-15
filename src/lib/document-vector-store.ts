@@ -1,4 +1,6 @@
 import 'server-only';
+import { Prisma } from '@prisma/client';
+import { prisma } from '@/lib/prisma';
 import { EMBEDDING_DIMENSIONS, EMBEDDING_MODEL } from '@/lib/embedding-text';
 import { mapWithConcurrency } from '@/lib/question-generation';
 import { getSupabaseAdmin } from '@/lib/supabase-admin';
@@ -202,80 +204,97 @@ export async function getOcrDocumentSummary(documentId: string): Promise<{ pages
   return { pages: values.length, confidence: values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null, pageNumbers: (data || []).map((item) => Number(item.page_number)) }
 }
 
+
 export async function processVectorBatch(input: {
   document: VectorDocument;
   batchIndex: number;
-  pages: PdfPageText[];
+  pages: Array<PdfPageText & { ocr?: { language: string; confidence: number; reason: 'empty' | 'partial'; reviewed: boolean } }>;
   embedTexts: (texts: string[]) => Promise<number[][]>;
 }): Promise<{ chunks: number; alreadyProcessed: boolean }> {
-  const supabase = await getSupabaseAdmin();
-  const { data: existing, error: existingError } = await supabase
-    .from('simulado_batches')
-    .select('status')
-    .eq('document_id', input.document.id)
-    .eq('batch_index', input.batchIndex)
-    .maybeSingle();
-  assertSupabaseResult(existingError, 'VECTOR_BATCH_READ_FAILED');
-  if (existing?.status === 'complete') return { chunks: 0, alreadyProcessed: true };
+  const { id: documentId, user_id: userId } = input.document;
+  return prisma.$transaction(async (tx) => {
+    // Transaction-scoped locks release on failure or disconnect, with no stale lease.
+    const [batch] = await tx.$queryRaw<Array<{ locked: boolean }>>(Prisma.sql`
+      SELECT pg_try_advisory_xact_lock(hashtextextended(${'pdf-batch:' + documentId + ':' + input.batchIndex}, 0)) AS locked
+    `);
+    if (!batch?.locked) throw new Error('PDF_PROCESSING_BUSY');
+    const prior = await tx.$queryRaw<Array<{ chunk_count: number }>>(Prisma.sql`
+      SELECT chunk_count FROM public.simulado_batches WHERE document_id = ${documentId}::uuid
+        AND batch_index = ${input.batchIndex} AND status = 'complete'
+    `);
+    if (prior.length) return { chunks: prior[0].chunk_count, alreadyProcessed: true };
+    const [user] = await tx.$queryRaw<Array<{ locked: boolean }>>(Prisma.sql`
+      SELECT pg_try_advisory_xact_lock(hashtextextended(${'pdf-user:' + userId}, 0)) AS locked
+    `);
+    if (!user?.locked) throw new Error('PDF_PROCESSING_BUSY');
+    const [global] = await tx.$queryRaw<Array<{ locked: boolean }>>(Prisma.sql`
+      SELECT CASE WHEN pg_try_advisory_xact_lock(731021, 1) THEN true ELSE pg_try_advisory_xact_lock(731021, 2) END AS locked
+    `);
+    if (!global?.locked) throw new Error('PDF_PROCESSING_BUSY');
 
-  const chunks = buildPageChunks(input.pages);
-  if (chunks.length > MAX_CHUNKS_PER_BATCH) throw new Error('BATCH_TOO_DENSE');
+    const docs = await tx.$queryRaw<Array<{ ocr_page_limit: number }>>(Prisma.sql`
+      SELECT ocr_page_limit FROM public.simulado_documents
+      WHERE id = ${documentId}::uuid AND user_id = ${userId}
+        AND status IN ('pending', 'processing') AND expires_at > now()
+      FOR UPDATE
+    `);
+    if (!docs[0]) throw new Error('PDF_SESSION_UNAVAILABLE');
+    const ocrPages = input.pages.flatMap(page => page.ocr ? [{ ...page, ocr: page.ocr }] : []);
+    if (ocrPages.length) {
+      const [{ count }] = await tx.$queryRaw<Array<{ count: number }>>(Prisma.sql`
+        SELECT count(*)::integer AS count FROM public.simulado_ocr_pages WHERE document_id = ${documentId}::uuid
+          AND page_number NOT IN (${Prisma.join(ocrPages.map(page => page.pageNumber))})
+      `);
+      if (count + ocrPages.length > docs[0].ocr_page_limit) throw new Error('PDF_OCR_LIMIT');
+    }
 
-  const embeddings = chunks.length ? await input.embedTexts(chunks.map((chunk) => chunk.text_content)) : [];
-  if (embeddings.some((embedding) => embedding.length !== EMBEDDING_DIMENSIONS)) {
-    throw new Error('INVALID_EMBEDDING_DIMENSIONS');
-  }
+    const chunks = buildPageChunks(input.pages);
+    if (chunks.length > MAX_CHUNKS_PER_BATCH) throw new Error('BATCH_TOO_DENSE');
+    const embeddings = chunks.length ? await input.embedTexts(chunks.map(chunk => chunk.text_content)) : [];
+    if (embeddings.length !== chunks.length || embeddings.some(embedding =>
+      embedding.length !== EMBEDDING_DIMENSIONS || embedding.some(value => !Number.isFinite(value)))) {
+      throw new Error('INVALID_EMBEDDING_DIMENSIONS');
+    }
 
-  const rows: StoredChunk[] = chunks.map((chunk, index) => ({
-    ...chunk,
-    document_id: input.document.id,
-    user_id: input.document.user_id,
-    batch_index: input.batchIndex,
-    embedding: embeddings[index],
-  }));
-  if (rows.length > 0) {
-    const { error: chunksError } = await supabase
-      .from('simulado_chunks')
-      .upsert(rows, { onConflict: 'document_id,batch_index,chunk_index' });
-    assertSupabaseResult(chunksError, 'VECTOR_CHUNKS_STORE_FAILED');
-  }
-
-  const pageNumbers = input.pages.map((page) => page.pageNumber);
-  const { error: batchError } = await supabase.from('simulado_batches').upsert({
-    document_id: input.document.id,
-    batch_index: input.batchIndex,
-    page_start: Math.min(...pageNumbers),
-    page_end: Math.max(...pageNumbers),
-    chunk_count: rows.length,
-    status: 'complete',
-    completed_at: new Date().toISOString(),
-  }, { onConflict: 'document_id,batch_index' });
-  assertSupabaseResult(batchError, 'VECTOR_BATCH_STORE_FAILED');
-
-  const { count, error: countError } = await supabase
-    .from('simulado_batches')
-    .select('*', { count: 'exact', head: true })
-    .eq('document_id', input.document.id)
-    .eq('status', 'complete');
-  assertSupabaseResult(countError, 'VECTOR_BATCH_COUNT_FAILED');
-  const { error: updateError } = await supabase
-    .from('simulado_documents')
-    .update({ status: 'processing', processed_batches: count ?? 0, updated_at: new Date().toISOString() })
-    .eq('id', input.document.id)
-    .eq('user_id', input.document.user_id);
-  assertSupabaseResult(updateError, 'VECTOR_DOCUMENT_UPDATE_FAILED');
-
-  return { chunks: rows.length, alreadyProcessed: false };
+    await tx.$executeRaw(Prisma.sql`DELETE FROM public.simulado_chunks
+      WHERE document_id = ${documentId}::uuid AND batch_index = ${input.batchIndex}`);
+    if (chunks.length) await tx.$executeRaw(Prisma.sql`
+      INSERT INTO public.simulado_chunks
+        (document_id, user_id, batch_index, chunk_index, page_number, text_content, content_hash, embedding)
+      VALUES ${Prisma.join(chunks.map((chunk, index) => Prisma.sql`
+        (${documentId}::uuid, ${userId}, ${input.batchIndex}, ${chunk.chunk_index}, ${chunk.page_number},
+         ${chunk.text_content}, ${chunk.content_hash}, ${JSON.stringify(embeddings[index])}::extensions.vector)
+      `))}
+    `);
+    if (ocrPages.length) await tx.$executeRaw(Prisma.sql`
+      INSERT INTO public.simulado_ocr_pages
+        (document_id, page_number, language, confidence, detection_reason, recognized_text, reviewed)
+      VALUES ${Prisma.join(ocrPages.map(page => Prisma.sql`
+        (${documentId}::uuid, ${page.pageNumber}, ${page.ocr.language}, ${page.ocr.confidence},
+         ${page.ocr.reason}, ${page.text}, ${page.ocr.reviewed})
+      `))}
+      ON CONFLICT (document_id, page_number) DO UPDATE SET
+        language = excluded.language, confidence = excluded.confidence,
+        detection_reason = excluded.detection_reason, recognized_text = excluded.recognized_text,
+        reviewed = excluded.reviewed, updated_at = now()
+    `);
+    const pageNumbers = input.pages.map(page => page.pageNumber);
+    await tx.$executeRaw(Prisma.sql`
+      INSERT INTO public.simulado_batches
+        (document_id, batch_index, page_start, page_end, chunk_count, status, completed_at)
+      VALUES (${documentId}::uuid, ${input.batchIndex}, ${Math.min(...pageNumbers)}, ${Math.max(...pageNumbers)},
+        ${chunks.length}, 'complete', now())
+    `);
+    await tx.$executeRaw(Prisma.sql`
+      UPDATE public.simulado_documents SET status = 'processing', updated_at = now(),
+        processed_batches = (SELECT count(*)::integer FROM public.simulado_batches
+          WHERE document_id = ${documentId}::uuid AND status = 'complete')
+      WHERE id = ${documentId}::uuid AND user_id = ${userId}
+    `);
+    return { chunks: chunks.length, alreadyProcessed: false };
+  }, { maxWait: 3000, timeout: 120000 });
 }
 
-export async function storeOcrPageMetadata(input: { documentId: string; userId: string; pages: Array<{ pageNumber: number; text: string; confidence: number; language: string; reason: 'empty' | 'partial'; reviewed: boolean }> }): Promise<void> {
-  if (!input.pages.length) return
-  const document = await getVectorDocument(input.documentId, input.userId)
-  if (!document) throw new Error('VECTOR_DOCUMENT_NOT_FOUND')
-  const rows = input.pages.map((page) => ({ document_id: input.documentId, page_number: page.pageNumber, language: page.language, confidence: page.confidence, detection_reason: page.reason, recognized_text: page.text, reviewed: page.reviewed, updated_at: new Date().toISOString() }))
-  const { error } = await (await getSupabaseAdmin()).from('simulado_ocr_pages').upsert(rows, { onConflict: 'document_id,page_number' })
-  assertSupabaseResult(error, 'VECTOR_OCR_METADATA_FAILED')
-}
 
 export async function finalizeVectorDocument(document: VectorDocument, ocrPages = 0, ocrLanguage?: string, ocrConfidence?: number | null): Promise<{ chunkCount: number }> {
   const supabase = await getSupabaseAdmin();

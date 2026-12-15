@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import { checkPdfMetadataRateLimit } from '@/lib/rate-limit';
+import { BodyLimitError, readBoundedJson, PDF_META_JSON_BYTES } from '@/lib/bounded-request';
 import { getAuthenticatedUser } from '@/lib/server-auth';
 import {
   createVectorDocument,
@@ -47,7 +49,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Processamento em lotes não configurado' }, { status: 503 });
   }
 
-  const parsed = sessionSchema.safeParse(await request.json().catch(() => null));
+  const limit = await checkPdfMetadataRateLimit(userId).catch(() => null);
+  if (!limit) return NextResponse.json({ error: 'Processamento de PDF indisponível. Tente novamente.' }, { status: 503 });
+  if (!limit.allowed) return NextResponse.json({ error: 'Muitas solicitações de PDF.' }, { status: 429 });
+  let body: unknown;
+  try { body = await readBoundedJson(request, PDF_META_JSON_BYTES); }
+  catch (error) {
+    if (error instanceof BodyLimitError) return NextResponse.json({ error: 'O corpo da requisição excede o limite.' }, { status: 413 });
+    return NextResponse.json({ error: 'Não foi possível ler a requisição.' }, { status: 400 });
+  }
+  const parsed = sessionSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: 'Dados do PDF inválidos' }, { status: 400 });
 
   try {

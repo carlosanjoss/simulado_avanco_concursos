@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
+import { BodyLimitError, readBoundedForm } from '@/lib/bounded-request'
 import * as Sentry from '@sentry/nextjs'
 import { generateQuizBatchWithFallback, getQuizGenerationMetrics, QUESTIONS_PER_BATCH } from '@/lib/ai-providers'
 import { embedTexts, vectorizePdfText } from '@/lib/embeddings'
@@ -135,7 +136,7 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
   }
 
   try {
-    const formData = await request.formData().catch(() => null)
+    const formData = await readBoundedForm(request)
     if (!formData) return errorResponse('INVALID_FILE', 'Não foi possível ler o formulário. Selecione o material e tente novamente.', 400)
     const fileEntry = formData.get('file') ?? formData.get('pdf')
     const documentIdEntry = formData.get('documentId')
@@ -269,7 +270,7 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
       try {
         extracted = await extractTextFromPDF(buffer)
       } catch (error) {
-        if (error instanceof Error && error.message === 'PDF_TOO_MANY_PAGES') throw error
+        if (error instanceof Error && ['PDF_TOO_MANY_PAGES', 'PDF_TEXT_TOO_LARGE', 'PDF_EXTRACTION_TIMEOUT'].includes(error.message)) throw error
         throw new Error('PDF_PARSE_ERROR')
       }
       if (extracted.text.length < 100) throw new Error('EMPTY_PDF')
@@ -448,8 +449,11 @@ async function generateQuizResponse(request: NextRequest, reportProgress?: Progr
       metadata: { generationMetrics },
     })
 
+    if (error instanceof BodyLimitError) return errorResponse('FILE_TOO_LARGE', 'A requisição excede o limite de tamanho.', 413)
     if (message === 'EMPTY_PDF') return errorResponse('EMPTY_PDF', 'Não conseguimos extrair texto suficiente desse PDF.', 400)
     if (message === 'PDF_PARSE_ERROR') return errorResponse('PDF_PARSE_ERROR', 'O PDF está corrompido ou não pôde ser processado.', 400)
+    if (message === 'PDF_TEXT_TOO_LARGE') return errorResponse('FILE_TOO_LARGE', 'O PDF possui texto demais para um único simulado.', 413)
+    if (message === 'PDF_EXTRACTION_TIMEOUT') return errorResponse('PDF_PARSE_ERROR', 'A extração demorou demais. Tente com um PDF menor.', 422)
     if (message === 'PDF_TOO_MANY_PAGES') return errorResponse('PDF_TOO_MANY_PAGES', 'O PDF excede o limite de 400 páginas.', 400)
     if (message.startsWith('VECTOR_')) return errorResponse('VECTOR_DOCUMENT_ERROR', 'Não foi possível consultar os trechos processados do PDF.', 503)
     if (message.startsWith('INVALID_AI_')) {

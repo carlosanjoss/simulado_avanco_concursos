@@ -19,9 +19,17 @@ export const pdfRateLimit = new Ratelimit({
   limiter: Ratelimit.slidingWindow(200, '5 m'),
   analytics: true,
   prefix: 'ratelimit:pdf',
+  timeout: 0,
 });
 
 // Removido generationRateLimit baseado em IP - uso mensal é por usuário (usage-limit.ts)
+
+export const pdfMetadataRateLimit = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(40, '5 m'),
+  prefix: 'ratelimit:pdf-metadata',
+  timeout: 0,
+});
 
 export async function checkRateLimit(
   limiter: Ratelimit,

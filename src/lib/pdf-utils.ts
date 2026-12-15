@@ -8,6 +8,8 @@ if (typeof process !== 'undefined' && process.env.NODE_ENV === 'production') {
 }
 
 export const MAX_PDF_PAGES = 400;
+const MAX_EXTRACTED_CHARACTERS = 8_000_000;
+const MAX_EXTRACTION_MS = 45_000;
 
 export interface PDFExtractResult {
   text: string;
@@ -17,8 +19,14 @@ export interface PDFExtractResult {
 }
 
 export async function extractTextFromPDF(buffer: Buffer): Promise<PDFExtractResult> {
+  const task = pdfjsLib.getDocument({ data: new Uint8Array(buffer) });
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    void task.destroy().catch(() => undefined);
+  }, MAX_EXTRACTION_MS);
   try {
-    const data = await pdfjsLib.getDocument({ data: new Uint8Array(buffer) }).promise;
+    const data = await task.promise;
     if (data.numPages > MAX_PDF_PAGES) {
       throw new Error('PDF_TOO_MANY_PAGES');
     }
@@ -32,6 +40,8 @@ export async function extractTextFromPDF(buffer: Buffer): Promise<PDFExtractResu
         .map((item) => ('str' in item && typeof item.str === 'string' ? item.str : ''))
         .join(' ');
       const cleanedPageText = cleanExtractedText(pageText);
+      page.cleanup();
+      if (fullText.length + cleanedPageText.length + 2 > MAX_EXTRACTED_CHARACTERS) throw new Error('PDF_TEXT_TOO_LARGE');
       pages.push({ pageNumber: pageNum, text: cleanedPageText });
       fullText += cleanedPageText + '\n\n';
     }
@@ -45,9 +55,13 @@ export async function extractTextFromPDF(buffer: Buffer): Promise<PDFExtractResu
       info: data.fingerprints ? { fingerprints: data.fingerprints } : {},
     };
   } catch (error) {
-    if (error instanceof Error && error.message === 'PDF_TOO_MANY_PAGES') throw error;
+    if (timedOut) throw new Error('PDF_EXTRACTION_TIMEOUT');
+    if (error instanceof Error && ['PDF_TOO_MANY_PAGES', 'PDF_TEXT_TOO_LARGE'].includes(error.message)) throw error;
     console.error('PDF extraction failed:', error instanceof Error ? error.message : 'Erro desconhecido');
     throw new Error(`Falha ao extrair texto do PDF: ${error instanceof Error ? error.message : 'Erro desconhecido'}`);
+  } finally {
+    clearTimeout(timer);
+    await task.destroy().catch(() => undefined);
   }
 }
 

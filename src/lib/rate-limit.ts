@@ -3,6 +3,7 @@ import {
   checkRateLimit,
   ipRateLimit,
   pdfRateLimit,
+  pdfMetadataRateLimit,
   getClientIp,
 } from '@/lib/rate-limit-redis';
 
@@ -22,6 +23,10 @@ export async function checkPdfBatchRateLimit(ip: string) {
     remaining: result.remaining,
     resetAt: result.reset,
   };
+}
+
+export async function checkPdfMetadataRateLimit(userId: string) {
+  return checkRateLimit(pdfMetadataRateLimit, userId);
 }
 
 export { getClientIp } from '@/lib/rate-limit-redis';

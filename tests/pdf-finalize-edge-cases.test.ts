@@ -4,6 +4,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   create: vi.fn(), document: vi.fn(), finalize: vi.fn(), count: vi.fn(), materials: vi.fn(),
 }));
+vi.mock('@/lib/rate-limit', () => ({ checkPdfMetadataRateLimit: async () => ({ allowed: true }) }));
 vi.mock('@/lib/server-auth', () => ({ getAuthenticatedUser: async () => ({ id: 'synthetic-user' }) }));
 vi.mock('@/lib/supabase-admin', () => ({ isSupabaseVectorConfigured: () => true }));
 vi.mock('@/lib/plan-access', () => ({ getUserPlanAccess: async () => ({ ocr: false, materialLimit: 3 }) }));
