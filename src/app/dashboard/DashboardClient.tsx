@@ -205,7 +205,8 @@ export default function DashboardClient({ simulados, stats }: DashboardClientPro
         )}
 
 
-        <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <nav aria-label="Nesta página" className="study-jumps mt-6"><a href="#historico">Histórico</a><a href="#atalhos-estudo">Ferramentas</a><a href="#estatisticas">Desempenho</a></nav>
+        <div className="mt-5 grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
         <section id="historico" className="scroll-margin-top-20 overflow-hidden rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between border-b border-slate-200 px-6 py-5 dark:border-slate-800">
             <div>
@@ -239,10 +240,10 @@ export default function DashboardClient({ simulados, stats }: DashboardClientPro
           )}
         </section>
 
-        <aside className="space-y-4">
+        <aside id="atalhos-estudo" aria-labelledby="atalhos-estudo-titulo" className="space-y-4">
           <div className="rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] p-5 dark:border-slate-800 dark:bg-slate-900">
             <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">Próximos passos</p>
-            <h2 className="mt-2 text-lg font-black">Mantenha o ritmo</h2>
+            <h2 id="atalhos-estudo-titulo" className="mt-2 text-lg font-black">Ferramentas de estudo</h2>
             <div className="mt-4 space-y-2">
               {[
                 { href: '/dashboard/hoje', label: 'Organizar meu dia', detail: 'Tarefas e revisões', icon: CalendarDays },
@@ -261,7 +262,8 @@ export default function DashboardClient({ simulados, stats }: DashboardClientPro
         </aside>
         </div>
 
-        <section id="estatisticas" aria-label="Resumo de estudo" className="work-ledger scroll-mt-20 mt-7 grid gap-1 sm:grid-cols-2 xl:grid-cols-4">
+        <section id="estatisticas" aria-labelledby="estatisticas-titulo" className="work-ledger scroll-mt-20 mt-7 grid gap-1 sm:grid-cols-2 xl:grid-cols-4">
+          <h2 id="estatisticas-titulo" className="col-span-full px-4 pt-4 text-lg font-bold">Desempenho</h2>
           {statCards.map(({ label, value, icon: Icon, color }) => (
             <article key={label} className="flex items-center gap-4 rounded-md p-4">
               <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl  ${color}`}>

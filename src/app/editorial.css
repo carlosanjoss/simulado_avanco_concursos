@@ -66,3 +66,10 @@ body { font-family: var(--av-body); }
 .account-page .account-editorial { border-block-start-color:var(--av-emphasis); border-inline-start:1px solid var(--av-line); padding-inline-start:var(--av-space-5); }
 .admin-table-note { display:none; color:var(--av-muted); font-size:.9rem; margin-top:.25rem; }
 @media(max-width: 767px) { .admin-table-note { display:block; } }
+.study-jumps { display:flex; flex-wrap:wrap; gap:.25rem 1.45rem; border-block:var(--av-rule); padding-inline:.2rem; }
+.study-jumps a { color:var(--av-blue); font-weight:700; display:inline-flex; align-items:center; min-height:44px; text-underline-offset:.25rem; }
+.study-jumps a:hover { text-decoration:underline; }
+.work-generator-index ol { counter-reset:steps; display:grid; gap:.1rem; }
+.work-generator-index li { counter-increment:steps; }
+.work-generator-index a::before { content:counter(steps) "."; margin-inline-end:.5rem; color:var(--av-muted); font-variant-numeric:tabular-nums; }
+.quiz-result-sheet { border-block-start:4px solid var(--av-blue); }

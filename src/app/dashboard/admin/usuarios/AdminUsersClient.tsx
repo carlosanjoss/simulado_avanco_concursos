@@ -98,7 +98,8 @@ export default function AdminUsersClient() {
         </label>
       </header>
 
-      <section className="brand-card mt-7 overflow-hidden !p-0">
+      <nav className="study-jumps mt-6" aria-label="Gestão de usuários"><a href="#admin-accounts">Contas cadastradas</a><a href="#admin-feedback">Feedback de questões</a></nav>
+      <section id="admin-accounts" className="brand-card mt-5 overflow-hidden !p-0">
         <div className="px-6 py-5 border-b border-[var(--av-line)]">
           <h2 className="text-xl font-extrabold tracking-tight">Contas cadastradas</h2>
           <p id="account-table-note" className="admin-table-note">Deslize a tabela para ver as ações da conta.</p>
