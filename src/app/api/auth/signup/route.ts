@@ -9,6 +9,7 @@ import { createAccountToken } from '@/lib/account-tokens'
 import { isEmailConfigured, sendVerificationEmail } from '@/lib/email'
 
 export const dynamic = 'force-dynamic'
+const signupPending = { verificationRequired: true }
 
 class SignupError extends Error {
   constructor(message: string, readonly status = 400) { super(message) }
@@ -57,11 +58,10 @@ export async function POST(request: NextRequest) {
       if (invite && invite.email !== normalizedEmail) throw new SignupError('E-mail não confere com o convite')
 
       const existingUser = await tx.user.findUnique({ where: { email: normalizedEmail } })
-      if (existingUser?.password) throw new SignupError('Usuário já cadastrado. Faça login.')
+      if (existingUser?.password || (existingUser && !invite)) return null
 
       let createdUser
       if (existingUser) {
-        if (!invite) throw new SignupError('Já existe uma conta pré-cadastrada para este e-mail. Use o link do convite para ativá-la.')
         createdUser = await tx.user.update({
           where: { id: existingUser.id },
           data: { name: cleanName, password: passwordHash, accountStatus: 'ACTIVE', emailVerifiedAt: new Date(), termsAcceptedAt: new Date(), legalVersion: LEGAL_VERSION, tokenVersion: { increment: 1 } },
@@ -83,15 +83,17 @@ export async function POST(request: NextRequest) {
       return createdUser
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
 
+    if (!user) return NextResponse.json(signupPending)
     if (!user.emailVerifiedAt) {
-      if (!isEmailConfigured()) return NextResponse.json({ verificationRequired: true, emailSent: false })
+      if (!isEmailConfigured()) return NextResponse.json(signupPending)
       try {
         const verificationToken = await createAccountToken(user.id, 'VERIFY_EMAIL', 24 * 60 * 60 * 1000)
         const delivery = await sendVerificationEmail({ to: user.email, token: verificationToken })
-        return NextResponse.json({ verificationRequired: true, emailSent: delivery.sent })
+        if (!delivery.sent) console.error('Signup verification email was not delivered')
+        return NextResponse.json(signupPending)
       } catch {
         console.error('Signup verification email could not be processed')
-        return NextResponse.json({ verificationRequired: true, emailSent: false })
+        return NextResponse.json(signupPending)
       }
     }
 
@@ -117,6 +119,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof SignupError) {
       return NextResponse.json({ error: error.message }, { status: error.status })
     }
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return NextResponse.json(signupPending)
     console.error('Erro no cadastro:', error)
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 })
   }

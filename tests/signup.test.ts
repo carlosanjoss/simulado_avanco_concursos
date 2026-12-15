@@ -65,7 +65,7 @@ describe('cadastro público', () => {
     const response = await POST(request())
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ verificationRequired: true, emailSent: true })
+    expect(await response.json()).toEqual({ verificationRequired: true })
     expect(response.headers.has('Set-Cookie')).toBe(false)
     expect(mocks.findInvite).not.toHaveBeenCalled()
     expect(mocks.createUser).toHaveBeenCalledWith({ data: expect.objectContaining({
@@ -81,14 +81,14 @@ describe('cadastro público', () => {
   it('informa a falha de envio sem liberar sessão', async () => {
     mocks.sendVerificationEmail.mockResolvedValue({ sent: false })
     const response = await POST(request())
-    expect(await response.json()).toEqual({ verificationRequired: true, emailSent: false })
+    expect(await response.json()).toEqual({ verificationRequired: true })
     expect(response.headers.has('Set-Cookie')).toBe(false)
   })
 
   it('mantém a conta pendente sem gerar token quando o transporte não está configurado', async () => {
     mocks.isEmailConfigured.mockReturnValue(false)
     const response = await POST(request())
-    expect(await response.json()).toEqual({ verificationRequired: true, emailSent: false })
+    expect(await response.json()).toEqual({ verificationRequired: true })
     expect(response.headers.has('Set-Cookie')).toBe(false)
     expect(mocks.createAccountToken).not.toHaveBeenCalled()
     expect(mocks.sendVerificationEmail).not.toHaveBeenCalled()
@@ -131,7 +131,13 @@ describe('cadastro público', () => {
 
   it('não sobrescreve uma conta legada pré-cadastrada sem o convite dela', async () => {
     mocks.findUser.mockResolvedValue({ ...user, password: null })
-    expect((await POST(request())).status).toBe(400)
+    const response = await POST(request())
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ verificationRequired: true })
+    mocks.findUser.mockResolvedValue({ ...user, password: 'existing' })
+    const existing = await POST(request())
+    expect(existing.status).toBe(response.status)
+    expect(await existing.json()).toEqual({ verificationRequired: true })
     expect(mocks.updateUser).not.toHaveBeenCalled()
   })
 })

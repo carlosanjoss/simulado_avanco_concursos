@@ -22,7 +22,6 @@ export default function SignUpPage() {
   const [loading, setLoading] = useState(false)
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [verificationPending, setVerificationPending] = useState(false)
-  const [verificationEmailSent, setVerificationEmailSent] = useState(true)
 
   // Lê o token direto da URL (sem useSearchParams) para a página renderizar completa no primeiro paint
   useEffect(() => {
@@ -79,7 +78,6 @@ export default function SignUpPage() {
 
       if (res.ok) {
         if (data.verificationRequired) {
-          setVerificationEmailSent(data.emailSent === true)
           setVerificationPending(true)
           return
         }
@@ -102,11 +100,9 @@ export default function SignUpPage() {
 
       {verificationPending ? (
         <section className="account-state" aria-labelledby="signup-next">
-          <h2 id="signup-next" ref={verificationRef} tabIndex={-1}>{verificationEmailSent ? 'Confira seu e-mail' : 'Conta criada, mas o e-mail não foi enviado'}</h2>
+          <h2 id="signup-next" ref={verificationRef} tabIndex={-1}>Confira seu e-mail</h2>
           <p className="account-help">
-            {verificationEmailSent
-              ? <>Enviamos um link de confirmação para <strong>{email}</strong>. Confira também o spam.</>
-              : <>Não conseguimos enviar o link para <strong>{email}</strong>. Sua conta continua aguardando confirmação.</>}
+            Se for preciso confirmar a conta, confira a caixa de entrada de <strong>{email}</strong> e a pasta de spam.
           </p>
           <ResendVerificationButton email={email} />
           <Link href="/sign-in" className="account-action">Ir para o login</Link>
