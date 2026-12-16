@@ -3,12 +3,12 @@ import { expect, test } from '@playwright/test'
 const fixture = process.env.E2E_BRAND_ROUTE_FIXTURE_PATH
 const demoUser = { user: { id: 'fixture', email: 'fixture@example.test', name: 'Estudante Teste', isAdmin: false } }
 
-test('o foco visível no CTA da capa tem contraste com o azul-marinho', async ({ page }) => {
+test('o foco visível no CTA da capa tem contraste com o papel', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/')
   await page.keyboard.press('Tab')
-  const action = page.getByRole('link', { name: 'Testar uma questão' })
+  const action = page.getByRole('link', { name: 'Criar simulado' })
   await action.focus()
   const ratio = await action.evaluate((element) => {
     const channel = (value: number) => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4
@@ -18,7 +18,7 @@ test('o foco visível no CTA da capa tem contraste com o azul-marinho', async ({
     }
     if (!element.matches(':focus-visible')) return 0
     const front = light(getComputedStyle(element).outlineColor)
-    const back = light(getComputedStyle(element.closest('.cover-hero')!).backgroundColor)
+    const back = light(getComputedStyle(element.closest('.exam-home')!).backgroundColor)
     return (Math.max(front, back) + .05) / (Math.min(front, back) + .05)
   })
   expect(ratio).toBeGreaterThanOrEqual(3)
