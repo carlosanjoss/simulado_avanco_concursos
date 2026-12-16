@@ -22,3 +22,22 @@
  .cover-page .storefront-hero-band .cover-hero { gap:1.2rem; }
  .storefront-header .brand-header { padding-block:.4rem; }
 }
+
+/* Landing only: editorial index, not a collection of interchangeable cards. */
+.cover-page .storefront-hero-band .cover-hero { padding-block:clamp(1.4rem,3.4vw,3rem); }
+.cover-page .storefront-hero-band h1 { max-width:15ch; font-size:clamp(2.05rem,4.25vw,3.75rem); line-height:1.04; }
+.cover-page .storefront-art { max-height:345px; }
+.cover-page .storefront-demo { display:grid; grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr); gap:clamp(1rem,4vw,4rem); max-width:70rem; align-items:start; }
+.cover-page .storefront-demo-copy h2 { font-size:clamp(1.55rem,3vw,2.3rem); line-height:1.15; }
+.cover-page .storefront-plan-list { margin-top:1.3rem; border-top:1px solid var(--av-line); }
+.cover-page .storefront-plan-row { display:grid; grid-template-columns:minmax(6.25rem,.75fr) minmax(7rem,1fr) minmax(0,2.25fr) auto; gap:1.1rem; align-items:center; border-bottom:1px solid var(--av-line); padding-block:1.15rem; }
+.cover-page .storefront-plan-row h3 { margin:0; }
+.cover-page .storefront-plan-features { display:grid; gap:.3rem; }
+.cover-page .storefront-question { border-bottom:1px solid var(--av-line); }
+@media (max-width: 760px) {
+ .cover-page .storefront-demo { grid-template-columns:minmax(0,1fr); }
+ .cover-page .storefront-plan-row { grid-template-columns:minmax(0,1fr) auto; column-gap:.5rem; }
+ .cover-page .storefront-plan-row > p { grid-column:1/-1; grid-row:1; }
+ .cover-page .storefront-plan-row > ul { grid-column:1/-1; grid-row:3; }
+ .cover-page .storefront-art { max-height:205px; }
+}

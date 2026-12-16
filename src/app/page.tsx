@@ -9,9 +9,9 @@ import { useAuth } from '@/components/providers'
 import { ThemeToggle } from '@/components/ThemeToggle'
 
 const steps = [
-  ['Seu material', 'Envie o PDF que já faz parte do seu estudo.'],
-  ['Seu simulado', 'Escolha os tópicos e pratique questão por questão.'],
-  ['Sua revisão', 'Confira a explicação e, quando houver, o trecho citado.'],
+  ['Envie o PDF', 'Envie o PDF que já faz parte do seu estudo.'],
+  ['Escolha o assunto', 'Escolha os tópicos e pratique questão por questão.'],
+  ['Revise as respostas', 'Confira a explicação e, quando houver, o trecho citado.'],
 ]
 
 const plans = [
@@ -51,8 +51,8 @@ export default function LandingPage() {
         <div className="storefront-hero-band"><section className="brand-wrap brand-hero cover-hero" id="inicio" aria-labelledby="hero-title">
           <div>
             <p className="brand-kicker">PREPARAÇÃO PARA CONCURSOS</p>
-            <h1 id="hero-title">Estude com seu PDF. <em>Pratique com um simulado.</em></h1>
-            <p className="brand-lead">Crie simulados com seu material, consulte os trechos que ajudam a entender a correção e saiba o que revisar.</p>
+            <h1 id="hero-title">Simulados de concurso <em>com a sua apostila</em></h1>
+            <p className="brand-lead">Envie o PDF que você já usa para estudar. Faça questões sobre o conteúdo e confira a explicação de cada resposta.</p>
             <div className="brand-actions">
               <Link href={startPath} className="brand-cta">{user ? 'Criar novo simulado' : 'Gerar meu primeiro simulado'}</Link>
               <a href="#recursos" className="brand-cta brand-secondary">Testar uma questão</a>
@@ -64,28 +64,28 @@ export default function LandingPage() {
 
         <section className="brand-band storefront-workflow" id="como-funciona" aria-labelledby="flow-title">
           <div className="brand-wrap brand-flow">
-            <div><p className="brand-kicker">COMO FUNCIONA</p><h2 id="flow-title">Envie, pratique e revise.</h2></div>
+            <div><p className="brand-kicker">COMO FUNCIONA</p><h2 id="flow-title">Da apostila ao simulado</h2></div>
             <ol>{steps.map(([title, description]) => <li key={title}><b>{title}</b><p>{description}</p></li>)}</ol>
           </div>
         </section>
 
-        <section id="recursos" tabIndex={-1} className="brand-wrap brand-section storefront-demo scroll-mt-24" aria-labelledby="demo-title">
+        <section id="recursos" tabIndex={-1} className="brand-wrap brand-section storefront-demo scroll-mt-24" aria-labelledby="demo-title"><div className="storefront-demo-copy">
             <p className="brand-kicker mb-2">Demonstração sem cadastro</p>
-            <h2 id="demo-title" className="mb-3 text-xl font-extrabold tracking-tight">Experimente a correção</h2>
-            <QuizExample />
-            <Link href="/exemplo" className="brand-link mt-2 inline-flex min-h-11 items-center">Abrir demonstração em tela cheia</Link>
+            <h2 id="demo-title" className="mb-3 text-xl font-extrabold tracking-tight">Questão de matemática: porcentagem</h2>
+            <p className="brand-muted">Veja como funciona: responda e leia a explicação. Não é preciso criar conta.</p>
+            <Link href="/exemplo" className="brand-link mt-2 inline-flex min-h-11 items-center">Abrir demonstração em tela cheia</Link></div><QuizExample />
         </section>
 
         <section id="planos" className="brand-section brand-band" aria-labelledby="plans-title">
           <div className="brand-wrap">
             <p className="brand-kicker">PLANOS</p>
-            <h2 id="plans-title" className="brand-section-title">Comece sem pagar.</h2>
-            <div className="mt-7 grid gap-4 sm:grid-cols-2">
+            <h2 id="plans-title" className="brand-section-title">O que cada plano inclui</h2>
+            <div className="storefront-plan-list">
               {plans.map(({ title, flag, features }) => (
-                <article className="brand-card flex h-full flex-col" key={title}>
-                  <p className="brand-kicker">{flag.toLocaleUpperCase('pt-BR')}</p>
+                <article className="storefront-plan-row" key={title}>
+                  <p className="brand-muted">{flag}</p>
                   <h3 className="mt-2 text-3xl font-extrabold">{title}</h3>
-                  <ul className="my-4 grow space-y-2 text-base">{features.map((feature) => <li key={feature} className="flex gap-2"><Check className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />{feature}</li>)}</ul>
+                  <ul className="storefront-plan-features">{features.map((feature) => <li key={feature} className="flex gap-2"><Check className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />{feature}</li>)}</ul>
                   <div><Link href={title === 'Pro' ? '/precos' : startPath} className="brand-cta brand-secondary">{title === 'Pro' ? 'Comparar planos' : user ? 'Criar simulado' : 'Criar conta grátis'}</Link></div>
                 </article>
               ))}
@@ -96,11 +96,11 @@ export default function LandingPage() {
         <section className="brand-wrap brand-section brand-grid" aria-labelledby="faq-title">
           <div id="seguranca">
             <p className="brand-kicker">SEUS MATERIAIS</p>
-            <h2 id="faq-title" className="brand-section-title">Dúvidas frequentes.</h2>
+            <h2 id="faq-title" className="brand-section-title">Dúvidas sobre os simulados</h2>
             <Link href="/privacidade" className="brand-link mt-4 inline-flex min-h-11 items-center gap-2"><ShieldCheck className="h-5 w-5" aria-hidden="true" /> Política de Privacidade</Link>
           </div>
           <div id="faq" className="space-y-3">
-            {questions.map(([question, answer]) => <details key={question} className="brand-card group !p-4 !shadow-none"><summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 font-bold">{question}<ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" /></summary><p className="brand-muted pt-2 text-base">{answer}</p></details>)}
+            {questions.map(([question, answer]) => <details key={question} className="storefront-question group py-3"><summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 font-bold">{question}<ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" /></summary><p className="brand-muted pt-2 text-base">{answer}</p></details>)}
           </div>
         </section>
       </main>
