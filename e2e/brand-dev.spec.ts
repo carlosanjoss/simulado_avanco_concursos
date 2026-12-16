@@ -33,4 +33,3 @@ test('o painel oferece retomar antes das métricas', async ({ page }) => {
   const metrics = await page.getByText('Média de acertos').boundingBox()
   expect(nextBounds?.y).toBeLessThan(metrics?.y ?? 0)
 })
-
