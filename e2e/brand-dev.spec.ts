@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('a nova página conserva o logotipo original e funciona na largura de celular', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 820 })
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1, name: 'Estude com seu PDF. Pratique com um simulado.' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Simulados de concurso com a sua apostila' })).toBeVisible()
   const logo = page.locator('header').getByRole('img', { name: 'Avanço Simulados' })
   await expect(logo).toBeVisible()
   await expect(logo).toHaveAttribute('src', /avanco-logo\.png/)
@@ -33,3 +33,4 @@ test('o painel oferece retomar antes das métricas', async ({ page }) => {
   const metrics = await page.getByText('Média de acertos').boundingBox()
   expect(nextBounds?.y).toBeLessThan(metrics?.y ?? 0)
 })
+
