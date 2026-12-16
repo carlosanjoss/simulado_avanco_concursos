@@ -85,3 +85,8 @@ body { font-family: var(--av-body); }
 .work-scroll .brand-dashboard-next .brand-cta:not(.brand-secondary):hover:not(:disabled),
 .work-generator .brand-card button.brand-cta:not(.brand-secondary):hover:not(:disabled),
 .quiz-result-sheet .brand-cta:not(.brand-secondary):hover:not(:disabled) { color:#091630; background:#f1c40f; border-color:#f1c40f; }
+
+/* Na área de acesso, o formulário é a tela. A coluna acompanha, sem virar uma segunda vitrine. */
+.account-page .account-editorial { padding:1.15rem 0 0; border-block-start:3px solid var(--av-store-yellow); border-inline-start:0; background:transparent; color:var(--av-ink); }
+.account-page .account-editorial-title { max-inline-size:25ch; font-size:1.15rem; line-height:1.3; letter-spacing:-.015em; }
+.account-page .account-editorial p + p { max-inline-size:36ch; color:var(--av-muted); }

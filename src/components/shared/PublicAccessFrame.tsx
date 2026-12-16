@@ -5,10 +5,10 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 import './access-specific.css'
 
 const copy = {
-  enter: ['Retome seus estudos.', 'Seus materiais, simulados e revisões continuam no mesmo lugar.'],
-  signup: ['Estude a partir do seu material.', 'Use seus PDFs para montar simulados e acompanhe o que precisa revisar.'],
-  recovery: ['Seu material continua salvo.', 'Recupere o acesso à conta para retomar seus estudos.'],
-  verify: ['Confirme que o e-mail é seu.', 'Assim, apenas você poderá ativar sua conta.'],
+  enter: ['De volta aos seus estudos', 'Entre para abrir seus materiais, retomar uma prova ou consultar o histórico.'],
+  signup: ['Estude a partir do seu material.', 'A conta grátis permite criar 2 simulados por mês com PDFs que você já usa para estudar.'],
+  recovery: ['Esqueceu a senha?', 'Use o e-mail do cadastro para pedir um link de recuperação.'],
+  verify: ['Ative sua conta por e-mail', 'Abra o link que enviamos. Se não encontrar a mensagem, confira a caixa de spam.'],
 } as const
 
 export function PublicAccessFrame({ variant, children }: { variant: keyof typeof copy; children: ReactNode }) {

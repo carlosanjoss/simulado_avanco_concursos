@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { ShieldCheck } from 'lucide-react'
 import { BrandLogo } from '@/components/shared/BrandLogo'
 import { PRO_MONTHLY_QUIZ_LIMIT } from '@/lib/plans'
 import { ThemeToggle } from '@/components/ThemeToggle'
@@ -36,15 +35,14 @@ export default function PricingPage() {
     <main>
       <section className="brand-wrap brand-section storefront-pricing-intro !pb-6" aria-labelledby="pricing-title">
         <div className="max-w-3xl">
-          <p className="brand-kicker">PLANOS PARA CONCURSOS</p>
           <h1 id="pricing-title" className="brand-section-title">Escolha seu plano</h1>
-          <p className="brand-lead !max-w-2xl">Crie seus primeiros simulados com o plano Grátis. As assinaturas Pro ainda não estão abertas.</p>
+          <p className="brand-lead !max-w-2xl">O plano Grátis inclui 2 simulados por mês. Veja o que cada plano oferece.</p>
         </div>
       </section>
 
       <section className="brand-wrap pb-10" aria-labelledby="comparar-planos">
         <h2 id="comparar-planos" className="mb-3 text-xl font-extrabold">Compare os recursos</h2>
-        <article className="brand-card !overflow-hidden !p-0 !shadow-none">
+        <div className="overflow-hidden border-y border-[var(--av-line)] bg-[var(--av-surface)]">
           <table className="w-full table-fixed border-collapse text-left text-sm sm:text-base">
             <caption className="sr-only">Recursos incluídos nos planos Grátis e Pro</caption>
             <thead className="bg-[var(--av-soft)]">
@@ -69,22 +67,13 @@ export default function PricingPage() {
             <Link href="/exemplo" className="brand-link inline-flex min-h-11 items-center">Ver simulado de exemplo</Link>
             <p role="status" className="brand-muted basis-full text-sm">Novas assinaturas ainda não estão disponíveis.</p>
           </div>
-        </article>
+        </div>
       </section>
 
-      <section className="brand-wrap pb-16">
-        <div className="brand-card !shadow-none">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--av-soft)] text-[var(--av-blue)]"><ShieldCheck className="h-6 w-6" /></span>
-            <div>
-              <h2 className="text-xl font-black">Como vai funcionar o pagamento?</h2>
-              <div className="brand-muted mt-4 grid gap-4 text-base leading-relaxed sm:grid-cols-3">
-                <p><strong className="block text-[var(--av-ink)]">1. Confirme o plano</strong>Quando as vendas abrirem, revise o período e o valor antes de pagar.</p>
-                <p><strong className="block text-[var(--av-ink)]">2. Pague com segurança</strong>O pagamento será feito no checkout seguro do Asaas.</p>
-                <p><strong className="block text-[var(--av-ink)]">3. Receba o acesso</strong>O Pro será liberado na sua conta após a confirmação da cobrança.</p>
-              </div>
-            </div>
-          </div>
+      <section className="brand-wrap pb-14" aria-labelledby="pricing-payment">
+        <div className="border-t border-[var(--av-line)] pt-5">
+          <h2 id="pricing-payment" className="text-lg font-extrabold">Como vai funcionar o pagamento?</h2>
+          <p className="brand-muted mt-2 max-w-2xl text-base leading-relaxed"><span>O pagamento será feito no checkout seguro do Asaas.</span> Quando as assinaturas abrirem, você poderá conferir o valor e o período antes de pagar. O Pro é liberado após a confirmação.</p>
         </div>
       </section>
     </main>
