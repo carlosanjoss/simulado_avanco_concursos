@@ -30,52 +30,42 @@ export default function LandingPage() {
   const { user } = useAuth()
   const startPath = user ? '/dashboard/novo' : '/sign-up'
   return (
-    <div className="brand-page cover-page">
+    <div className="brand-page cover-page exam-home">
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:rounded focus:bg-white focus:p-3 focus:text-slate-900">Ir para o conteúdo</a>
-      <header className="brand-top storefront-header">
-        <p className="storefront-strip">Avanço Concursos · Área de simulados</p>
-        <div className="brand-wrap brand-header">
-          <Link href="/" aria-label="Página inicial"><BrandLogo light /></Link>
+      <header className="exam-home-header">
+        <div className="exam-home-wrap exam-home-bar">
+          <Link href="/" aria-label="Página inicial"><BrandLogo /></Link>
           <nav aria-label="Navegação principal">
-            <a href="#como-funciona">Como funciona</a>
-            <a href="#recursos">Demonstração</a>
-            <a href="#planos">Planos</a>
-          </nav>
-          <div className="brand-header-actions">
+            <a href="#recursos" aria-label="Testar uma questão">Questão de exemplo</a>
+            <Link href={user ? '/dashboard' : '/sign-in'} className="exam-home-enter">{user ? 'Meu painel' : 'Entrar'}</Link>
             <ThemeToggle />
-            <Link href={user ? '/dashboard' : '/sign-in'} className="brand-cta brand-secondary">{user ? 'Meu painel' : 'Entrar'}</Link>
-          </div>
+          </nav>
         </div>
       </header>
       <main id="conteudo" tabIndex={-1}>
-        <div className="storefront-hero-band"><section className="brand-wrap brand-hero cover-hero" id="inicio" aria-labelledby="hero-title">
-          <div>
-            <p className="brand-kicker">PREPARAÇÃO PARA CONCURSOS</p>
-            <h1 id="hero-title">Simulados de concurso <em>com a sua apostila</em></h1>
-            <p className="brand-lead">Envie o PDF que você já usa para estudar. Faça questões sobre o conteúdo e confira a explicação de cada resposta.</p>
-            <div className="brand-actions">
-              <Link href={startPath} className="brand-cta">{user ? 'Criar novo simulado' : 'Gerar meu primeiro simulado'}</Link>
-              <a href="#recursos" className="brand-cta brand-secondary">Testar uma questão</a>
+        <div className="exam-home-wrap">
+          <div className="exam-home-intro">
+            <section aria-labelledby="hero-title">
+              <p className="exam-home-kicker">Preparação para concursos</p>
+              <h1 id="hero-title">Treine com a sua apostila</h1>
+              <p className="exam-home-lead">Envie o PDF que você está estudando. Responda às questões e confira a explicação de cada resposta.</p>
+              <Link href={startPath} className="exam-home-start">Criar simulado <span aria-hidden="true">→</span></Link>
+            </section>
+            <section id="recursos" tabIndex={-1} aria-label="Questão de exemplo" className="exam-home-try"><QuizExample variant="paper" /></section>
+          </div>
+          <section className="exam-home-use" id="como-funciona" aria-labelledby="flow-title">
+            <div>
+              <h2 id="flow-title">Da apostila à revisão</h2>
+              <p>Escolha o assunto, faça o simulado e volte nas questões que errou.</p>
             </div>
-            <p className="brand-microcopy"><Check aria-hidden="true" className="mr-1 inline h-4 w-4 align-text-bottom" /> Teste a questão sem criar conta. Sua resposta não é salva.</p>
-          </div>
-          <Image className="storefront-art" src="/images/hero-study.png" alt="Livros, agenda e notebook com o Avanço Simulados" width={1448} height={1086} sizes="(max-width: 760px) 92vw, 48vw" priority />
-        </section></div>
-
-        <section className="brand-band storefront-workflow" id="como-funciona" aria-labelledby="flow-title">
-          <div className="brand-wrap brand-flow">
-            <div><p className="brand-kicker">COMO FUNCIONA</p><h2 id="flow-title">Da apostila ao simulado</h2></div>
-            <ol>{steps.map(([title, description]) => <li key={title}><b>{title}</b><p>{description}</p></li>)}</ol>
-          </div>
-        </section>
-
-        <section id="recursos" tabIndex={-1} className="brand-wrap brand-section storefront-demo scroll-mt-24" aria-labelledby="demo-title"><div className="storefront-demo-copy">
-            <p className="brand-kicker mb-2">Demonstração sem cadastro</p>
-            <h2 id="demo-title" className="mb-3 text-xl font-extrabold tracking-tight">Questão de matemática: porcentagem</h2>
-            <p className="brand-muted">Veja como funciona: responda e leia a explicação. Não é preciso criar conta.</p>
-            <Link href="/exemplo" className="brand-link mt-2 inline-flex min-h-11 items-center">Abrir demonstração em tela cheia</Link></div><QuizExample />
-        </section>
-
+            <Image className="exam-home-art" src="/images/hero-study.png" alt="Livros, agenda e notebook com o Avanço Simulados" width={1448} height={1086} sizes="(max-width: 650px) 76px, 115px" priority />
+          </section>
+          <details className="exam-home-guide">
+            <summary>Como funciona</summary>
+            <ol>{steps.map(([title, description]) => <li key={title}><strong>{title}:</strong> {description}</li>)}</ol>
+            <Link href="/exemplo" className="brand-link inline-flex min-h-11 items-center">Abrir demonstração em tela cheia</Link>
+          </details>
+        </div>
         <section id="planos" className="brand-section brand-band" aria-labelledby="plans-title">
           <div className="brand-wrap">
             <p className="brand-kicker">PLANOS</p>

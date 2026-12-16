@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test'
 
 test('landing apresenta proposta verificável e acesso aos preços', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: /simulados de concurso com a sua apostila/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /treine com a sua apostila/i })).toBeVisible()
   await expect(page.getByText('+2.000 estudantes')).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Gerar meu primeiro simulado' })).toHaveAttribute('href', '/sign-up')
+  await expect(page.getByRole('link', { name: 'Criar simulado' })).toHaveAttribute('href', '/sign-up')
   await page.getByRole('link', { name: 'Comparar planos' }).first().click()
   await expect(page).toHaveURL(/\/precos$/)
   await expect(page.getByRole('heading', { name: /escolha seu plano/i })).toBeVisible()

@@ -14,7 +14,8 @@ export const EXAMPLE_SOURCE = {
   quote: 'Ao aplicar dois percentuais em sequência, o segundo é calculado sobre o valor que resultou do primeiro.',
 } as const
 
-export function QuizExample({ afterFeedback }: { afterFeedback?: React.ReactNode } = {}) {
+export function QuizExample({ afterFeedback, variant = 'default' }: { afterFeedback?: React.ReactNode; variant?: 'default' | 'paper' } = {}) {
+  const paper = variant === 'paper'
   const [selected, setSelected] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const firstOption = useRef<HTMLInputElement>(null)
@@ -34,20 +35,20 @@ export function QuizExample({ afterFeedback }: { afterFeedback?: React.ReactNode
   }
 
   return (
-    <form onSubmit={reveal} className="brand-card brand-quiz">
-      <div className="brand-sheet-meta mb-3"><span>MATEMÁTICA · PORCENTAGEM</span><span>EXEMPLO</span></div>
+    <form onSubmit={reveal} className={paper ? 'brand-quiz exam-paper' : 'brand-card brand-quiz'}>
+      <div className={paper ? 'exam-paper-meta' : 'brand-sheet-meta mb-3'}>{paper ? <><span>Questão de exemplo</span><span>Matemática</span></> : <><span>MATEMÁTICA · PORCENTAGEM</span><span>EXEMPLO</span></>}</div>
       <fieldset disabled={submitted}>
-        <legend>Uma apostila de R$ 500 recebe um desconto de 20%. Em seguida, o preço com desconto aumenta 10%. Qual é o preço final?</legend>
+        <legend>{paper ? 'Uma apostila de R$ 500 recebe 20% de desconto. Depois, o preço com desconto sobe 10%. Qual é o valor final?' : 'Uma apostila de R$ 500 recebe um desconto de 20%. Em seguida, o preço com desconto aumenta 10%. Qual é o preço final?'}</legend>
         <div className="brand-options max-[360px]:!grid-cols-1">
           {options.map(({ id, answer }, index) => (
-            <label key={id}>
+            <label key={id} className={paper ? 'exam-paper-answer' : undefined}>
               <input ref={index === 0 ? firstOption : undefined} type="radio" name="answer" value={id} checked={selected === id} onChange={event => setSelected(event.target.value)} />
-              <span>{id}) {answer}</span>
+              {paper ? <><span className="sr-only">{id}) </span><span className="exam-paper-letter" aria-hidden="true">{id}</span><span>{answer}</span></> : <span>{id}) {answer}</span>}
             </label>
           ))}
         </div>
       </fieldset>
-      {!submitted && <button type="submit" disabled={!selected} className="brand-cta">Conferir resposta</button>}
+      {!submitted && <div className={paper ? 'exam-paper-actions' : undefined}><button type="submit" disabled={!selected} className={paper ? 'exam-paper-check' : 'brand-cta'}>Conferir resposta</button>{paper && <small>Experimente sem criar conta.</small>}</div>}
       <div role="status" aria-live="polite" tabIndex={-1} ref={resultHeading}>
         {submitted && <div className="brand-feedback" data-correct={selected === 'C'}>
           <p className="font-bold">{selected === 'C' ? 'Você acertou!' : 'A resposta correta é C) R$ 440.'}</p>
