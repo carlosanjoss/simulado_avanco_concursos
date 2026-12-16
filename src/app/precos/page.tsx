@@ -1,11 +1,11 @@
 import Link from 'next/link'
 import { BrandLogo } from '@/components/shared/BrandLogo'
-import { PRO_MONTHLY_QUIZ_LIMIT } from '@/lib/plans'
+import { FREE_MONTHLY_QUIZ_LIMIT, PRO_MONTHLY_QUIZ_LIMIT } from '@/lib/plans'
 import { ThemeToggle } from '@/components/ThemeToggle'
 
 
 const comparison = [
-  ['Gerações por mês', '2', String(PRO_MONTHLY_QUIZ_LIMIT)],
+  ['Gerações por mês', String(FREE_MONTHLY_QUIZ_LIMIT), String(PRO_MONTHLY_QUIZ_LIMIT)],
   ['Questões por simulado', 'Até 20', 'Até 50'],
   ['Dificuldade configurável', 'Incluída', 'Incluída'],
   ['Materiais por simulado', '1', 'Vários'],
@@ -36,7 +36,7 @@ export default function PricingPage() {
       <section className="brand-wrap brand-section storefront-pricing-intro !pb-6" aria-labelledby="pricing-title">
         <div className="max-w-3xl">
           <h1 id="pricing-title" className="brand-section-title">Escolha seu plano</h1>
-          <p className="brand-lead !max-w-2xl">O plano Grátis inclui 2 simulados por mês. Veja o que cada plano oferece.</p>
+          <p className="brand-lead !max-w-2xl">O plano Grátis inclui {FREE_MONTHLY_QUIZ_LIMIT} simulados por mês. Veja o que cada plano oferece.</p>
         </div>
       </section>
 
