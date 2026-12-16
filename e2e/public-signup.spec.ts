@@ -59,7 +59,17 @@ test('rótulo e botão do plano grátis têm contraste de texto AA no modo escur
         return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
       }).reduce((total, value, index) => total + value * [0.2126, 0.7152, 0.0722][index], 0)
       const foreground = luminance(parseRgb(getComputedStyle(node).color))
-      const background = luminance(parseRgb(getComputedStyle(node.closest('article')!).backgroundColor))
+      let surface: Element | null = node
+      let fill = 'rgb(255, 255, 255)'
+      while (surface) {
+        const color = getComputedStyle(surface).backgroundColor
+        if (color !== 'transparent' && color !== 'rgba(0, 0, 0, 0)') {
+          fill = color
+          break
+        }
+        surface = surface.parentElement
+      }
+      const background = luminance(parseRgb(fill))
       return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05)
     })).toBeGreaterThanOrEqual(4.5)
   }
