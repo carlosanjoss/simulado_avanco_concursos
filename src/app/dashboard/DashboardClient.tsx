@@ -175,8 +175,8 @@ export default function DashboardClient({ simulados, stats }: DashboardClientPro
       <div className="mx-auto max-w-7xl p-4 pb-12 sm:p-6 lg:p-8">
         <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="brand-kicker">ÁREA DE ESTUDOS</p>
-            <h1 className="mt-2 text-4xl font-extrabold tracking-tight">Hoje</h1>
+
+            <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Hoje</h1>
             <p className="brand-muted mt-1 text-lg">Olá, {user?.name || 'estudante'}.</p>
           </div>
           <div className="border-l border-[var(--av-line)] px-3 py-2">
@@ -186,9 +186,9 @@ export default function DashboardClient({ simulados, stats }: DashboardClientPro
         </header>
 
         <section className="brand-card brand-dashboard-next" aria-labelledby="next-study-title">
-          <p className="brand-kicker">{next.badge}</p>
-          <h2 id="next-study-title" className="mt-3 break-words text-2xl font-extrabold tracking-tight sm:text-3xl">{next.title}</h2>
-          <p className="brand-muted mt-1 text-lg">{next.detail}</p>
+
+          <h2 id="next-study-title" className="break-words text-2xl font-extrabold tracking-tight sm:text-3xl">{next.title}</h2>
+          <p className="brand-muted mt-1">{next.detail}</p>
           {next.position !== undefined && <div className="brand-track max-w-52" aria-hidden="true"><span style={{ width: next.position + '%' }} /></div>}
           <div className="brand-actions !mt-4">
             <Link href={next.href} className="brand-cta">{next.action}</Link>
@@ -210,22 +210,13 @@ export default function DashboardClient({ simulados, stats }: DashboardClientPro
         <section id="historico" className="scroll-margin-top-20 overflow-hidden rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center justify-between border-b border-slate-200 px-6 py-5 dark:border-slate-800">
             <div>
-              <h2 className="text-xl font-black">Atividade recente</h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400">Retome ou confira seus últimos simulados</p>
+              <h2 className="text-xl font-black">Meus simulados</h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Encontre seus simulados em andamento e concluídos.</p>
             </div>
             <span className="text-sm text-blue-700 font-semibold">{simulados.length} no total</span>
           </div>
           {simulados.length === 0 ? (
-            <div className="px-6 py-12 text-center">
-              <span className="w-16 h-16 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center mx-auto">
-                <FileText className="w-8 h-8" />
-              </span>
-              <h3 className="mt-5 text-xl font-black">Seu histórico começa aqui</h3>
-              <p className="text-slate-500 mt-2">Envie um PDF para criar seu primeiro simulado.</p>
-              <Link href="/dashboard/novo" className="inline-flex items-center gap-2 mt-5 text-blue-700 font-bold">
-                Criar agora <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
+            <p className="brand-muted px-5 py-8 sm:px-6">Os simulados que você criar vão aparecer aqui.</p>
           ) : (
             <>
               <div className="divide-y divide-slate-100">{visibleSimulados.map((simulado) => <HistoryRow key={simulado.id} simulado={simulado} canEdit={stats.isPro} />)}</div>
@@ -242,17 +233,17 @@ export default function DashboardClient({ simulados, stats }: DashboardClientPro
 
         <aside id="atalhos-estudo" aria-labelledby="atalhos-estudo-titulo" className="space-y-4">
           <div className="rounded-lg border border-[var(--av-line)] bg-[var(--av-surface)] p-5 dark:border-slate-800 dark:bg-slate-900">
-            <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-700 dark:text-blue-300">Próximos passos</p>
-            <h2 id="atalhos-estudo-titulo" className="mt-2 text-lg font-black">Ferramentas de estudo</h2>
-            <div className="mt-4 space-y-2">
+
+            <h2 id="atalhos-estudo-titulo" className="text-lg font-bold">Ferramentas de estudo</h2>
+            <div className="mt-3 divide-y divide-[var(--av-line)]">
               {[
                 { href: '/dashboard/hoje', label: 'Organizar meu dia', detail: 'Tarefas e revisões', icon: CalendarDays },
                 { href: '/dashboard/relatorios', label: 'Ver desempenho', detail: 'Evolução e pontos de atenção', icon: BarChart3 },
                 { href: '/dashboard/planos', label: 'Plano de estudos', detail: 'Sua agenda personalizada', icon: BookOpenCheck },
                 { href: '/dashboard/caderno-erros', label: 'Revisar meus erros', detail: 'Fixação e revisão espaçada', icon: NotebookPen },
               ].map(({ href, label, detail, icon: Icon }) => (
-                <Link key={href} href={href} className="group flex items-center gap-3 rounded-2xl border border-transparent p-3 transition hover:border-blue-100 hover:bg-blue-50 dark:hover:border-blue-900 dark:hover:bg-blue-950/30">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 transition group-hover:bg-blue-100 group-hover:text-blue-700 dark:bg-slate-800 dark:text-slate-300 dark:group-hover:bg-blue-900/60 dark:group-hover:text-blue-200"><Icon className="h-5 w-5" /></span>
+                <Link key={href} href={href} className="group flex min-h-12 items-center gap-3 py-3 text-[var(--av-ink)] hover:text-[var(--av-blue)]">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center text-[var(--av-muted)]"><Icon className="h-5 w-5" /></span>
                   <span className="min-w-0 flex-1"><span className="block text-sm font-black">{label}</span><span className="block truncate text-xs text-slate-500 dark:text-slate-400">{detail}</span></span>
                   <ArrowRight className="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-blue-600" />
                 </Link>
@@ -288,20 +279,20 @@ function HistoryRow({ simulado, canEdit }: { simulado: Simulado; canEdit: boolea
   const inProgress = simulado.status === 'EM_ANDAMENTO'
   const isReviewSession = simulado.pdfNome === 'Caderno de erros'
   return (
-    <article className="flex flex-col gap-4 px-5 py-4 transition-colors hover:bg-slate-50 sm:px-6 lg:flex-row lg:items-center dark:hover:bg-slate-800/60">
-      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${completed ? 'bg-emerald-50 text-emerald-600' : inProgress ? 'bg-amber-50 text-amber-600' : 'bg-blue-50 text-blue-700'}`}>
+    <article className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 px-5 py-4 sm:px-6 lg:grid-cols-[auto_minmax(0,1fr)_auto_auto] lg:items-center">
+      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded ${completed ? 'bg-emerald-50 text-emerald-600' : inProgress ? 'bg-amber-50 text-amber-600' : 'bg-blue-50 text-blue-700'}`}>
         {completed ? <CheckCircle2 className="w-5 h-5" /> : <FileText className="w-5 h-5" />}
       </span>
       <div className="flex-1 min-w-0">
-        <h3 className="font-extrabold truncate">{simulado.titulo}</h3>
+        <h3 className="break-words font-bold">{simulado.titulo}</h3>
         <p className="text-xs text-slate-500 mt-1">
           {getQuestionText(simulado, completed, inProgress)}
         </p>
       </div>
-      <span className={`self-start lg:self-auto px-3 py-1.5 rounded-lg text-sm font-black ${completed ? 'bg-emerald-50 text-emerald-700' : inProgress ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-500'}`}>
+      <span className={`col-start-2 justify-self-start rounded px-2 py-1 text-xs font-semibold lg:col-start-auto ${completed ? 'bg-emerald-50 text-emerald-700' : inProgress ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-500'}`}>
         {completed ? `${Math.round(simulado.tentativa?.percentual || 0)}%` : inProgress ? 'Em andamento' : 'Não iniciado'}
       </span>
-      <div className="flex flex-wrap gap-2">
+      <div className="col-start-2 flex flex-wrap gap-2 lg:col-start-auto">
         {!completed && !isReviewSession && canEdit && (
           <Link href={`/dashboard/simulado/${simulado.id}/editar`} className="inline-flex items-center justify-center gap-2 border border-slate-300 rounded-xl px-4 py-2 text-sm font-bold hover:border-blue-500 hover:text-blue-700">
             <Pencil className="w-4 h-4" /> Editar
